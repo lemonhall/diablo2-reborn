@@ -1,0 +1,97 @@
+# DIABLO II · 重生（程序化 3D 重制）
+
+用 **Godot 4.7（Forward+）** 做成的一款《暗黑破坏神 II》风格的 ARPG。
+**没有任何外部下载资源**：地形、材质、3D 模型、角色骨架与动作、粒子、UI、图标、音乐、音效全部由仓库里的 Python / GDScript 代码在运行时或构建时程序化生成。
+
+> 这是个人致敬项目，不是 Blizzard 官方作品。
+
+## 运行
+
+双击 `run.cmd`，或：
+
+```
+"E:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64.exe" --path E:\development\diablo2-reborn
+```
+
+首次运行请先让 Godot 生成 `.godot/` 缓存（或执行一次 `--import`，见下）。
+
+## 操作
+
+| 按键 | 作用 |
+| --- | --- |
+| 鼠标左键 | 移动 / 选中并近战、射击、交互（NPC、传送门、传送小站、储物箱、地面物品）；按住持续移动/攻击 |
+| 鼠标右键 | 施放右键绑定技能（绑定为“普通攻击”时等同于左键）；按住持续施放 |
+| Shift + 左键 | 原地攻击 / 不移动 |
+| Q / W / E / R | 施放快捷栏绑定的技能（按 T 在技能面板里绑定） |
+| 1–4 | 使用腰带格子的药剂 |
+| Tab | 开关大地图（自动地图） |
+| I | 背包 / 装备（在储物箱旁打开会显示储物箱） |
+| C | 角色属性，按 `+` 分配属性点 |
+| T | 技能面板：学习技能、绑定到左/右键/QWER |
+| J | 任务日志 |
+| Esc | 关闭面板 / 暂停（音量、存档、返回标题、退出） |
+| Alt | 显示地面物品名称 |
+
+## 内容与系统
+
+- **5 个职业**：亚马逊、法师、死灵法师、圣骑士、野蛮人。每个职业 3 个技能系、共 **92 个技能**（投射物、近战、新星、闪电链、火墙/暴风雪/陨石、诅咒、召唤、光环、战吼、传送、跳跃、冲锋、旋风、恐惧、尸爆等类型都有实际战斗结算）。
+- **5 幕 × 51 张地图**：每个城镇（罗格营地 / 鲁·高因 / 库拉斯特海港 / 群魔堡垒 / 哈洛加斯）与野外/地下城都实时程序化生成并 3D 渲染。区域之间通过出口/传送小站/城镇传送门移动。
+- **战斗**：命中率、闪避、格挡、暴击、物理与火/冰/闪电/毒素/魔法伤害、抗性、诅咒增伤、生命/法力偷取、击退、冰冻/减速/中毒持续伤害、精英词缀、Boss 技能（新星、闪电、冲锋、召唤、传送等）、雇佣兵与召唤物 AI、药水、掉落与拾取。
+- **装备**：白/魔法/稀有/暗金/套装品质，随机词缀、需求（等级/力量/敏捷）、耐久与价值、未鉴定物品、商店买卖、赌博、储物箱、腰带、10×4 背包。
+- **任务**：第一幕完整任务线（邪恶洞窟 → 血鸦 → 寻找凯恩 → 遗忘之塔 → 安达利尔），第一幕完成解锁第二幕，后续各幕 Boss 任务解锁下一幕；胜利后解锁噩梦，再解锁地狱难度。专家模式（死亡删除存档）。
+- **存档**：8 个存档位（JSON，位于 `user://saves/`），切换区域、完成任务、购买/学习时自动保存。
+- **渲染**：程序化 PBR 贴图（反照率 + 法线 + 自发光）、地形 splat 混合着色器、水面/岩浆着色器、Forward+ 实时光照与阴影、SSAO、体积雾、ACES 色调映射、泛光、景深外后处理（锐化/暗角/颗粒/色差/受伤红晕）。植被、树木、石柱、墓碑、帐篷、营火、传送门、小站等几十种道具均由顶点/网格代码搭建。
+- **角色动画**：每个英雄/NPC/怪物都是用基础几何体拼出的可动骨架，程序化驱动待机呼吸、行走、攻击、施法、受击、倒地等动作；怪物有类人、蜘蛛（八足）、四足、蠕虫、飞鸟等形态。
+- **音频**：7 首程序化音乐（标题/城镇/野外/地下城/Boss/沙漠/地狱 等）+ 约 50 个音效。
+
+## 技术结构
+
+```
+main.gd / main.tscn      入口、标题 ↔ 游戏切换、调试/截图/自测场景
+scripts/3d/              world3d.gd（核心世界）、actor.gd、actor_model.gd、char_builder.gd、
+                         prop_factory.gd、terrain_builder.gd、env_kit.gd、mat_lib.gd、mesh_kit.gd、
+                         fx3d.gd、skill_engine.gd、monster_ai.gd、ally_ai.gd
+scripts/world/mapgen.gd  地图生成（野外/洞窟/营地，A* 网格、出口、道具布置）
+scripts/data/            职业、技能、物品、怪物、区域、任务/NPC 数据表（纯 GDScript 字典）
+scripts/core/itemgen.gd  物品生成与描述
+scripts/autoload/        Assets（图集/贴图/音频清单）、Audio、Game（状态、存档、数值派生）
+scripts/ui/              标题界面、HUD、背包/装备、属性、技能、任务、NPC 对话（商店/赌博/佣兵/远行）、
+                         传送小站、暂停、死亡面板
+shaders/                 地形、水面、岩浆、后处理着色器
+assets/gen/              2D 程序化产物（图集、UI、头像、标题图、音乐/音效）
+assets/gen3d/tex/        3D PBR 贴图、植物卡片、粒子贴图
+tools/                   资产生成脚本（Python）+ run_godot.ps1（带超时的启动包装）
+shots/                   截图与自测日志
+```
+
+重新生成全部资源（可选，仓库已带产物）：
+
+```
+python tools/gen_terrain.py   ...  # 旧的 2D 地形（仅参考）
+python tools/gen_tex3d.py          # 3D PBR 贴图
+python tools/gen_chars.py          # 2D 角色图集（标题/头像等 2D 部分仍会使用）
+python tools/gen_ui.py
+python tools/gen_icons.py
+python tools/gen_audio.py
+```
+
+## 自测与截图（开发用）
+
+```
+# 重建 Godot 全局类缓存
+"E:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe" --headless --path E:\development\diablo2-reborn --import
+
+# 无头自测：标题/面板 UI、51 张地图生成、战斗、掉落、任务、传送门、全部 92 个技能、存档
+...console.exe --headless --fixed-fps 60 --path E:\development\diablo2-reborn -- --scenario=autotest
+
+# 截图（自动退出；建议用带超时的包装脚本）
+powershell -File tools\run_godot.ps1 -GodotArgs "--resolution 1600x900 --quit-after 300 -- --scenario=play --area=blood_moor --cls=paladin --lvl=8 --stuff=1 --mobs=3 --shot=E:/development/diablo2-reborn/shots/shot_play.png --frames=50" -TimeoutSec 90
+```
+
+调试参数：`--scenario=title|world|play|autotest`、`--area=<id>`、`--cls=<class>`、`--lvl=<n>`、`--skills=a,b,c`、`--skill_lvl=<n>`、`--stuff=1`（测试物品/金币）、`--unlock_all=1`、`--mobs=<n>`、`--cast=<skill_id>`、`--open=inv|char|skill|quest|dialog|shop|gamble|merc|stash|pause|waypoint`、`--shot=<path>`、`--frames=<n>`。
+
+## 已知限制
+
+- 画质是“程序化 3D 暗黑风”，比 2D 首版有质的提升，但**没有**达到商业 3A 的画面水准（模型由基础几何体拼装，动画为程序化摆动）。
+- 合成（赫拉迪姆方块）、符文之语、珠宝、雇佣兵装备、PvP、联机、过场动画、完整第二至五幕任务文本等未实现或大幅简化；第二幕起主要是“击杀 Boss 解锁下一幕”。
+- 3D 模式下的部分 2D 时代遗留资源（如旧地形/角色图集）只用于标题、头像或图标。

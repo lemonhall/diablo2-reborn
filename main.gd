@@ -1,0 +1,452 @@
+extends Node
+## Entry point. Handles debug scenarios (screenshots) and the real game flow.
+
+var world: World3DGame = null
+var args: Dictionary = {}
+var shot_path := ""
+var shot_frames := 0
+var frame_count := 0
+var _shot_done := false
+var title_ui = null
+var game_ui = null
+var fader: ColorRect = null
+var game_layer: CanvasLayer = null
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	randomize()
+	_parse_args()
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	if args.has("shot") or args.has("scenario"):
+		_run_scenario()
+	else:
+		_show_title()
+
+
+func _parse_args() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--"):
+			var kv := a.substr(2).split("=", true, 1)
+			args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+
+
+# ===========================================================================
+# debug scenario runner (used for automated screenshots / tests)
+# ===========================================================================
+func _run_scenario() -> void:
+	var sc := str(args.get("scenario", "world"))
+	if sc == "autotest":
+		_run_autotest()
+		return
+	if sc == "title":
+		_show_title()
+		shot_path = str(args.get("shot", ""))
+		shot_frames = int(args.get("frames", "26"))
+		return
+	var cls := str(args.get("cls", "paladin")).replace("hero_", "")
+	var area_id := str(args.get("area", "rogue_encampment"))
+	Game.new_character(cls, str(args.get("name", "测试者")), false)
+	var lvl: int = int(args.get("lvl", "1"))
+	for i in range(1, lvl):
+		Game.character["level"] = int(Game.character["level"]) + 1
+		Game.character["stat_points"] = int(Game.character["stat_points"]) + 5
+		Game.character["skill_points"] = int(Game.character["skill_points"]) + 1
+	if lvl > 1:
+		Game.recalc_stats(true)
+	if args.has("skills"):
+		for sid in str(args["skills"]).split(","):
+			Game.character["skills"][sid] = int(args.get("skill_lvl", "5"))
+		Game.recalc_stats()
+	if args.has("unlock_all"):
+		Game.character["waypoints"] = ["rogue_encampment", "lut_gholein", "kurast_docks", "pandemonium_fortress", "harrogath", "blood_moor", "cold_plains", "stony_field", "dark_wood"]
+		Game.character["unlocks"]["cain"] = true
+		Game.character["unlocks"]["merc"] = true
+		Game.character["unlocks"]["next_act"] = 5
+	Game.current_slot = 9
+	if args.has("stuff"):
+		Game.character["gold"] = 4200
+		var rr := RandomNumberGenerator.new()
+		rr.seed = 12345
+		for k in 5:
+			var it: Dictionary = ItemGen.make_random(maxi(2, lvl + 1), [], rr, 120.0)
+			if not it.is_empty():
+				if k == 0:
+					it["identified"] = false
+				Game.add_item(it, "inv")
+		for pid in ["potion_heal", "potion_heal", "potion_mana", "scroll_tp"]:
+			if pid != "scroll_tp":
+				var pot: Dictionary = ItemGen.make_consumable(pid, 1)
+				Game.add_item(pot, "belt")
+			else:
+				var sc2: Dictionary = ItemGen.make_consumable("scroll_tp", 4)
+				Game.add_item(sc2, "inv")
+	if sc == "play":
+		_begin_game(area_id)
+	else:
+		world = World3DGame.new()
+		world.name = "World"
+		add_child(world)
+		world.enter_area(area_id)
+	if args.has("mobs") and world != null:
+		world._debug_spawn_mobs_near_hero(int(args["mobs"]))
+	shot_path = str(args.get("shot", ""))
+	shot_frames = int(args.get("frames", "24"))
+	if args.has("open") and game_ui != null:
+		_open_scenario_panel(str(args["open"]))
+	if args.has("cast") and world != null:
+		_scenario_cast(str(args["cast"]))
+
+
+func _scenario_cast(sid: String) -> void:
+	await get_tree().create_timer(0.5).timeout
+	if world == null or world.hero == null:
+		return
+	world._debug_spawn_mobs_near_hero(3)
+	await get_tree().create_timer(0.15).timeout
+	var tgt: Actor = null
+	var best := 1e9
+	for a in world.actors:
+		if a != null and is_instance_valid(a) and a.team == 2 and not a.is_dead:
+			var d: float = world.hero.dist_to(a.position)
+			if d < best:
+				best = d
+				tgt = a
+	if tgt == null:
+		return
+	var sk: Dictionary = SkillsDB.SKILLS.get(sid, {})
+	var typ: String = str(sk.get("type", ""))
+	world.cast_hero_skill(sid, tgt.position, tgt if typ in ["melee", "beam", "charge"] else null)
+
+
+func _open_scenario_panel(pname: String) -> void:
+	await get_tree().create_timer(0.35).timeout
+	if game_ui == null or world == null:
+		return
+	if pname == "dialog" or pname == "shop" or pname == "gamble" or pname == "merc":
+		var best: Actor = null
+		var bd := 1e9
+		for a in world.actors:
+			if a != null and is_instance_valid(a) and a.team == 3:
+				var d: float = a.dist_to(world.hero.position)
+				if d < bd:
+					bd = d
+					best = a
+		if best != null:
+			game_ui.open_dialog(best)
+			if pname != "dialog":
+				game_ui.panels["dialog"].set("page", pname)
+				game_ui.panels["dialog"].call("refresh")
+	elif pname == "stash":
+		game_ui.open_inv("stash")
+	else:
+		game_ui.open_panel(pname)
+
+
+func _process(_delta: float) -> void:
+	if shot_path != "" and not _shot_done:
+		frame_count += 1
+		if frame_count >= shot_frames:
+			_shot_done = true
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image()
+			img.save_png(shot_path)
+			print("screenshot saved: ", shot_path)
+			get_tree().quit()
+
+
+# ===========================================================================
+# normal game flow (filled in by the UI module)
+# ===========================================================================
+func _show_title() -> void:
+	if title_ui == null:
+		var ts = load("res://scripts/ui/title_screen.gd").new()
+		title_ui = ts
+		title_ui.set("main", self)
+		add_child(title_ui)
+	title_ui.call("open")
+	if game_layer:
+		game_layer.visible = false
+	Audio.play_music("music_title")
+
+
+func start_new_game(cls: String, char_name: String, hardcore: bool = false) -> void:
+	Game.new_character(cls, char_name, hardcore)
+	Game.current_slot = 0
+	Game.save_game(0)
+	_begin_game("rogue_encampment")
+
+
+func continue_game(slot: int) -> void:
+	if not Game.load_slot(slot):
+		return
+	Game.current_slot = slot
+	_begin_game(str(Game.character.get("area", "rogue_encampment")))
+
+
+func _begin_game(area_id: String) -> void:
+	if title_ui:
+		title_ui.visible = false
+	if world == null:
+		world = World3DGame.new()
+		world.name = "World"
+		add_child(world)
+		var gui = load("res://scripts/ui/game_ui.gd").new()
+		game_ui = gui
+		add_child(gui)
+		gui.setup(self, world)
+	world.enter_area(area_id)
+	if game_ui:
+		game_ui.on_enter_game()
+
+
+func return_to_title() -> void:
+	if Game.has_character:
+		Game.save_game(Game.current_slot)
+	if world:
+		world.queue_free()
+		world = null
+	if game_ui:
+		game_ui.queue_free()
+		game_ui = null
+	Audio.play_music("music_title")
+	_show_title()
+
+
+func _wait_frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _run_autotest() -> void:
+	print("AUTOTEST START")
+	_show_title()
+	await _wait_frames(4)
+	for p in ["slots", "new", "menu"]:
+		title_ui.call("_show", p)
+		await _wait_frames(2)
+	title_ui.visible = false
+	print("AUTOTEST title pages OK")
+	# ---------- UI smoke
+	Game.new_character("paladin", "自动测试", false)
+	Game.current_slot = 9
+	Game.character["level"] = 22
+	Game.character["stat_points"] = 40
+	Game.character["skill_points"] = 80
+	for sid in SkillsDB.SKILLS:
+		if SkillsDB.SKILLS[sid]["cls"] == "paladin":
+			Game.character["skills"][sid] = 5
+	Game.recalc_stats(true)
+	Game.character["life"] = Game.character["derived"]["life"]
+	Game.character["mana"] = Game.character["derived"]["mana"]
+	_begin_game("rogue_encampment")
+	await _wait_frames(6)
+	for p in ["inv", "char", "skill", "quest", "pause"]:
+		game_ui.open_panel(p)
+		await _wait_frames(2)
+		game_ui.close_panel(p)
+	game_ui.open_inv("stash")
+	await _wait_frames(2)
+	game_ui.close_panel("inv")
+	var npc_count := 0
+	for npc in world.actors.duplicate():
+		if npc != null and is_instance_valid(npc) and npc.team == 3:
+			npc_count += 1
+			game_ui.open_dialog(npc)
+			await _wait_frames(2)
+			for pg in ["shop", "gamble", "merc", "travel"]:
+				game_ui.panels["dialog"].set("page", pg)
+				game_ui.panels["dialog"].call("refresh")
+				await _wait_frames(1)
+			game_ui.close_panel("dialog")
+	print("AUTOTEST ui OK npcs=", npc_count)
+	# ---------- area generation smoke
+	var aids := ["blood_moor", "den_of_evil", "cold_plains", "burial_grounds", "stony_field", "tristram", "dark_wood", "black_marsh", "forgotten_tower", "tamoe_highland", "outer_cloister", "barracks", "jail", "catacombs_1", "catacombs_2", "catacombs_3", "andariels_lair", "lut_gholein", "rocky_waste", "dry_hills", "far_oasis", "lost_city", "valley_of_snakes", "arcane_sanctuary", "tal_rashas_chamber", "kurast_docks", "spider_forest", "great_marsh", "flayer_jungle", "kurast_bazaar", "upper_kurast", "travincal", "durance_1", "durance_2", "durance_3", "pandemonium_fortress", "outer_steppes", "plains_of_despair", "city_of_the_damned", "river_of_flame", "chaos_sanctuary", "harrogath", "bloody_foothills", "frigid_highlands", "arreat_plateau", "crystalline_passage", "glacial_trail", "frozen_tundra", "worldstone_keep_1", "worldstone_keep_2", "throne_of_destruction"]
+	var okc := 0
+	for aid in aids:
+		if not WorldDB.AREAS.has(aid):
+			print("AUTOTEST missing area ", aid)
+			continue
+		var t0: int = Time.get_ticks_msec()
+		world.enter_area(aid)
+		await _wait_frames(2)
+		okc += 1
+		print("AUTOTEST area ", aid, " ms=", Time.get_ticks_msec() - t0, " actors=", world.actors.size(), " hero=", world.hero != null)
+	print("AUTOTEST areas OK count=", okc)
+	# ---------- combat smoke
+	Game.new_character("paladin", "战斗测试", false)
+	Game.current_slot = 9
+	Game.character["level"] = 4
+	Game.character["stat_points"] = 15
+	Game.character["skill_points"] = 4
+	Game.character["skills"]["sacrifice"] = 1
+	Game.character["skills"]["zeal"] = 1
+	Game.recalc_stats(true)
+	Game.character["life"] = Game.character["derived"]["life"]
+	Game.character["mana"] = Game.character["derived"]["mana"]
+	world.enter_area("blood_moor")
+	await _wait_frames(3)
+	world._debug_spawn_mobs_near_hero(3)
+	var mobs_n := 0
+	for a in world.actors:
+		if a != null and is_instance_valid(a) and a.team == 2 and not a.is_dead:
+			mobs_n += 1
+	print("AUTOTEST combat setup mobs=", mobs_n, " hero_hp=", int(world.hero.hp), " dmg=", Game.character["derived"].get("weapon_dmg", []))
+	var xp0: int = int(Game.character["xp"])
+	for i in 900:
+		await get_tree().process_frame
+		if i % 25 == 0:
+			var tgt: Actor = null
+			var best_d := 1e9
+			for a in world.actors:
+				if a != null and is_instance_valid(a) and a.team == 2 and not a.is_dead:
+					var dd: float = world.hero.dist_to(a.position)
+					if dd < best_d:
+						best_d = dd
+						tgt = a
+			if tgt == null:
+				break
+			world.hero.target = tgt
+			tgt.aggro_range = 999.0
+			tgt.state = "chase"
+			tgt.target = world.hero
+			if i == 0 or i % 100 == 0:
+				print("AUTOTEST combat tick i=", i, " hero_pos=", world.hero.position, " hero_dead=", world.hero.is_dead, " target=", tgt.display_name, " tdist=", snappedf(world.hero.dist_to(tgt.position), 0.1), " thp=", int(tgt.hp), " hero_hp=", int(world.hero.hp), " path=", world.hero.path.size(), " actcd=", snappedf(world.hero.attack_cd, 0.01))
+	print("AUTOTEST combat kills=", int(Game.character["stats"].get("kills", 0)), " xp_gain=", int(Game.character["xp"]) - xp0, " items_on_ground=", world.world_items.size(), " corpses=", world.corpses.size(), " hero_dead=", world.hero.is_dead)
+	var picked := 0
+	for it in world.world_items.duplicate():
+		var before: int = Game.character["inv"].size()
+		world._pickup_ground_item(it)
+		if Game.character["inv"].size() > before or it.get("kind", "") == "gold":
+			picked += 1
+	print("AUTOTEST pickup=", picked)
+	for i in 120:
+		await get_tree().process_frame
+	# ---------- quest smoke
+	world.enter_area("den_of_evil")
+	await _wait_frames(3)
+	if world._quest_state("q1_den") == 0:
+		world.start_quest("q1_den")
+	for a in world.actors:
+		if a != null and is_instance_valid(a) and a.team == 2 and not a.is_dead:
+			world._kill_actor(a, world.hero)
+	await _wait_frames(4)
+	print("AUTOTEST quest q1 state=", world._quest_state("q1_den"), " progress=", Game.character["quests"].get("q1_den", {}).get("progress", -1))
+	var sp0: int = int(Game.character["skill_points"])
+	var done: bool = world.turn_in_quest("q1_den")
+	print("AUTOTEST quest turnin=", done, " state=", world._quest_state("q1_den"), " skill_gain=", int(Game.character["skill_points"]) - sp0)
+	# ---------- portal smoke
+	world.enter_area("blood_moor")
+	await _wait_frames(3)
+	world.open_town_portal()
+	await _wait_frames(2)
+	var portal_exit: Dictionary = {}
+	for e in world.exits:
+		if e.get("portal", false):
+			portal_exit = e
+			break
+	print("AUTOTEST portal created=", not portal_exit.is_empty())
+	if not portal_exit.is_empty():
+		world._use_exit(portal_exit)
+		await _wait_frames(4)
+		print("AUTOTEST portal town=", world.area_id, " in_town=", world.in_town, " exit_count=", world.exits.size())
+		var back: Dictionary = {}
+		for e in world.exits:
+			if e.has("portal_return_pos"):
+				back = e
+				break
+		print("AUTOTEST portal back exists=", not back.is_empty())
+		if not back.is_empty():
+			world._use_exit(back)
+			await _wait_frames(4)
+			print("AUTOTEST portal return area=", world.area_id)
+	# ---------- every skill smoke test
+	var cur_cls := ""
+	var skill_count := 0
+	var skill_errors := 0
+	for sid in SkillsDB.SKILLS.keys():
+		var sk: Dictionary = SkillsDB.SKILLS[sid]
+		var cls: String = str(sk["cls"])
+		if cls != cur_cls:
+			cur_cls = cls
+			Game.new_character(cls, "技能测试", false)
+			Game.current_slot = 9
+			Game.character["level"] = 25
+			Game.character["stat_points"] = 100
+			Game.character["skill_points"] = 200
+			for s2 in SkillsDB.SKILLS:
+				if SkillsDB.SKILLS[s2]["cls"] == cls:
+					Game.character["skills"][s2] = 5
+			Game.recalc_stats(true)
+			Game.character["life"] = Game.character["derived"]["life"]
+			Game.character["mana"] = Game.character["derived"]["mana"]
+			world.enter_area("blood_moor")
+			await _wait_frames(4)
+			world._debug_spawn_mobs_near_hero(4)
+			await _wait_frames(2)
+		if world.hero == null or not is_instance_valid(world.hero) or world.hero.is_dead:
+			world.enter_area("blood_moor")
+			await _wait_frames(3)
+			world._debug_spawn_mobs_near_hero(4)
+			await _wait_frames(2)
+		world.hero.mana = world.hero.max_mana
+		world.hero.hp = world.hero.max_hp
+		Game.character["mana"] = world.hero.max_mana
+		Game.character["life"] = world.hero.max_hp
+		world.hero.skill_cds.clear()
+		if world.hero.active_aura != "":
+			world._toggle_aura(world.hero.active_aura)
+		var tgt: Actor = null
+		for a in world.actors:
+			if a != null and is_instance_valid(a) and a.team == 2 and not a.is_dead:
+				tgt = a
+				break
+		if tgt == null:
+			world._debug_spawn_mobs_near_hero(3)
+			await _wait_frames(2)
+			for a in world.actors:
+				if a != null and is_instance_valid(a) and a.team == 2 and not a.is_dead:
+					tgt = a
+					break
+		if tgt == null:
+			print("AUTOTEST skill ", sid, " no target")
+			continue
+		tgt.state = "idle"
+		tgt.aggro_range = 0.0
+		tgt.position = world._find_nearby_free(world.hero.position + Vector3(1.5, 0, 1.0), 1.6)
+		var atp: Vector3 = tgt.position
+		var typ: String = str(sk["type"])
+		var ok: bool = world.cast_hero_skill(sid, atp, tgt if typ in ["melee", "beam", "charge"] else null)
+		await _wait_frames(14)
+		if typ == "aura":
+			world.cast_hero_skill(sid, world.hero.position, null)
+			await _wait_frames(3)
+			world.cast_hero_skill(sid, world.hero.position, null)
+		elif ok:
+			await _wait_frames(6)
+			world.hero.skill_cds.clear()
+			if is_instance_valid(tgt) and not tgt.is_dead:
+				world.cast_hero_skill(sid, tgt.position, tgt if typ in ["melee", "beam", "charge"] else null)
+		await _wait_frames(5)
+		skill_count += 1
+		if world.hero == null:
+			skill_errors += 1
+		# keep area clean
+		if skill_count % 12 == 0:
+			await _wait_frames(5)
+	print("AUTOTEST skills tested=", skill_count, " errors=", skill_errors)
+	Game.save_game(9)
+	print("AUTOTEST save exists=", not Game.slot_info(9).is_empty())
+	# ---------- title -> new game -> return to title -> continue flow
+	title_ui.visible = true
+	start_new_game("amazon", "流程测试", false)
+	await _wait_frames(6)
+	print("AUTOTEST flow newgame world=", world != null and world.hero != null, " ui=", game_ui != null, " area=", world.area_id if world != null else "?")
+	return_to_title()
+	await _wait_frames(4)
+	print("AUTOTEST flow backtitle title_visible=", title_ui != null and title_ui.visible, " world_null=", world == null)
+	continue_game(0)
+	await _wait_frames(6)
+	print("AUTOTEST flow continue world=", world != null and world.hero != null, " slot=", Game.current_slot, " area=", world.area_id if world != null else "?")
+	print("AUTOTEST DONE")
+	get_tree().quit()

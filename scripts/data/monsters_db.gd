@@ -1,0 +1,98 @@
+class_name MonstersDB
+## Monster definitions. Stats are level-1 baselines; the Monster entity scales
+## them by area level and difficulty.
+
+const TYPES := {
+	# ------------------------------- ACT 1 -------------------------------
+	"fallen": {"name": "沉沦魔", "sprite": "fallen", "hp": 9, "def": 8, "ar": 18, "dmg": [2, 5], "xp": 14, "speed": 118, "kind": "melee", "cd": 1.1, "abilities": ["flee"]},
+	"carver": {"name": "利刃魔", "sprite": "fallen", "tint": [0.95, 1.05, 0.85], "hp": 12, "def": 12, "ar": 24, "dmg": [3, 7], "xp": 18, "speed": 122, "kind": "melee", "cd": 1.1, "abilities": ["flee"]},
+	"devilkin": {"name": "小恶魔", "sprite": "fallen", "tint": [0.82, 0.9, 1.08], "hp": 16, "def": 16, "ar": 30, "dmg": [4, 9], "xp": 24, "speed": 126, "kind": "melee", "cd": 1.05, "abilities": ["flee"]},
+	"dark_one": {"name": "黑暗魔", "sprite": "fallen", "tint": [0.74, 0.7, 0.88], "hp": 22, "def": 20, "ar": 36, "dmg": [5, 11], "xp": 32, "speed": 130, "kind": "melee", "cd": 1.05, "abilities": ["flee"]},
+	"fallen_shaman": {"name": "沉沦魔巫师", "sprite": "shaman", "hp": 14, "def": 10, "ar": 22, "dmg": [3, 6], "xp": 28, "speed": 96, "kind": "caster", "range": 360, "aggro": 360, "cd": 1.9, "proj": "fireball", "proj_speed": 380, "abilities": ["resurrect"], "family": "fallen"},
+	"carver_shaman": {"name": "利刃魔巫师", "sprite": "shaman", "tint": [0.9, 1.0, 0.82], "hp": 20, "def": 14, "ar": 28, "dmg": [4, 8], "xp": 38, "speed": 98, "kind": "caster", "range": 370, "aggro": 360, "cd": 1.85, "proj": "fireball", "proj_speed": 390, "abilities": ["resurrect"], "family": "fallen"},
+	"devilkin_shaman": {"name": "小恶魔巫师", "sprite": "shaman", "tint": [0.8, 0.86, 1.1], "hp": 28, "def": 18, "ar": 34, "dmg": [6, 10], "xp": 48, "speed": 100, "kind": "caster", "range": 380, "aggro": 360, "cd": 1.8, "proj": "fireball", "proj_speed": 400, "abilities": ["resurrect"], "family": "fallen"},
+	"zombie": {"name": "僵尸", "sprite": "zombie", "hp": 18, "def": 20, "ar": 20, "dmg": [3, 8], "xp": 22, "speed": 62, "kind": "melee", "cd": 1.35, "aggro": 260},
+	"hungry_dead": {"name": "饿死鬼", "sprite": "zombie", "tint": [0.88, 0.95, 0.82], "hp": 24, "def": 24, "ar": 26, "dmg": [4, 10], "xp": 30, "speed": 68, "kind": "melee", "cd": 1.3, "aggro": 280},
+	"drowned_carcass": {"name": "溺亡尸", "sprite": "zombie", "tint": [0.72, 0.9, 0.98], "hp": 34, "def": 30, "ar": 32, "dmg": [6, 12], "xp": 44, "speed": 70, "kind": "melee", "cd": 1.25, "aggro": 290, "abilities": ["poison_hit"]},
+	"skeleton": {"name": "骷髅", "sprite": "skeleton", "hp": 14, "def": 18, "ar": 25, "dmg": [3, 8], "xp": 20, "speed": 100, "kind": "melee", "cd": 1.15},
+	"returned": {"name": "复生骷髅", "sprite": "skeleton", "tint": [0.96, 0.96, 1.06], "hp": 20, "def": 24, "ar": 32, "dmg": [5, 11], "xp": 28, "speed": 106, "kind": "melee", "cd": 1.1},
+	"bone_warrior": {"name": "骸骨战士", "sprite": "skeleton", "tint": [0.86, 0.86, 0.96], "hp": 28, "def": 30, "ar": 40, "dmg": [7, 14], "xp": 40, "speed": 110, "kind": "melee", "cd": 1.05},
+	"skeleton_archer": {"name": "骷髅弓箭手", "sprite": "skeleton_archer", "hp": 12, "def": 12, "ar": 30, "dmg": [3, 7], "xp": 26, "speed": 95, "kind": "ranged", "range": 400, "aggro": 500, "cd": 1.6, "proj": "arrow", "proj_speed": 540},
+	"bone_archer": {"name": "骸骨射手", "sprite": "skeleton_archer", "tint": [0.85, 0.85, 0.98], "hp": 20, "def": 18, "ar": 42, "dmg": [5, 10], "xp": 38, "speed": 98, "kind": "ranged", "range": 420, "aggro": 520, "cd": 1.5, "proj": "arrow", "proj_speed": 560},
+	"rogue_hunter": {"name": "黑暗猎手", "sprite": "rogue_archer", "hp": 16, "def": 14, "ar": 32, "dmg": [4, 9], "xp": 26, "speed": 128, "kind": "ranged", "range": 400, "aggro": 480, "cd": 1.45, "proj": "arrow", "proj_speed": 560},
+	"rogue_stalker": {"name": "黑暗潜行者", "sprite": "rogue_archer", "tint": [0.82, 0.8, 0.9], "hp": 24, "def": 20, "ar": 40, "dmg": [6, 12], "xp": 38, "speed": 136, "kind": "ranged", "range": 420, "aggro": 500, "cd": 1.35, "proj": "arrow", "proj_speed": 580},
+	"moon_clan": {"name": "月氏羊头人", "sprite": "goatman", "hp": 22, "def": 22, "ar": 34, "dmg": [5, 12], "xp": 34, "speed": 132, "kind": "melee", "cd": 1.15},
+	"night_clan": {"name": "夜氏羊头人", "sprite": "goatman", "tint": [0.84, 0.86, 1.04], "hp": 30, "def": 28, "ar": 42, "dmg": [7, 15], "xp": 46, "speed": 136, "kind": "melee", "cd": 1.1},
+	"death_clan": {"name": "死亡氏族", "sprite": "goatman", "tint": [1.0, 0.82, 0.76], "hp": 40, "def": 36, "ar": 52, "dmg": [9, 18], "xp": 62, "speed": 142, "kind": "melee", "cd": 1.05},
+	"brute": {"name": "巨锤蛮怪", "sprite": "brute", "hp": 46, "def": 40, "ar": 45, "dmg": [9, 20], "xp": 75, "speed": 92, "kind": "melee", "cd": 1.5, "aggro": 340},
+	"quill_rat": {"name": "硬毛老鼠", "sprite": "quillrat", "hp": 10, "def": 12, "ar": 24, "dmg": [3, 7], "xp": 18, "speed": 120, "kind": "ranged", "range": 330, "aggro": 380, "cd": 1.5, "proj": "quill", "proj_speed": 430},
+	"spike_fiend": {"name": "尖刺恶魔", "sprite": "quillrat", "tint": [0.86, 0.82, 0.78], "hp": 16, "def": 18, "ar": 32, "dmg": [5, 10], "xp": 28, "speed": 124, "kind": "ranged", "range": 350, "aggro": 400, "cd": 1.4, "proj": "quill", "proj_speed": 450},
+	"blood_hawk": {"name": "血鹰", "sprite": "hawk", "hp": 14, "def": 14, "ar": 34, "dmg": [4, 9], "xp": 28, "speed": 175, "kind": "melee", "cd": 0.95, "aggro": 440, "fly": true},
+	"carrion_bird": {"name": "食腐鸟", "sprite": "hawk", "tint": [0.78, 0.78, 0.9], "hp": 22, "def": 20, "ar": 44, "dmg": [6, 12], "xp": 40, "speed": 182, "kind": "melee", "cd": 0.9, "aggro": 460, "fly": true},
+	"vulture": {"name": "秃鹫", "sprite": "hawk", "tint": [1.0, 0.9, 0.72], "hp": 30, "def": 24, "ar": 52, "dmg": [8, 15], "xp": 55, "speed": 186, "kind": "melee", "cd": 0.9, "aggro": 480, "fly": true},
+	"giant_spider": {"name": "巨蜘蛛", "sprite": "spider", "hp": 28, "def": 24, "ar": 44, "dmg": [7, 14], "xp": 50, "speed": 150, "kind": "melee", "cd": 0.95, "abilities": ["poison_hit"]},
+	"flame_spider": {"name": "火焰蜘蛛", "sprite": "spider", "tint": [1.0, 0.76, 0.66], "hp": 40, "def": 32, "ar": 56, "dmg": [10, 18], "xp": 70, "speed": 155, "kind": "melee", "cd": 0.9, "abilities": ["poison_hit", "fire_hit"]},
+	"poison_spinner": {"name": "毒丝蜘蛛", "sprite": "spider", "tint": [0.76, 0.95, 0.76], "hp": 52, "def": 38, "ar": 64, "dmg": [12, 22], "xp": 90, "speed": 158, "kind": "melee", "cd": 0.9, "abilities": ["poison_hit"]},
+	"fetish": {"name": "小妖精", "sprite": "fallen", "tint": [0.8, 1.05, 0.75], "scale": 0.95, "hp": 20, "def": 20, "ar": 44, "dmg": [5, 11], "xp": 40, "speed": 135, "kind": "ranged", "range": 330, "aggro": 380, "cd": 1.3, "proj": "quill", "proj_speed": 450, "abilities": ["flee"]},
+	"flayer": {"name": "剥皮者", "sprite": "fallen", "tint": [0.9, 1.1, 0.85], "scale": 0.95, "hp": 28, "def": 26, "ar": 54, "dmg": [7, 13], "xp": 52, "speed": 140, "kind": "ranged", "range": 340, "aggro": 390, "cd": 1.25, "proj": "quill", "proj_speed": 460, "abilities": ["flee"]},
+	"flayer_shaman": {"name": "剥皮巫师", "sprite": "shaman", "tint": [0.85, 1.0, 0.75], "hp": 30, "def": 22, "ar": 40, "dmg": [5, 10], "xp": 60, "speed": 100, "kind": "caster", "range": 380, "aggro": 360, "cd": 1.8, "proj": "fireball", "proj_speed": 400, "abilities": ["resurrect"], "family": "fetish"},
+	"thorned_hulk": {"name": "荆棘巨兽", "sprite": "brute", "tint": [0.75, 0.95, 0.75], "scale": 1.15, "hp": 90, "def": 60, "ar": 68, "dmg": [16, 32], "xp": 140, "speed": 96, "kind": "melee", "cd": 1.5, "abilities": ["stun_hit"], "aggro": 340},
+	"zealot": {"name": "萨卡兰姆狂信徒", "sprite": "bandit", "tint": [0.98, 0.92, 0.82], "hp": 36, "def": 34, "ar": 60, "dmg": [8, 16], "xp": 70, "speed": 130, "kind": "melee", "cd": 1.0},
+	"priest": {"name": "萨卡兰姆祭司", "sprite": "shaman", "tint": [0.92, 0.92, 1.12], "scale": 1.05, "hp": 38, "def": 30, "ar": 50, "dmg": [6, 12], "xp": 82, "speed": 100, "kind": "caster", "range": 380, "aggro": 380, "cd": 1.8, "proj": "magic_orb", "proj_speed": 390},
+	"council_member": {"name": "黑暗议会成员", "sprite": "bandit", "tint": [1.0, 0.86, 0.66], "scale": 1.1, "hp": 60, "def": 46, "ar": 78, "dmg": [12, 22], "xp": 120, "speed": 125, "kind": "melee", "cd": 1.0, "abilities": ["fire_hit"]},
+	"grotesque": {"name": "扭曲怪", "sprite": "shaman", "tint": [0.8, 0.8, 0.78], "scale": 1.25, "hp": 70, "def": 48, "ar": 66, "dmg": [12, 24], "xp": 120, "speed": 92, "kind": "caster", "range": 360, "aggro": 360, "cd": 1.7, "proj": "fireball", "proj_speed": 400, "abilities": ["resurrect"]},
+	# ------------------------------- ACT 2 -------------------------------
+	"sand_maggot": {"name": "沙漠魔虫", "sprite": "maggot", "scale": 1.05, "hp": 26, "def": 22, "ar": 40, "dmg": [6, 13], "xp": 48, "speed": 100, "kind": "melee", "cd": 1.2, "abilities": ["poison_hit"]},
+	"rock_worm": {"name": "岩虫", "sprite": "maggot", "tint": [0.86, 0.82, 0.72], "scale": 1.15, "hp": 40, "def": 32, "ar": 52, "dmg": [9, 18], "xp": 70, "speed": 105, "kind": "melee", "cd": 1.2, "abilities": ["poison_hit"]},
+	"devourer": {"name": "吞噬者", "sprite": "maggot", "tint": [0.72, 0.9, 0.76], "scale": 1.3, "hp": 60, "def": 42, "ar": 66, "dmg": [13, 26], "xp": 100, "speed": 108, "kind": "melee", "cd": 1.15, "abilities": ["poison_hit"]},
+	"scarab": {"name": "圣甲虫", "sprite": "scarab", "hp": 24, "def": 26, "ar": 46, "dmg": [5, 12], "xp": 46, "speed": 140, "kind": "melee", "cd": 1.0, "abilities": ["lightning_hit"]},
+	"death_beetle": {"name": "死亡甲虫", "sprite": "scarab", "tint": [0.78, 0.82, 0.98], "hp": 36, "def": 34, "ar": 58, "dmg": [8, 16], "xp": 66, "speed": 145, "kind": "melee", "cd": 0.95, "abilities": ["lightning_hit"]},
+	"mummy": {"name": "木乃伊", "sprite": "mummy", "hp": 36, "def": 30, "ar": 48, "dmg": [8, 16], "xp": 60, "speed": 74, "kind": "melee", "cd": 1.3, "aggro": 280, "abilities": ["poison_hit"]},
+	"bandit": {"name": "沙漠强盗", "sprite": "bandit", "hp": 30, "def": 28, "ar": 50, "dmg": [7, 15], "xp": 55, "speed": 130, "kind": "melee", "cd": 1.05},
+	"desert_archer": {"name": "沙漠猎手", "sprite": "rogue_archer", "tint": [0.95, 0.9, 0.76], "hp": 28, "def": 22, "ar": 48, "dmg": [6, 12], "xp": 52, "speed": 130, "kind": "ranged", "range": 420, "aggro": 500, "cd": 1.4, "proj": "arrow", "proj_speed": 560},
+	"ghost": {"name": "幽魂", "sprite": "succubus", "tint": [0.72, 0.86, 1.15], "hp": 44, "def": 36, "ar": 62, "dmg": [9, 17], "xp": 100, "speed": 140, "kind": "caster", "range": 380, "aggro": 440, "cd": 1.6, "proj": "magic_orb", "proj_speed": 380, "abilities": ["life_leech"]},
+	# ------------------------------- ACT 4 -------------------------------
+	"doom_knight": {"name": "厄运骑士", "sprite": "knight", "hp": 70, "def": 60, "ar": 80, "dmg": [14, 28], "xp": 160, "speed": 115, "kind": "melee", "cd": 1.2, "abilities": ["stun_hit"]},
+	"oblivion_knight": {"name": "遗忘骑士", "sprite": "knight", "tint": [0.76, 0.86, 1.12], "hp": 60, "def": 54, "ar": 74, "dmg": [12, 22], "xp": 150, "speed": 110, "kind": "caster", "range": 380, "aggro": 400, "cd": 1.7, "proj": "magic_orb", "proj_speed": 380, "abilities": ["lower_resist_cast"]},
+	"venom_lord": {"name": "毒液领主", "sprite": "brute", "tint": [1.0, 0.64, 0.56], "scale": 1.2, "hp": 120, "def": 76, "ar": 88, "dmg": [22, 42], "xp": 260, "speed": 100, "kind": "melee", "cd": 1.4, "abilities": ["poison_hit"], "aggro": 340},
+	"balrog": {"name": "炎魔", "sprite": "brute", "tint": [1.0, 0.72, 0.5], "scale": 1.25, "hp": 150, "def": 84, "ar": 96, "dmg": [26, 48], "xp": 320, "speed": 104, "kind": "melee", "cd": 1.4, "abilities": ["fire_hit", "stun_hit"], "aggro": 340},
+	# ------------------------------- ACT 5 -------------------------------
+	"enslaved": {"name": "被奴役者", "sprite": "bandit", "tint": [0.8, 0.86, 0.92], "hp": 60, "def": 50, "ar": 84, "dmg": [12, 24], "xp": 150, "speed": 132, "kind": "melee", "cd": 1.0},
+	"yeti": {"name": "雪怪", "sprite": "brute", "tint": [0.86, 0.93, 1.0], "scale": 1.2, "hp": 140, "def": 80, "ar": 92, "dmg": [24, 44], "xp": 280, "speed": 112, "kind": "melee", "cd": 1.4, "abilities": ["cold_hit", "stun_hit"], "aggro": 340},
+	"succubus": {"name": "魅魔", "sprite": "succubus", "hp": 70, "def": 56, "ar": 88, "dmg": [14, 26], "xp": 230, "speed": 130, "kind": "caster", "range": 380, "aggro": 420, "cd": 1.6, "proj": "magic_orb", "proj_speed": 380, "abilities": ["life_leech"]},
+	"frozen_horror": {"name": "冰霜骷髅", "sprite": "skeleton", "tint": [0.72, 0.9, 1.05], "hp": 60, "def": 56, "ar": 86, "dmg": [12, 24], "xp": 160, "speed": 108, "kind": "melee", "cd": 1.05, "abilities": ["cold_hit"]},
+	"hell_carver": {"name": "地狱利刃魔", "sprite": "fallen", "tint": [0.9, 0.72, 0.72], "hp": 44, "def": 44, "ar": 80, "dmg": [10, 20], "xp": 120, "speed": 138, "kind": "melee", "cd": 1.0, "abilities": ["flee"]},
+	"worldstone_guard": {"name": "世界石守卫", "sprite": "knight", "tint": [0.8, 0.92, 1.1], "hp": 120, "def": 84, "ar": 104, "dmg": [20, 38], "xp": 260, "speed": 118, "kind": "melee", "cd": 1.15, "abilities": ["stun_hit"]},
+	# ------------------------------- BOSSES ------------------------------
+	"corpsefire": {"name": "尸火", "sprite": "zombie", "tint": [0.95, 1.0, 0.72], "scale": 1.45, "hp": 220, "def": 30, "ar": 40, "dmg": [6, 13], "xp": 300, "speed": 88, "kind": "melee", "cd": 1.15, "boss": true, "abilities": ["fire_nova", "cold_hit"], "boss_title": "邪恶洞窟的腐尸"},
+	"blood_raven": {"name": "血鸦", "sprite": "rogue_archer", "tint": [1.0, 0.75, 0.75], "scale": 1.4, "hp": 480, "def": 50, "ar": 70, "dmg": [9, 17], "xp": 700, "speed": 145, "kind": "ranged", "range": 420, "aggro": 620, "cd": 1.4, "proj": "arrow_fire", "proj_speed": 600, "boss": true, "abilities": ["summon_zombies", "fire_nova", "teleport"], "boss_title": "堕落的女猎手"},
+	"the_countess": {"name": "女伯爵", "sprite": "rogue_archer", "tint": [0.9, 0.65, 1.0], "scale": 1.3, "hp": 520, "def": 60, "ar": 85, "dmg": [10, 20], "xp": 900, "speed": 140, "kind": "ranged", "range": 420, "aggro": 560, "cd": 1.3, "proj": "arrow_fire", "proj_speed": 600, "boss": true, "abilities": ["fire_nova", "summon_rogues", "teleport"], "boss_title": "被遗忘之塔的女主人"},
+	"andariel": {"name": "安达利尔", "sprite": "succubus", "tint": [1.0, 0.86, 0.86], "scale": 1.95, "hp": 1500, "def": 90, "ar": 130, "dmg": [22, 42], "xp": 2500, "speed": 140, "kind": "melee", "cd": 1.0, "aggro": 700, "boss": true, "abilities": ["poison_bolt", "poison_nova", "summon_spiders", "poison_hit"], "boss_title": "痛苦女王"},
+	"radament": {"name": "罗达门特", "sprite": "mummy", "tint": [0.85, 0.95, 0.85], "scale": 1.75, "hp": 1100, "def": 90, "ar": 120, "dmg": [18, 34], "xp": 1800, "speed": 96, "kind": "melee", "cd": 1.2, "aggro": 620, "boss": true, "abilities": ["poison_bolt", "cold_nova", "summon_mummies"], "boss_title": "下水道的憎恨"},
+	"summoner": {"name": "召唤者", "sprite": "npc_oldman", "tint": [0.82, 0.72, 1.05], "scale": 1.35, "hp": 900, "def": 80, "ar": 110, "dmg": [16, 30], "xp": 1700, "speed": 118, "kind": "caster", "range": 440, "aggro": 640, "cd": 1.6, "proj": "magic_orb", "proj_speed": 420, "boss": true, "abilities": ["lightning_beam", "teleport", "summon_ghosts"], "boss_title": "神秘避难所的守卫"},
+	"duriel": {"name": "都瑞尔", "sprite": "spider", "tint": [0.85, 0.9, 1.0], "scale": 2.3, "hp": 2000, "def": 120, "ar": 160, "dmg": [30, 55], "xp": 3500, "speed": 150, "kind": "melee", "cd": 1.0, "aggro": 760, "boss": true, "abilities": ["charge", "cold_nova", "freeze_aura"], "boss_title": "痛苦之王"},
+	"mephisto": {"name": "墨菲斯托", "sprite": "npc_oldman", "tint": [0.76, 0.95, 1.05], "scale": 1.8, "hp": 2600, "def": 140, "ar": 180, "dmg": [28, 50], "xp": 4500, "speed": 120, "kind": "caster", "range": 460, "aggro": 720, "cd": 1.4, "proj": "magic_orb", "proj_speed": 420, "boss": true, "abilities": ["lightning_beam", "frost_nova", "skull_projectiles", "teleport"], "boss_title": "憎恨之王"},
+	"diablo": {"name": "迪亚波罗", "sprite": "brute", "tint": [1.0, 0.55, 0.5], "scale": 2.0, "hp": 4500, "def": 170, "ar": 230, "dmg": [40, 75], "xp": 8000, "speed": 145, "kind": "melee", "cd": 1.0, "aggro": 800, "boss": true, "abilities": ["fire_nova", "lightning_beam", "charge", "summon_doom_knights"], "boss_title": "恐惧之王"},
+	"izual": {"name": "伊祖尔", "sprite": "knight", "tint": [0.76, 0.86, 1.16], "scale": 1.5, "hp": 900, "def": 90, "ar": 110, "dmg": [18, 34], "xp": 1800, "speed": 125, "kind": "melee", "cd": 1.05, "aggro": 600, "boss": true, "abilities": ["cold_nova", "charge"], "boss_title": "堕落的副官"},
+	"shenk": {"name": "申克", "sprite": "brute", "tint": [0.95, 0.82, 0.72], "scale": 1.6, "hp": 1400, "def": 100, "ar": 130, "dmg": [24, 44], "xp": 2400, "speed": 110, "kind": "melee", "cd": 1.2, "aggro": 640, "boss": true, "abilities": ["fire_nova", "summon_enslaved"], "boss_title": "督军"},
+	"baal": {"name": "巴尔", "sprite": "brute", "tint": [0.8, 0.95, 0.75], "scale": 1.95, "hp": 6000, "def": 190, "ar": 250, "dmg": [48, 88], "xp": 12000, "speed": 140, "kind": "melee", "cd": 1.0, "aggro": 820, "boss": true, "abilities": ["frost_nova", "summon_succubi", "teleport", "mana_burn_nova"], "boss_title": "毁灭之王"},
+}
+
+const AFFIXES := {
+	"extra_strong": {"name": "特别强壮", "hp": 1.2, "dmg": 1.6},
+	"fast": {"name": "快速", "speed": 1.35, "cd": 0.82},
+	"stoneskin": {"name": "石肤", "def": 1.5, "hp": 1.1},
+	"fire_enchanted": {"name": "火焰强化", "elem": "fire", "death_nova": "fire"},
+	"cold_enchanted": {"name": "冰冷强化", "elem": "cold", "death_nova": "cold"},
+	"lightning_enchanted": {"name": "闪电强化", "elem": "lightning", "death_nova": "lightning"},
+	"mana_burn": {"name": "法力燃烧", "mana_burn": 1.0},
+	"teleporter": {"name": "传送", "teleport": true},
+	"magic_resistant": {"name": "魔法抵抗", "res": 40},
+	"multishot": {"name": "多重射击", "multishot": 3},
+	"vampiric": {"name": "吸血", "leech": 25},
+	"cursed": {"name": "诅咒", "curse": true},
+}
+
+const CHAMPION_PREFIX := ["精英", "狂暴", "幽灵", "狂热", "祝福"]
+const UNIQUE_NAMES := ["腐败之握", "血爪", "碎骨者", "暗影之牙", "火焰之舌", "寒冰之握", "树头木拳", "拉卡尼休", "骨灰", "皮叔", "冰拳", "黑舌", "石背", "血喉", "铁颚", "灰烬之手", "黑暗织者", "裂颅者", "毒牙", "灰烬领主"]
+const UNIQUE_TITLES := ["粉碎者", "嗜血者", "守护者", "行刑者", "诅咒者", "毁灭者", "迷宫之王", "黑暗先锋"]
