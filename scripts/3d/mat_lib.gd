@@ -105,7 +105,38 @@ static func additive(color: Color, energy: float = 2.0, tex_name: String = "") -
 	return m
 
 
-static func card(tex_name: String, tint: Color = Color.WHITE, energy_boost: float = 0.0, wind: bool = true) -> StandardMaterial3D:
+static var _foliage_shader: Shader = null
+
+
+static func card(tex_name: String, tint: Color = Color.WHITE, energy_boost: float = 0.0, wind: bool = true) -> Material:
+	if wind:
+		var sway: float = 0.05
+		if tex_name.begins_with("card_grass"):
+			sway = 0.075
+		elif tex_name.begins_with("card_fern"):
+			sway = 0.05
+		elif tex_name.contains("pine"):
+			sway = 0.028
+		elif tex_name.contains("palm"):
+			sway = 0.05
+		elif tex_name.contains("moss"):
+			sway = 0.028
+		elif tex_name.contains("oak") or tex_name.contains("leaves"):
+			sway = 0.045
+		var fkey := "foliage|%s|%s|%.2f|%.3f" % [tex_name, tint.to_html(), energy_boost, sway]
+		if _mat_cache.has(fkey):
+			return _mat_cache[fkey]
+		if _foliage_shader == null:
+			_foliage_shader = load("res://shaders/foliage.gdshader")
+		var fm := ShaderMaterial.new()
+		fm.shader = _foliage_shader
+		fm.set_shader_parameter("albedo_tex", tex(tex_name))
+		fm.set_shader_parameter("tint", tint)
+		fm.set_shader_parameter("sway_amp", sway)
+		fm.set_shader_parameter("sway_speed", 1.5)
+		fm.set_shader_parameter("backlight_col", Color(0.26, 0.3, 0.18) * (1.0 + energy_boost))
+		_mat_cache[fkey] = fm
+		return fm
 	var key := "card|%s|%s|%.2f|%s" % [tex_name, tint.to_html(), energy_boost, str(wind)]
 	if _mat_cache.has(key):
 		return _mat_cache[key]
@@ -123,6 +154,22 @@ static func card(tex_name: String, tint: Color = Color.WHITE, energy_boost: floa
 	if wind:
 		m.vertex_color_use_as_albedo = false
 		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+	_mat_cache[key] = m
+	return m
+
+
+static func decal(tex_name: String, tint: Color = Color.WHITE) -> StandardMaterial3D:
+	var key := "decal|%s|%s" % [tex_name, tint.to_html()]
+	if _mat_cache.has(key):
+		return _mat_cache[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex(tex_name)
+	m.albedo_color = tint
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.95
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 	_mat_cache[key] = m
 	return m
 
@@ -174,8 +221,8 @@ static func shader_mat(shader: Shader, params: Dictionary = {}) -> ShaderMateria
 	return m
 
 
-static func terrain_material(ground: String, second: String, path: String, tint: Color = Color.WHITE, wet: float = 0.0) -> ShaderMaterial:
-	var key := "terrain|%s|%s|%s|%s|%.2f" % [ground, second, path, tint.to_html(), wet]
+static func terrain_material(ground: String, second: String, path: String, tint: Color = Color.WHITE, wet: float = 0.0, shore_kind: int = 0) -> ShaderMaterial:
+	var key := "terrain|%s|%s|%s|%s|%.2f|%d" % [ground, second, path, tint.to_html(), wet, shore_kind]
 	if _mat_cache.has(key):
 		return _mat_cache[key]
 	var sh: Shader = load("res://shaders/terrain.gdshader")
@@ -189,6 +236,7 @@ static func terrain_material(ground: String, second: String, path: String, tint:
 	m.set_shader_parameter("path_normal", tex(path + "_normal.png"))
 	m.set_shader_parameter("tint", tint)
 	m.set_shader_parameter("wet", wet)
+	m.set_shader_parameter("shore_kind", shore_kind)
 	_mat_cache[key] = m
 	return m
 

@@ -58,6 +58,8 @@ var area_monster_total := 0
 var area_monsters_dead := 0
 var boss_ref: Actor = null
 var training_dummy: Actor = null
+var weather_fx: Node3D = null
+var cam_dist := 19.5
 var town_portal: Dictionary = {}
 var pending_enter_data: Dictionary = {}
 var pending_return_portal: Dictionary = {}
@@ -130,6 +132,27 @@ func _build_scene() -> void:
 # ===========================================================================
 # area building
 # ===========================================================================
+
+func _ambience_for(a: Dictionary) -> String:
+	var kind: String = str(a.get("kind", "wild"))
+	var act: int = int(a.get("act", 1))
+	if kind == "town":
+		match act:
+			2: return "amb_desert"
+			3: return "amb_jungle"
+			4: return "amb_hell"
+			5: return "amb_snow"
+			_:
+				return "amb_town"
+	if kind == "dungeon":
+		return "amb_dungeon"
+	match act:
+		2: return "amb_desert"
+		3: return "amb_jungle"
+		4: return "amb_hell"
+		5: return "amb_snow"
+	return "amb_forest"
+
 func _preset_for(a: Dictionary) -> String:
 	var kind: String = a["kind"]
 	var act: int = int(a["act"])
@@ -181,6 +204,7 @@ func _clear_area() -> void:
 	hero = null
 	boss_ref = null
 	training_dummy = null
+	weather_fx = null
 	town_portal = {}
 	area_monster_total = 0
 	area_monsters_dead = 0
@@ -199,6 +223,7 @@ func enter_area(id: String, from_area: String = "", dest_pos = null) -> void:
 	Game.character["area"] = area_id
 	Game.runtime_mods.clear()
 	in_town = str(area["kind"]) == "town"
+	cam_dist = 23.0 if in_town else 19.5
 	env_preset = _preset_for(area)
 	EnvKit.apply_preset(env.environment, sun, post_mat, env_preset)
 	var hl: Dictionary = EnvKit.preset_hero_light(env_preset)
@@ -237,11 +262,13 @@ func enter_area(id: String, from_area: String = "", dest_pos = null) -> void:
 		_spawn_training_dummy()
 	_spawn_area_monsters()
 	_spawn_mercenary()
+	_setup_weather()
 	if in_town and not pending_return_portal.is_empty():
 		_create_return_portal()
 	# ---- camera / music / banner
 	cam_pivot.position = hero.position + Vector3(0, 1.0, 0)
 	Audio.play_music(str(area.get("music", "music_wild")))
+	Audio.play_ambience(_ambience_for(area))
 	var act_title: String = WorldDB.ACT_NAMES.get(int(area["act"]), "")
 	area_changed.emit(str(area["name"]), act_title)
 	# ---- bookkeeping
@@ -345,9 +372,13 @@ func _place_area_props() -> void:
 				node = PropFactory.make(str(p.get("prop_visual", name)), tx * 31 + ty * 7)
 			_:
 				node = PropFactory.make(name, tx * 31 + ty * 7 + i)
-		node.position = tile_center(tx, ty)
-		if p.get("kind", "") != "exit":
+		node.position = tile_center(tx, ty) + Vector3(float(p.get("offx", 0.0)), 0.0, float(p.get("offz", 0.0)))
+		if p.has("yaw"):
+			node.rotation.y = float(p["yaw"])
+		elif p.get("kind", "") != "exit":
 			node.rotation.y = float(hash(str(tx) + "," + str(ty)) % 360) * PI / 180.0
+		if p.has("scale"):
+			node.scale = node.scale * float(p["scale"])
 		if name.begins_with("portal") or name == "waypoint" or name == "campfire":
 			pass
 		props_root.add_child(node)
@@ -403,7 +434,226 @@ func _place_area_props() -> void:
 		sl.position = Vector3(0, 2.2, 0)
 		sn.add_child(sl)
 		stash_obj = {"pos": sp, "node": sn, "kind": "stash"}
+	_decorate_dungeon_walls()
 
+
+
+func _setup_weather() -> void:
+	var kind: String = str(area.biome.get("particles", ""))
+	if kind == "" and str(map.get("water_type", "")) == "swamp":
+		kind = "spores"
+	if kind == "":
+		# fallbacks per act so every outdoor area has some ambient motion
+		match int(area.get("act", 1)):
+			2:
+				kind = "dust"
+			3:
+				kind = "leaves"
+			4:
+				kind = "embers"
+			5:
+				if str(area.biome.get("ground", "")) == "snow" or str(area.biome.get("second", "")) == "snow":
+					kind = "snow"
+			1:
+				if area.get("kind", "") == "wild" and not (area.biome.get("trees", []) as Array).is_empty():
+					kind = "dust"
+	if kind == "":
+		return
+	var tex: String = "p_snow.png"
+	var amount: int = 220
+	var life: float = 9.0
+	var sz_min: float = 0.06
+	var sz_max: float = 0.14
+	var colors: Array = []
+	var offsets: Array = []
+	var additive: bool = false
+	var drift := Vector3(0.35, -1.0, 0.18)
+	var fall_min: float = 0.05
+	var fall_max: float = 0.5
+	var spread: float = 18.0
+	var spin: float = 0.0
+	match kind:
+		"snow":
+			tex = "p_snow.png"
+			amount = 420
+			life = 10.0
+			sz_min = 0.05
+			sz_max = 0.13
+			colors = [Color(0.9, 0.95, 1.0, 0.0), Color(0.92, 0.96, 1.0, 0.85), Color(0.9, 0.95, 1.0, 0.7), Color(0.9, 0.95, 1.0, 0.0)]
+			offsets = [0.0, 0.12, 0.85, 1.0]
+			additive = false
+			drift = Vector3(0.55, -1.0, 0.25)
+			fall_min = 0.1
+			fall_max = 0.7
+			spread = 22.0
+			spin = 40.0
+		"leaves":
+			tex = "p_leaf.png"
+			amount = 75
+			life = 9.0
+			sz_min = 0.15
+			sz_max = 0.3
+			colors = [Color(0.62, 0.78, 0.4, 0.0), Color(0.72, 0.82, 0.42, 0.95), Color(0.9, 0.72, 0.32, 0.9), Color(0.7, 0.62, 0.3, 0.0)]
+			offsets = [0.0, 0.1, 0.8, 1.0]
+			additive = false
+			drift = Vector3(0.9, -0.85, 0.4)
+			fall_min = 0.2
+			fall_max = 0.8
+			spread = 30.0
+			spin = 90.0
+		"dust":
+			tex = "p_glow.png"
+			amount = 95
+			life = 9.0
+			sz_min = 0.05
+			sz_max = 0.12
+			colors = [Color(1.0, 0.86, 0.62, 0.0), Color(1.0, 0.86, 0.62, 0.45), Color(1.0, 0.86, 0.62, 0.36), Color(1.0, 0.86, 0.62, 0.0)]
+			offsets = [0.0, 0.2, 0.8, 1.0]
+			additive = true
+			drift = Vector3(0.5, -0.06, 0.3)
+			fall_min = 0.05
+			fall_max = 0.3
+			spread = 40.0
+		"embers":
+			tex = "p_ember.png"
+			amount = 100
+			life = 6.0
+			sz_min = 0.05
+			sz_max = 0.13
+			colors = [Color(1.0, 0.62, 0.25, 0.0), Color(1.0, 0.6, 0.2, 0.95), Color(1.0, 0.36, 0.12, 0.8), Color(0.7, 0.2, 0.05, 0.0)]
+			offsets = [0.0, 0.15, 0.7, 1.0]
+			additive = true
+			drift = Vector3(0.35, 0.5, 0.15)
+			fall_min = 0.15
+			fall_max = 0.5
+			spread = 30.0
+		"spores":
+			tex = "p_glow_green.png"
+			amount = 50
+			life = 7.0
+			sz_min = 0.04
+			sz_max = 0.09
+			colors = [Color(0.55, 0.95, 0.45, 0.0), Color(0.6, 1.0, 0.5, 0.5), Color(0.5, 0.9, 0.45, 0.42), Color(0.5, 0.9, 0.45, 0.0)]
+			offsets = [0.0, 0.2, 0.8, 1.0]
+			additive = true
+			drift = Vector3(0.25, 0.08, 0.15)
+			fall_min = 0.05
+			fall_max = 0.3
+			spread = 45.0
+		_:
+			return
+	var p: GPUParticles3D = FX3D.make_particles(tex, amount, life, fall_min, fall_max, sz_min, sz_max, FX3D.gradient_ramp(colors, offsets), spread, drift, additive, 1.0, false, 0.0, false)
+	var pm: ParticleProcessMaterial = p.process_material
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(17.0, 4.5, 17.0)
+	pm.direction = Vector3(0.25, -1.0, 0.12).normalized()
+	pm.spread = 14.0
+	pm.damping_min = 0.0
+	pm.damping_max = 0.0
+	pm.angular_velocity_min = -spin
+	pm.angular_velocity_max = spin
+	pm.angle_min = -180.0
+	pm.angle_max = 180.0
+	p.visibility_aabb = AABB(Vector3(-20, -16, -20), Vector3(40, 30, 40))
+	var base_pos: Vector3 = hero.position + Vector3(0, 7.0, 0) if hero != null else Vector3(0, 7.0, 0)
+	p.position = base_pos
+	p.name = "Weather_" + kind
+	fx_root.add_child(p)
+	weather_fx = p
+	area["_weather"] = kind
+
+
+func _decorate_dungeon_walls() -> void:
+	# mount lit torches on dungeon/cave walls (deterministic, spaced) so interiors read well
+	if in_town or map.walls.is_empty():
+		return
+	var w: int = map.w
+	var placed: Array = []
+	var count := 0
+	for i in map.walls.size():
+		if count >= 16:
+			break
+		var wd: Dictionary = map.walls[i]
+		var wx2: int = int(wd.tx)
+		var wy2: int = int(wd.ty)
+		if (wx2 * 7 + wy2 * 13 + i) % 4 != 0:
+			continue
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var fx2: int = wx2 + int(d.x)
+			var fy2: int = wy2 + int(d.y)
+			if fx2 < 0 or fy2 < 0 or fx2 >= w or fy2 >= map.h:
+				continue
+			if map.blocked[fy2 * w + fx2] == 1:
+				continue
+			if bool(map.used.get(str(fx2) + "," + str(fy2), false)):
+				continue
+			var c := Vector2i(fx2, fy2)
+			var too_close := false
+			for pc in placed:
+				if Vector2(c - (pc as Vector2i)).length() < 3.4:
+					too_close = true
+					break
+			if too_close:
+				continue
+			var pos: Vector3 = tile_center(fx2, fy2)
+			var toward_wall := Vector3(float(-d.x), 0.0, float(-d.y)) * (CELL * 0.42)
+			var node: Node3D = PropFactory.make("walltorch", wx2 * 31 + wy2 * 7 + i)
+			node.position = pos + toward_wall
+			node.rotation.y = atan2(float(d.x), float(d.y))
+			props_root.add_child(node)
+			placed.append(c)
+			count += 1
+			break
+	# ---- tattered drapes & skull trophies on other wall tiles
+	var extra_n := 0
+	for i in map.walls.size():
+		if extra_n >= 10:
+			break
+		if i % 5 != 1:
+			continue
+		var wd2: Dictionary = map.walls[i]
+		var wx3: int = int(wd2.tx)
+		var wy3: int = int(wd2.ty)
+		for d2 in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var fx3: int = wx3 + int(d2.x)
+			var fy3: int = wy3 + int(d2.y)
+			if fx3 < 0 or fy3 < 0 or fx3 >= w or fy3 >= map.h:
+				continue
+			if map.blocked[fy3 * w + fx3] == 1:
+				continue
+			if bool(map.used.get(str(fx3) + "," + str(fy3), false)):
+				continue
+			var c3 := Vector2i(fx3, fy3)
+			var too_close3 := false
+			for pc in placed:
+				if Vector2(c3 - (pc as Vector2i)).length() < 2.4:
+					too_close3 = true
+					break
+			if too_close3:
+				continue
+			var prop3: String = "wall_drape" if extra_n % 2 == 0 else "wall_skull"
+			var node3: Node3D = PropFactory.make(prop3, wx3 * 17 + wy3 * 11 + i)
+			node3.position = tile_center(fx3, fy3) + Vector3(float(-d2.x), 0.0, float(-d2.y)) * (CELL * 0.42)
+			node3.rotation.y = atan2(float(d2.x), float(d2.y)) + PI
+			props_root.add_child(node3)
+			placed.append(c3)
+			extra_n += 1
+			break
+	# guarantee at least two torches for the spawn zone if the walls were too sparse
+	if count < 2:
+		var st: Vector2i = map.spawn
+		var n := 0
+		for off in [Vector2i(2, 1), Vector2i(-2, -1), Vector2i(1, -2), Vector2i(-1, 2)]:
+			var tx2: int = st.x + int(off.x)
+			var ty2: int = st.y + int(off.y)
+			if not _tile_free(tx2, ty2):
+				continue
+			var node2: Node3D = PropFactory.make("torch", tx2 * 13 + ty2 * 5)
+			node2.position = tile_center(tx2, ty2)
+			props_root.add_child(node2)
+			n += 1
+			if n >= 2:
+				break
 
 func _make_world_label(text: String, color: Color, height: float) -> Label3D:
 	var l := Label3D.new()
@@ -920,11 +1170,13 @@ func _process(delta: float) -> void:
 	# camera
 	var target_pos: Vector3 = hero.position + Vector3(0, 1.0, 0)
 	cam_pivot.position = cam_pivot.position.lerp(target_pos, 1.0 - exp(-7.0 * delta))
+	if weather_fx != null and is_instance_valid(weather_fx):
+		weather_fx.position = hero.position + Vector3(0, 7.0, 0)
 	if shake_t > 0.0:
 		shake_t -= delta
 		camera.position = Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake_amp * (shake_t / maxf(0.001, shake_t + delta)) + Vector3(0, 0, 19.5)
 	else:
-		camera.position = Vector3(0, 0, 19.5)
+		camera.position = Vector3(0, 0, cam_dist)
 	if damage_flash > 0.0:
 		damage_flash = maxf(0.0, damage_flash - delta * 2.4)
 		post_mat.set_shader_parameter("damage_flash", damage_flash)

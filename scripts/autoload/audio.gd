@@ -11,6 +11,10 @@ var _pool: Array[AudioStreamPlayer] = []
 var _pool_idx := 0
 var _cache: Dictionary = {}
 var music_volume := 0.0   # linear 0..1
+var amb_a: AudioStreamPlayer
+var amb_b: AudioStreamPlayer
+var _amb_name := ""
+var _amb_fade := 0.0
 var sfx_volume := 0.0
 
 
@@ -28,6 +32,12 @@ func _ready() -> void:
 	music_b.bus = "Music"
 	add_child(music_a)
 	add_child(music_b)
+	amb_a = AudioStreamPlayer.new()
+	amb_b = AudioStreamPlayer.new()
+	amb_a.bus = "SFX"
+	amb_b.bus = "SFX"
+	add_child(amb_a)
+	add_child(amb_b)
 	for i in 14:
 		var p := AudioStreamPlayer.new()
 		p.bus = "SFX"
@@ -76,6 +86,30 @@ func stop_music() -> void:
 	music_b.stop()
 
 
+func play_ambience(track: String) -> void:
+	if track == _amb_name:
+		return
+	_amb_name = track
+	var s := _stream(track, true)
+	if s == null or amb_a == null:
+		return
+	var old := amb_a
+	amb_a = amb_b
+	amb_b = old
+	amb_a.stream = s
+	amb_a.volume_db = -70.0
+	amb_a.play()
+	_amb_fade = 0.0
+
+
+func stop_ambience() -> void:
+	_amb_name = ""
+	if amb_a:
+		amb_a.stop()
+	if amb_b:
+		amb_b.stop()
+
+
 func _process(delta: float) -> void:
 	_fade = min(1.0, _fade + delta / 1.5)
 	var target_db := -80.0 if music_volume <= 0.001 else linear_to_db(music_volume) - 4.0
@@ -84,6 +118,15 @@ func _process(delta: float) -> void:
 		music_b.volume_db = lerp(music_b.volume_db, target_db - 40.0, min(1.0, delta * 2.5))
 		if music_b.volume_db <= target_db - 38.0:
 			music_b.stop()
+	# ambience crossfade
+	_amb_fade = min(1.0, _amb_fade + delta / 2.2)
+	if amb_a != null and amb_a.playing:
+		var atarget := -80.0 if sfx_volume <= 0.001 else linear_to_db(sfx_volume) - 16.0
+		amb_a.volume_db = lerpf(-70.0, atarget, _amb_fade)
+		if amb_b.playing:
+			amb_b.volume_db = lerpf(amb_b.volume_db, atarget - 30.0, min(1.0, delta * 2.5))
+			if amb_b.volume_db <= atarget - 28.0:
+				amb_b.stop()
 
 
 func sfx(name: String, pitch_var: float = 0.06, vol_db: float = 0.0) -> void:

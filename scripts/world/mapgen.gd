@@ -348,6 +348,7 @@ static func _gen_wild(area: Dictionary, rng: RandomNumberGenerator) -> Dictionar
 			elif bool(b.get("ruins", false)) and map.second[i] == 1 and rng.randf() < 0.018:
 				var rp2: Array = ["rubble1", "pillar2", "tombstone1", "bones1", "signpost"]
 				_prop(map, rp2[rng.randi_range(0, rp2.size() - 1)], tx, ty, false, "decor")
+	_place_vignettes(map, area, rng, b, center)
 	if special == "cairn":
 		# a small stone ring near center (the cairn exit prop itself is at the exit)
 		for k in 5:
@@ -788,6 +789,215 @@ static func _clear_block(map: Dictionary, cx: int, cy: int, width: int) -> void:
 # ===========================================================================
 # TOWNS
 # ===========================================================================
+
+
+static func _place_vignettes(map: Dictionary, area: Dictionary, rng: RandomNumberGenerator, b: Dictionary, center: Vector2i) -> void:
+	if str(area.get("id", "")) == "tristram":
+		return
+	var w: int = map.w
+	var h: int = map.h
+	var picks: Array = []
+	if bool(b.get("graveyard", false)):
+		picks = ["grave_cluster", "grave_cluster", "ruin_wall", "fallen_log"]
+	else:
+		match str(b.get("ground", "")):
+			"grass", "jungle":
+				picks = ["ruin_wall", "abandoned_camp", "fallen_log", "standing_stones", "fallen_log", "ruin_arch"]
+			"sand":
+				picks = ["ruin_arch", "standing_stones", "ruin_wall", "abandoned_camp", "obelisk"]
+			"hell", "hell_stone":
+				picks = ["ruin_arch", "ruin_wall", "standing_stones", "abandoned_camp"]
+			"snow":
+				picks = ["abandoned_camp", "fallen_log", "ruin_wall", "standing_stones"]
+			"wood":
+				picks = ["abandoned_camp", "ruin_wall", "fallen_log"]
+			_:
+				picks = ["ruin_wall", "abandoned_camp", "fallen_log"]
+	var placed := 0
+	var want: int = rng.randi_range(3, 5)
+	for k in picks.size():
+		if placed >= want:
+			break
+		var prop: String = str(picks[k])
+		for attempt in 40:
+			var tx := rng.randi_range(7, w - 9)
+			var ty := rng.randi_range(7, h - 9)
+			if Vector2(tx - center.x, ty - center.y).length() < 9.0:
+				continue
+			var ok := true
+			for oy in range(0, 2):
+				for ox in range(0, 2):
+					var px: int = tx + ox
+					var py: int = ty + oy
+					if not _in(map, px, py):
+						ok = false
+						continue
+					var i: int = py * w + px
+					if map.blocked[i] == 1 or map.water[i] == 1 or map.path[i] == 1 or map.used.has(str(px) + "," + str(py)):
+						ok = false
+					if map.boss_tile != Vector2i(-1, -1) and Vector2(px - map.boss_tile.x, py - map.boss_tile.y).length() < 5.0:
+						ok = false
+			if not ok:
+				continue
+			for e in map.exits:
+				if Vector2(tx - int(e.tx), ty - int(e.ty)).length() < 7.0:
+					ok = false
+			if not ok:
+				continue
+			for oy2 in range(0, 2):
+				for ox2 in range(0, 2):
+					var px2: int = tx + ox2
+					var py2: int = ty + oy2
+					map.used[str(px2) + "," + str(py2)] = true
+					map.blocked[py2 * w + px2] = 1
+			map.props.append({"prop": prop, "tx": tx, "ty": ty, "block": true, "kind": "vignette", "yaw": rng.randf_range(0.0, TAU), "offx": 1.0, "offz": 1.0})
+			placed += 1
+			break
+
+static func _town_footprint_ok(map: Dictionary, cx: int, cy: int, half: int, reserved: Dictionary) -> bool:
+	var w: int = map.w; var h: int = map.h
+	for oy in range(-half, half + 1):
+		for ox in range(-half, half + 1):
+			var tx: int = cx + ox; var ty: int = cy + oy
+			if tx < 3 or ty < 3 or tx >= w - 3 or ty >= h - 3:
+				return false
+			var i: int = ty * w + tx
+			if map.blocked[i] == 1 or map.path[i] == 1 or map.water[i] == 1:
+				return false
+			if reserved.has(str(tx) + "," + str(ty)):
+				return false
+	return true
+
+
+static func _town_reserve(map: Dictionary, reserved: Dictionary, cx: int, cy: int, half: int, block: bool = true) -> void:
+	var w: int = map.w
+	for oy in range(-half, half + 1):
+		for ox in range(-half, half + 1):
+			var tx: int = cx + ox; var ty: int = cy + oy
+			reserved[str(tx) + "," + str(ty)] = true
+			map.used[str(tx) + "," + str(ty)] = true
+			if block:
+				map.blocked[ty * w + tx] = 1
+
+
+static func _decorate_town(map: Dictionary, area: Dictionary, rng: RandomNumberGenerator, b: Dictionary, center: Vector2i, plaza_r: float, style: String) -> void:
+	var w: int = map.w; var h: int = map.h
+	# paved plaza uses the biome's second ground texture (cobble / sand_cobble / snow_stone ...)
+	for ty in h:
+		for tx in w:
+			if Vector2(tx - center.x, ty - center.y).length() <= plaza_r:
+				var i := ty * w + tx
+				if map.path[i] == 0:
+					map.second[i] = 1
+	# reserved map (used tiles, npcs, waypoint/stash/campfire/spawn/exits)
+	var reserved: Dictionary = {}
+	for k in map.used.keys():
+		reserved[str(k)] = true
+	for npc in map.npcs:
+		reserved[str(int(npc.tx)) + "," + str(int(npc.ty))] = true
+	for pt in [map.waypoint, map.stash, Vector2i(center.x, center.y + 3), Vector2i(center.x, center.y + 1)]:
+		reserved[str(int(pt.x)) + "," + str(int(pt.y))] = true
+	for e in map.exits:
+		reserved[str(int(e.tx)) + "," + str(int(e.ty))] = true
+	# ---- buildings around the plaza
+	var built := 0
+	var max_buildings: int = 6 if style == "camp" else 7
+	var a0: float = rng.randf_range(0.0, TAU)
+	for k in 10:
+		if built >= max_buildings:
+			break
+		var ang: float = a0 + float(k) * TAU / 10.0 + rng.randf_range(-0.12, 0.12)
+		for rad in [9.0, 10.4, 11.8]:
+			var cx: int = int(round(center.x + cos(ang) * rad))
+			var cy: int = int(round(center.y + sin(ang) * rad * 0.94))
+			if not _town_footprint_ok(map, cx, cy, 1, reserved):
+				continue
+			_town_reserve(map, reserved, cx, cy, 1, true)
+			_prop(map, "house_" + style, cx, cy, true, "town", {"yaw": atan2(-cos(ang), -sin(ang))})
+			built += 1
+			break
+	# ---- market stalls between buildings
+	var stalls := 0
+	for k in 12:
+		if stalls >= 4:
+			break
+		var ang2: float = a0 + 0.5 + float(k) * TAU / 12.0 + rng.randf_range(-0.2, 0.2)
+		var sx: int = int(round(center.x + cos(ang2) * 8.3))
+		var sy: int = int(round(center.y + sin(ang2) * 8.3))
+		if not _town_footprint_ok(map, sx, sy, 0, reserved):
+			continue
+		_town_reserve(map, reserved, sx, sy, 0, true)
+		_prop(map, "stall_" + style, sx, sy, true, "town", {"yaw": atan2(-cos(ang2), -sin(ang2))})
+		stalls += 1
+	# ---- lamp posts around the plaza
+	var lamps := 0
+	for k in 8:
+		if lamps >= 6:
+			break
+		var ang3: float = -PI * 0.8 + (float(k) + 0.5) * TAU / 8.0
+		var lx: int = int(round(center.x + cos(ang3) * 8.5))
+		var ly: int = int(round(center.y + sin(ang3) * 8.5))
+		if not _town_footprint_ok(map, lx, ly, 0, reserved):
+			continue
+		_town_reserve(map, reserved, lx, ly, 0, true)
+		_prop(map, "lamp_" + style, lx, ly, true, "town", {"yaw": rng.randf_range(0.0, TAU)})
+		lamps += 1
+	# ---- supply piles & weapon racks (non-blocking clutter)
+	var supplies := 0
+	for k in 10:
+		if supplies >= 5:
+			break
+		var ang4: float = rng.randf_range(0.0, TAU)
+		var rad4: float = rng.randf_range(7.8, 9.0)
+		var px: int = int(round(center.x + cos(ang4) * rad4))
+		var py: int = int(round(center.y + sin(ang4) * rad4))
+		if not _town_footprint_ok(map, px, py, 0, reserved):
+			continue
+		reserved[str(px) + "," + str(py)] = true
+		map.used[str(px) + "," + str(py)] = true
+		_prop(map, "supply", px, py, false, "town", {"yaw": rng.randf_range(0.0, TAU)})
+		supplies += 1
+	for k in 2:
+		var ang5: float = rng.randf_range(0.0, TAU)
+		var rx: int = int(round(center.x + cos(ang5) * 8.3))
+		var ry: int = int(round(center.y + sin(ang5) * 8.3))
+		if not _town_footprint_ok(map, rx, ry, 0, reserved):
+			continue
+		_town_reserve(map, reserved, rx, ry, 0, false)
+		_prop(map, "weapon_rack", rx, ry, false, "town", {"yaw": atan2(-cos(ang5), -sin(ang5))})
+	# ---- palisade / low wall ring with gaps where the roads leave town
+	var ring_r: float = 12.7 if style != "fortress" else 11.9
+	var ring_n: int = int(2.0 * PI * ring_r / 2.0)
+	var fence_prop: String = "fence_" + style
+	for k in ring_n:
+		var ang6: float = float(k) / float(ring_n) * TAU
+		var fx: int = int(round(center.x + cos(ang6) * ring_r))
+		var fy: int = int(round(center.y + sin(ang6) * ring_r))
+		if not _town_footprint_ok(map, fx, fy, 0, reserved):
+			continue
+		var near_path := false
+		for oy2 in range(-1, 2):
+			for ox2 in range(-1, 2):
+				var nx: int = fx + ox2; var ny: int = fy + oy2
+				if _in(map, nx, ny) and map.path[ny * w + nx] == 1:
+					near_path = true
+		if near_path:
+			continue
+		_town_reserve(map, reserved, fx, fy, 0, true)
+		_prop(map, fence_prop, fx, fy, true, "town", {"yaw": ang6 + PI * 0.5})
+	# ---- banners flanking the roads where they leave the plaza
+	for e in map.exits:
+		var da: float = atan2(float(int(e.ty) - center.y), float(int(e.tx) - center.x))
+		for side in [-1, 1]:
+			var ba: float = da + float(side) * 0.17
+			var bx: int = int(round(center.x + cos(ba) * 8.9))
+			var by: int = int(round(center.y + sin(ba) * 8.9))
+			if not _town_footprint_ok(map, bx, by, 0, reserved):
+				continue
+			reserved[str(bx) + "," + str(by)] = true
+			map.used[str(bx) + "," + str(by)] = true
+			_prop(map, "banner", bx, by, false, "town", {"yaw": ba + PI})
+
 static func _gen_town(area: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var w: int = int(area.size[0]); var h: int = int(area.size[1])
 	var b: Dictionary = area.biome
@@ -915,6 +1125,10 @@ static func _gen_town(area: Dictionary, rng: RandomNumberGenerator) -> Dictionar
 	elif style == "north":
 		_town_prop_near(map, "tent1", center.x - 5, center.y - 4, 3, rng)
 		_town_prop_near(map, "cart1", center.x + 5, center.y + 4, 3, rng)
+	# mark waypoint / stash as reserved too
+	map.used[str(way.x) + "," + str(way.y)] = true
+	map.used[str(stash.x) + "," + str(stash.y)] = true
+	_decorate_town(map, area, rng, b, center, plaza_r, style)
 	# some trees/rocks/patch decor inside bounds away from plaza
 	var trees2: Array = b.trees
 	if not trees2.is_empty():
@@ -961,4 +1175,5 @@ static func _town_prop_near(map: Dictionary, prop: String, tx: int, ty: int, tri
 			continue
 		var blk: bool = blocks_tile(prop) if block < 0 else (block != 0)
 		_prop(map, prop, x, y, blk, "town")
+		map.used[str(x) + "," + str(y)] = true
 		return

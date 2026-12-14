@@ -44,6 +44,12 @@
 - **角色与动画（v2 升级）**：英雄/NPC/类人怪物全部改用 v2 建模：放样（loft）雕刻的头骨/五官（眼白+虹膜+瞳孔、眉弓、鼻、唇、耳、胡须/刘海/马尾等多股发束）、有肌肉/甲片轮廓的锥形四肢、分指手掌、带鞋底与靴筒的靴子；按职业区分甲胄体系（板甲/皮甲/法袍/赤膊/毛皮/破布/绷带/骷髅/恶魔），含分层护肩、胸甲、裙甲、罩袍纹章、披风、箭袋、法杖宝珠、盾牌凸饰与十字纹等细节。动作控制器改为姿态混合（平滑阻尼）+ 解析式两骨腿部 IK（脚落地不滑步、下蹲/前冲时膝自动弯曲）+ 攻击三变体（横斩/劈砍/突刺，可连段轮换）+ 弓手拉弓与释放 + 施法起手/推掌/收势 + 受击后仰 + 两段式倒地（屈膝→后仰倒下带弹回）+ 披风/马尾弹簧次级运动；Actor 转向也改为平滑转体。骨骼网格按“关节+材质”合并，并用模板缓存实例化以保持性能。
 - **训练木人**：每个城镇（罗格营地等）出生点旁放着可攻击的木质训练木人（草帽、麻袋头、胸口同心圆靶、横臂麻手套、稻草裙、十字木底座）。左键点它即进入战斗目标：普攻与技能都能打、佣兵/召唤物不会主动打它；受击闪白+弹簧晃动、飘伤害数字；名字与血条常显；不会死，血打空后自动回满并提示「木人重置」；不掉落、不给经验、不计任务。
 - **程序化树木 v2**：树皮换成纵向沟壑贴图；橡树/秋叶橡树=弯曲树干 + 5 根板根 + 4-5 条主枝（各有 2 条副枝）+ 每枝一簇随机朝向的叶卡；松树/雪松=11 层下垂松枝（每层 4 主枝 + 3 短内枝，不再用叠锥）；枯树/雪枯树=递归三级弯曲枝杈；棕榈=12-15 片弓形羽叶（含枯叶）；沼泽树=板根 + 深色叶冠 + 垂挂苔藓卡；灌木=叶簇+花。新增 `card_leaves/card_leaves_gold/card_leaves_dark/card_pine_bough(_snow)/card_palm_frond(_dry)/card_moss` 贴图（生成脚本 `tools/gen_cards2.py`，含新 bark 贴图）；每棵树按材质合并成约 5 个 MeshInstance，每类树保留 8 个缓存变体，进图耗时仍约 0.5-0.7 秒。
+- **环境塑造 v2（五批升级）**：
+  1. **光照/氛围**：重调雪地（不过曝）、地狱（去全红、熔岩自发光边缘）、洞穴/地牢（可读性、更亮的英雄灯）；接入 `WorldDB` 里定义多年的 `biome.particles`（雪 / 落叶 / 飘尘 / 火星 / 沼泽萤光，跟随英雄的 GPU 粒子）；`biome.modulate` 参与地面着色；地牢/洞穴沿墙自动挂火把（每区最多 16 支，带真实光源）并在出生点保底 2 支；城镇灯柱 / 房屋门窗光源。
+  2. **地形**：地形 shader 加第二套旋转/偏移采样 + 细颗粒噪声破平铺；每 2 米高度叠加一次低频山脊/土丘起伏（保留出生点与道路平缓）；水岸湿边+泡沫线、熔岩岸焦黑边+发光裂缝（顶点色蓝通道传岸线权重）；沙/雪/沼泽/地狱/码头加干草、雪草、芦苇、灰烬草丛（MultiMesh）；程序化地面贴花（落叶/苔藓/脚印/裂纹/血迹/焦痕，`tools/gen_decals.py` + `MatLib.decal`）。
+  3. **城镇**：`_gen_town` 真正铺出广场（biome.second 铺装）；新增房屋（营地木屋/沙漠平顶+圆顶+遮阳棚/码头苔石木屋/堡垒垛口塔楼/北地雪顶+烟囱）、市场摊、灯柱、木栅/石墙环带（道路留缺口）、补给堆、武器架、横幅；每条街有 6-7 栋建筑 + 4 摊 + 5-6 灯；城镇镜头稍拉远；建筑按 3x3 占位并寻路阻挡。
+  4. **环境叙事**：野外每图 3-5 处小景（断墙、石拱门、废弃营地、倒木树桩、符文石阵、墓群、方尖碑）；地牢墙挂破布幡/骷髅战利品；地面贴花按生态成套分布。
+  5. **动态/声音**：植被叶卡改用风摆着色器 `shaders/foliage.gdshader`（按 UV 高度加权摆动，树/草/棕榈/苔藓不同幅度）；程序化环境底噪 `tools/gen_ambient.py` 生成森林/沙漠/丛林/雪原/地狱/地牢/城镇 7 条循环环境音，按区域自动淡入切换。
 - **音频**：7 首程序化音乐（标题/城镇/野外/地下城/Boss/沙漠/地狱 等）+ 约 50 个音效。
 
 ## 技术结构
@@ -90,7 +96,9 @@ python tools/gen_audio.py
 powershell -File tools\run_godot.ps1 -GodotArgs "--resolution 1600x900 --quit-after 300 -- --scenario=play --area=blood_moor --cls=paladin --lvl=8 --stuff=1 --mobs=3 --shot=E:/development/diablo2-reborn/shots/shot_play.png --frames=50" -TimeoutSec 90
 ```
 
-调试参数：`--scenario=title|world|play|autotest|showcase`、`--area=<id>`、`--cls=<class>`、`--lvl=<n>`、`--skills=a,b,c`、`--skill_lvl=<n>`、`--stuff=1`（测试物品/金币）、`--unlock_all=1`、`--mobs=<n>`、`--cast=<skill_id>`、`--open=inv|char|skill|quest|dialog|shop|gamble|merc|stash|pause|waypoint`、`--shot=<path>`、`--frames=<n>`；角色特写舞台：`--scenario=showcase --kinds=hero_paladin,fallen,knight --poses=idle,attack:0.45,cast:0.45,dead:0.85 --spacing=1.35 --shot=<path>`。
+调试参数：`--scenario=title|world|play|autotest|showcase`、`--area=<id>`、`--cls=<class>`、`--lvl=<n>`、`--skills=a,b,c`、`--skill_lvl=<n>`、`--stuff=1`（测试物品/金币）、`--unlock_all=1`、`--mobs=<n>`、`--cast=<skill_id>`、`--open=inv|char|skill|quest|dialog|shop|gamble|merc|stash|pause|waypoint`、`--shot=<path>`、`--frames=<n>`、`--pos=<tx>,<ty>`（把英雄传送到指定格，仅 `play`）、`--camyaw=<deg>`（相机水平角）；角色/道具特写舞台：`--scenario=showcase --kinds=hero_paladin,prop_ruin_wall,prop_house_camp --poses=idle,idle,idle --spacing=1.35 --shot=<path>`。
+
+环境升级验证图：`shots/env2_den_of_evil.png`、`env2_catacombs_2.png`、`env2_river_of_flame.png`、`env3_bloody_foothills.png`、`env3_rocky_waste.png`、`env3_great_marsh.png`、`env_final_rogue_town.png`、`env_final_lut.png`、`env_final_forest.png`、`showcase_vignettes1.png`（断墙/石拱/营地/倒木/石阵/墓群）、`showcase_vignettes2.png`（方尖碑/墙幡/骷髅壁饰/房屋/摊/栅栏）；改版前对照见 `env_den_of_evil.png`、`env_river_of_flame.png`、`env_bloody_foothills.png`、`env_lut_gholein.png`。
 
 角色设计对比与动画姿态表见 `shots/showcase_before.png`（旧版）、`shots/showcase_v2_heroes.png`、`shots/showcase_v2_monsters1.png`、`shots/showcase_v2_monsters2.png`、`shots/showcase_v2_poses.png`；非类人怪物 v2 见 `shots/showcase_v2_creatures1.png`（硬毛老鼠/蜘蛛/圣甲虫）、`shots/showcase_v2_creatures2.png`（血鹰/魔虫）、`shots/showcase_v2_spider.png`、`shots/showcase_v2_maggot.png`。
 

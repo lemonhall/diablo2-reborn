@@ -100,6 +100,13 @@ func _run_scenario() -> void:
 		world.enter_area(area_id)
 	if args.has("mobs") and world != null:
 		world._debug_spawn_mobs_near_hero(int(args["mobs"]))
+	if args.has("pos") and world != null and world.hero != null:
+		var pp: PackedStringArray = str(args["pos"]).split(",")
+		if pp.size() >= 2:
+			world.hero.position = world.tile_center(int(pp[0]), int(pp[1]))
+			world.cam_pivot.position = world.hero.position + Vector3(0, 1.0, 0)
+	if args.has("camyaw") and world != null:
+		world.cam_pivot.rotation_degrees.y = float(args["camyaw"])
 	shot_path = str(args.get("shot", ""))
 	shot_frames = int(args.get("frames", "24"))
 	if args.has("open") and game_ui != null:
