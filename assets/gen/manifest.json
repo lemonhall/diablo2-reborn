@@ -1,0 +1,3723 @@
+{
+ "terrains": {
+  "grass": {
+   "file": "terrain_grass.png",
+   "variants": 6,
+   "frames": 1,
+   "trans": {
+    "dirt": {
+     "file": "trans_grass__dirt.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "cobble": {
+     "file": "trans_grass__cobble.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "water": {
+     "file": "trans_grass__water.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "stone": {
+     "file": "trans_grass__stone.png",
+     "variants": 3,
+     "frames": 1
+    }
+   }
+  },
+  "dirt": {
+   "file": "terrain_dirt.png",
+   "variants": 4,
+   "frames": 1,
+   "trans": {
+    "grass": {
+     "file": "trans_dirt__grass.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "water": {
+     "file": "trans_dirt__water.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "cobble": {
+     "file": "trans_dirt__cobble.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "stone": {
+     "file": "trans_dirt__stone.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "cave": {
+     "file": "trans_dirt__cave.png",
+     "variants": 3,
+     "frames": 1
+    }
+   }
+  },
+  "cobble": {
+   "file": "terrain_cobble.png",
+   "variants": 6,
+   "frames": 1,
+   "trans": {
+    "grass": {
+     "file": "trans_cobble__grass.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "dirt": {
+     "file": "trans_cobble__dirt.png",
+     "variants": 3,
+     "frames": 1
+    }
+   }
+  },
+  "stone": {
+   "file": "terrain_stone.png",
+   "variants": 6,
+   "frames": 1,
+   "trans": {
+    "dirt": {
+     "file": "trans_stone__dirt.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "water": {
+     "file": "trans_stone__water.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "grass": {
+     "file": "trans_stone__grass.png",
+     "variants": 3,
+     "frames": 1
+    }
+   }
+  },
+  "cave": {
+   "file": "terrain_cave.png",
+   "variants": 5,
+   "frames": 1,
+   "trans": {
+    "dirt": {
+     "file": "trans_cave__dirt.png",
+     "variants": 3,
+     "frames": 1
+    }
+   }
+  },
+  "sand": {
+   "file": "terrain_sand.png",
+   "variants": 5,
+   "frames": 1,
+   "trans": {
+    "sand_cobble": {
+     "file": "trans_sand__sand_cobble.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "water": {
+     "file": "trans_sand__water.png",
+     "variants": 3,
+     "frames": 1
+    }
+   }
+  },
+  "sand_cobble": {
+   "file": "terrain_sand_cobble.png",
+   "variants": 5,
+   "frames": 1,
+   "trans": {
+    "sand": {
+     "file": "trans_sand_cobble__sand.png",
+     "variants": 3,
+     "frames": 1
+    }
+   }
+  },
+  "jungle": {
+   "file": "terrain_jungle.png",
+   "variants": 5,
+   "frames": 1,
+   "trans": {
+    "jungle_cobble": {
+     "file": "trans_jungle__jungle_cobble.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "water": {
+     "file": "trans_jungle__water.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "swamp": {
+     "file": "trans_jungle__swamp.png",
+     "variants": 3,
+     "frames": 1
+    }
+   }
+  },
+  "jungle_cobble": {
+   "file": "terrain_jungle_cobble.png",
+   "variants": 5,
+   "frames": 1,
+   "trans": {
+    "jungle": {
+     "file": "trans_jungle_cobble__jungle.png",
+     "variants": 3,
+     "frames": 1
+    }
+   }
+  },
+  "hell": {
+   "file": "terrain_hell.png",
+   "variants": 5,
+   "frames": 1,
+   "trans": {
+    "hell_stone": {
+     "file": "trans_hell__hell_stone.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "lava": {
+     "file": "trans_hell__lava.png",
+     "variants": 3,
+     "frames": 1
+    }
+   }
+  },
+  "hell_stone": {
+   "file": "terrain_hell_stone.png",
+   "variants": 5,
+   "frames": 1,
+   "trans": {
+    "hell": {
+     "file": "trans_hell_stone__hell.png",
+     "variants": 3,
+     "frames": 1
+    }
+   }
+  },
+  "snow": {
+   "file": "terrain_snow.png",
+   "variants": 5,
+   "frames": 1,
+   "trans": {
+    "snow_stone": {
+     "file": "trans_snow__snow_stone.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "ice": {
+     "file": "trans_snow__ice.png",
+     "variants": 3,
+     "frames": 1
+    }
+   }
+  },
+  "snow_stone": {
+   "file": "terrain_snow_stone.png",
+   "variants": 5,
+   "frames": 1,
+   "trans": {
+    "snow": {
+     "file": "trans_snow_stone__snow.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "ice": {
+     "file": "trans_snow_stone__ice.png",
+     "variants": 3,
+     "frames": 1
+    }
+   }
+  },
+  "ice": {
+   "file": "terrain_ice.png",
+   "variants": 4,
+   "frames": 1,
+   "trans": {
+    "snow": {
+     "file": "trans_ice__snow.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "snow_stone": {
+     "file": "trans_ice__snow_stone.png",
+     "variants": 3,
+     "frames": 1
+    }
+   }
+  },
+  "wood": {
+   "file": "terrain_wood.png",
+   "variants": 4,
+   "frames": 1,
+   "trans": {}
+  },
+  "water": {
+   "file": "terrain_water.png",
+   "variants": 2,
+   "frames": 4,
+   "trans": {
+    "grass": {
+     "file": "trans_water__grass.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "dirt": {
+     "file": "trans_water__dirt.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "sand": {
+     "file": "trans_water__sand.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "jungle": {
+     "file": "trans_water__jungle.png",
+     "variants": 3,
+     "frames": 1
+    },
+    "stone": {
+     "file": "trans_water__stone.png",
+     "variants": 3,
+     "frames": 1
+    }
+   }
+  },
+  "lava": {
+   "file": "terrain_lava.png",
+   "variants": 2,
+   "frames": 4,
+   "trans": {
+    "hell": {
+     "file": "trans_lava__hell.png",
+     "variants": 3,
+     "frames": 1
+    }
+   }
+  },
+  "swamp": {
+   "file": "terrain_swamp.png",
+   "variants": 2,
+   "frames": 4,
+   "trans": {
+    "jungle": {
+     "file": "trans_swamp__jungle.png",
+     "variants": 3,
+     "frames": 1
+    }
+   }
+  }
+ },
+ "walls": {
+  "cave": {
+   "file": "wall_cave.png",
+   "variants": 4,
+   "h": 88,
+   "w": 128,
+   "frame_h": 152
+  },
+  "crypt": {
+   "file": "wall_crypt.png",
+   "variants": 4,
+   "h": 88,
+   "w": 128,
+   "frame_h": 152
+  },
+  "catacomb": {
+   "file": "wall_catacomb.png",
+   "variants": 4,
+   "h": 88,
+   "w": 128,
+   "frame_h": 152
+  },
+  "tower": {
+   "file": "wall_tower.png",
+   "variants": 4,
+   "h": 88,
+   "w": 128,
+   "frame_h": 152
+  },
+  "desert": {
+   "file": "wall_desert.png",
+   "variants": 4,
+   "h": 88,
+   "w": 128,
+   "frame_h": 152
+  },
+  "hell": {
+   "file": "wall_hell.png",
+   "variants": 4,
+   "h": 88,
+   "w": 128,
+   "frame_h": 152
+  },
+  "ice": {
+   "file": "wall_ice.png",
+   "variants": 4,
+   "h": 88,
+   "w": 128,
+   "frame_h": 152
+  },
+  "moss": {
+   "file": "wall_moss.png",
+   "variants": 4,
+   "h": 88,
+   "w": 128,
+   "frame_h": 152
+  },
+  "town": {
+   "file": "wall_town.png",
+   "variants": 4,
+   "h": 88,
+   "w": 128,
+   "frame_h": 152
+  },
+  "plaster": {
+   "file": "wall_plaster.png",
+   "variants": 4,
+   "h": 88,
+   "w": 128,
+   "frame_h": 152
+  }
+ },
+ "sprites": {
+  "tree_pine3": {
+   "x": 0,
+   "y": 0,
+   "w": 150,
+   "h": 228,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tree_oak2": {
+   "x": 152,
+   "y": 0,
+   "w": 176,
+   "h": 222,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tree_pine1": {
+   "x": 330,
+   "y": 0,
+   "w": 150,
+   "h": 220,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tree_oak4": {
+   "x": 482,
+   "y": 0,
+   "w": 170,
+   "h": 214,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tree_snowpine1": {
+   "x": 654,
+   "y": 0,
+   "w": 150,
+   "h": 214,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tree_oak1": {
+   "x": 806,
+   "y": 0,
+   "w": 168,
+   "h": 210,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tree_swamp": {
+   "x": 976,
+   "y": 0,
+   "w": 165,
+   "h": 205,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tree_pine2": {
+   "x": 1143,
+   "y": 0,
+   "w": 142,
+   "h": 204,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tree_snowpine2": {
+   "x": 1287,
+   "y": 0,
+   "w": 140,
+   "h": 200,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tree_oak3": {
+   "x": 1429,
+   "y": 0,
+   "w": 160,
+   "h": 198,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tree_dead1": {
+   "x": 1591,
+   "y": 0,
+   "w": 150,
+   "h": 190,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tree_palm": {
+   "x": 1743,
+   "y": 0,
+   "w": 150,
+   "h": 190,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tree_snowdead": {
+   "x": 1895,
+   "y": 0,
+   "w": 150,
+   "h": 186,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tree_dead2": {
+   "x": 0,
+   "y": 230,
+   "w": 162,
+   "h": 176,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tent2": {
+   "x": 164,
+   "y": 230,
+   "w": 224,
+   "h": 162,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tent1": {
+   "x": 390,
+   "y": 230,
+   "w": 220,
+   "h": 160,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "portal_town": {
+   "x": 612,
+   "y": 230,
+   "w": 624,
+   "h": 150,
+   "frames": 6,
+   "fps": 10,
+   "file": "props.png"
+  },
+  "portal_red": {
+   "x": 1238,
+   "y": 230,
+   "w": 624,
+   "h": 150,
+   "frames": 6,
+   "fps": 10,
+   "file": "props.png"
+  },
+  "portal_purple": {
+   "x": 0,
+   "y": 408,
+   "w": 624,
+   "h": 150,
+   "frames": 6,
+   "fps": 10,
+   "file": "props.png"
+  },
+  "cave_entrance": {
+   "x": 626,
+   "y": 408,
+   "w": 190,
+   "h": 150,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tent3": {
+   "x": 818,
+   "y": 408,
+   "w": 200,
+   "h": 146,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "pillar1": {
+   "x": 1020,
+   "y": 408,
+   "w": 52,
+   "h": 140,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "pillar2": {
+   "x": 1074,
+   "y": 408,
+   "w": 52,
+   "h": 140,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "wagon1": {
+   "x": 1128,
+   "y": 408,
+   "w": 190,
+   "h": 130,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "stalagmite3": {
+   "x": 1320,
+   "y": 408,
+   "w": 62,
+   "h": 110,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "waypoint": {
+   "x": 0,
+   "y": 560,
+   "w": 1008,
+   "h": 110,
+   "frames": 6,
+   "fps": 8,
+   "file": "props.png"
+  },
+  "shrine_blue": {
+   "x": 1010,
+   "y": 560,
+   "w": 480,
+   "h": 110,
+   "frames": 6,
+   "fps": 8,
+   "file": "props.png"
+  },
+  "shrine_red": {
+   "x": 1492,
+   "y": 560,
+   "w": 480,
+   "h": 110,
+   "frames": 6,
+   "fps": 8,
+   "file": "props.png"
+  },
+  "shrine_green": {
+   "x": 0,
+   "y": 672,
+   "w": 480,
+   "h": 110,
+   "frames": 6,
+   "fps": 8,
+   "file": "props.png"
+  },
+  "shrine_gold": {
+   "x": 482,
+   "y": 672,
+   "w": 480,
+   "h": 110,
+   "frames": 6,
+   "fps": 8,
+   "file": "props.png"
+  },
+  "banner": {
+   "x": 964,
+   "y": 672,
+   "w": 44,
+   "h": 110,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "well": {
+   "x": 1010,
+   "y": 672,
+   "w": 110,
+   "h": 110,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "cairn": {
+   "x": 1122,
+   "y": 672,
+   "w": 780,
+   "h": 110,
+   "frames": 6,
+   "fps": 8,
+   "file": "props.png"
+  },
+  "stairs_down": {
+   "x": 1904,
+   "y": 672,
+   "w": 140,
+   "h": 100,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "stairs_up": {
+   "x": 0,
+   "y": 784,
+   "w": 140,
+   "h": 100,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "boulder1": {
+   "x": 142,
+   "y": 784,
+   "w": 118,
+   "h": 96,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "stash": {
+   "x": 262,
+   "y": 784,
+   "w": 120,
+   "h": 96,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "stalagmite1": {
+   "x": 384,
+   "y": 784,
+   "w": 56,
+   "h": 92,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "torch": {
+   "x": 442,
+   "y": 784,
+   "w": 128,
+   "h": 92,
+   "frames": 4,
+   "fps": 8,
+   "file": "props.png"
+  },
+  "boulder2": {
+   "x": 572,
+   "y": 784,
+   "w": 120,
+   "h": 90,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "sarcophagus": {
+   "x": 694,
+   "y": 784,
+   "w": 120,
+   "h": 86,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "cart1": {
+   "x": 816,
+   "y": 784,
+   "w": 110,
+   "h": 84,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "signpost": {
+   "x": 928,
+   "y": 784,
+   "w": 50,
+   "h": 80,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "rock3": {
+   "x": 980,
+   "y": 784,
+   "w": 94,
+   "h": 78,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "stalagmite2": {
+   "x": 1076,
+   "y": 784,
+   "w": 46,
+   "h": 72,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tombstone1": {
+   "x": 1124,
+   "y": 784,
+   "w": 52,
+   "h": 70,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tombstone2": {
+   "x": 1178,
+   "y": 784,
+   "w": 52,
+   "h": 70,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tombstone3": {
+   "x": 1232,
+   "y": 784,
+   "w": 52,
+   "h": 70,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tombstone4": {
+   "x": 1286,
+   "y": 784,
+   "w": 52,
+   "h": 70,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "rock1": {
+   "x": 1340,
+   "y": 784,
+   "w": 84,
+   "h": 66,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "rock_snow": {
+   "x": 1426,
+   "y": 784,
+   "w": 84,
+   "h": 64,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "campfire": {
+   "x": 1512,
+   "y": 784,
+   "w": 256,
+   "h": 64,
+   "frames": 4,
+   "fps": 8,
+   "file": "props.png"
+  },
+  "web": {
+   "x": 1770,
+   "y": 784,
+   "w": 64,
+   "h": 64,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "rock_ice": {
+   "x": 1836,
+   "y": 784,
+   "w": 80,
+   "h": 62,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "bush2": {
+   "x": 1918,
+   "y": 784,
+   "w": 74,
+   "h": 58,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "bush_flower": {
+   "x": 0,
+   "y": 886,
+   "w": 72,
+   "h": 58,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "bush1": {
+   "x": 74,
+   "y": 886,
+   "w": 70,
+   "h": 56,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "bush_flower2": {
+   "x": 146,
+   "y": 886,
+   "w": 68,
+   "h": 56,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "chest1": {
+   "x": 216,
+   "y": 886,
+   "w": 64,
+   "h": 56,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "bush4": {
+   "x": 282,
+   "y": 886,
+   "w": 68,
+   "h": 54,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "barrel1": {
+   "x": 352,
+   "y": 886,
+   "w": 36,
+   "h": 54,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "rock2": {
+   "x": 390,
+   "y": 886,
+   "w": 72,
+   "h": 52,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "bush3": {
+   "x": 464,
+   "y": 886,
+   "w": 64,
+   "h": 52,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "rock4": {
+   "x": 530,
+   "y": 886,
+   "w": 66,
+   "h": 50,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "crate1": {
+   "x": 598,
+   "y": 886,
+   "w": 48,
+   "h": 48,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "barrel2": {
+   "x": 648,
+   "y": 886,
+   "w": 32,
+   "h": 48,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "walltorch": {
+   "x": 682,
+   "y": 886,
+   "w": 104,
+   "h": 48,
+   "frames": 4,
+   "fps": 8,
+   "file": "props.png"
+  },
+  "rubble1": {
+   "x": 788,
+   "y": 886,
+   "w": 76,
+   "h": 44,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "crate2": {
+   "x": 866,
+   "y": 886,
+   "w": 42,
+   "h": 42,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "mushroom1": {
+   "x": 910,
+   "y": 886,
+   "w": 40,
+   "h": 36,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "rubble2": {
+   "x": 952,
+   "y": 886,
+   "w": 60,
+   "h": 36,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "mushroom2": {
+   "x": 1014,
+   "y": 886,
+   "w": 38,
+   "h": 34,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "bones2": {
+   "x": 1054,
+   "y": 886,
+   "w": 48,
+   "h": 34,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "skull1": {
+   "x": 1104,
+   "y": 886,
+   "w": 34,
+   "h": 34,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "bones1": {
+   "x": 1140,
+   "y": 886,
+   "w": 52,
+   "h": 32,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "mushroom3": {
+   "x": 1194,
+   "y": 886,
+   "w": 36,
+   "h": 30,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tuft1": {
+   "x": 1232,
+   "y": 886,
+   "w": 28,
+   "h": 24,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tuft_dry": {
+   "x": 1262,
+   "y": 886,
+   "w": 28,
+   "h": 24,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  },
+  "tuft2": {
+   "x": 1292,
+   "y": 886,
+   "w": 26,
+   "h": 22,
+   "frames": 1,
+   "fps": 0,
+   "file": "props.png"
+  }
+ },
+ "chars": {
+  "hero_sorceress": {
+   "file": "char_hero_sorceress.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "hero_paladin": {
+   "file": "char_hero_paladin.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "fallen": {
+   "file": "char_fallen.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "skeleton": {
+   "file": "char_skeleton.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "hero_amazon": {
+   "file": "char_hero_amazon.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "hero_necro": {
+   "file": "char_hero_necro.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "hero_barbarian": {
+   "file": "char_hero_barbarian.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "npc_priestess": {
+   "file": "char_npc_priestess.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "npc_rogue": {
+   "file": "char_npc_rogue.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "npc_smith": {
+   "file": "char_npc_smith.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "npc_merchant": {
+   "file": "char_npc_merchant.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "npc_oldman": {
+   "file": "char_npc_oldman.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "npc_guard": {
+   "file": "char_npc_guard.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "npc_angel": {
+   "file": "char_npc_angel.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "shaman": {
+   "file": "char_shaman.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "zombie": {
+   "file": "char_zombie.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "mummy": {
+   "file": "char_mummy.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "skeleton_archer": {
+   "file": "char_skeleton_archer.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "rogue_archer": {
+   "file": "char_rogue_archer.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "goatman": {
+   "file": "char_goatman.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "brute": {
+   "file": "char_brute.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "quillrat": {
+   "file": "char_quillrat.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "rat"
+  },
+  "hawk": {
+   "file": "char_hawk.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "hawk"
+  },
+  "maggot": {
+   "file": "char_maggot.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "maggot"
+  },
+  "spider": {
+   "file": "char_spider.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "spider"
+  },
+  "scarab": {
+   "file": "char_scarab.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "scarab"
+  },
+  "bandit": {
+   "file": "char_bandit.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "knight": {
+   "file": "char_knight.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  },
+  "succubus": {
+   "file": "char_succubus.png",
+   "fw": 104,
+   "fh": 120,
+   "dirs": [
+    "S",
+    "SE",
+    "E",
+    "NE",
+    "N"
+   ],
+   "mirror": {
+    "W": "E",
+    "SW": "SE",
+    "NW": "NE"
+   },
+   "anims": {
+    "idle": {
+     "start": 0,
+     "n": 2,
+     "fps": 3.0
+    },
+    "hit": {
+     "start": 5,
+     "n": 1,
+     "fps": 6.0
+    },
+    "walk": {
+     "start": 10,
+     "n": 4,
+     "fps": 8.0
+    },
+    "attack": {
+     "start": 15,
+     "n": 4,
+     "fps": 9.0
+    },
+    "cast": {
+     "start": 20,
+     "n": 2,
+     "fps": 6.0
+    }
+   },
+   "kind": "humanoid"
+  }
+ },
+ "icons": {
+  "sword_short": [
+   0,
+   0
+  ],
+  "sword_long": [
+   64,
+   0
+  ],
+  "sword_broad": [
+   128,
+   0
+  ],
+  "sword_claymore": [
+   192,
+   0
+  ],
+  "sword_great": [
+   256,
+   0
+  ],
+  "sword_scimitar": [
+   320,
+   0
+  ],
+  "sword_rusty": [
+   384,
+   0
+  ],
+  "axe_hand": [
+   448,
+   0
+  ],
+  "axe_war": [
+   512,
+   0
+  ],
+  "axe_double": [
+   576,
+   0
+  ],
+  "axe_great": [
+   640,
+   0
+  ],
+  "mace_club": [
+   704,
+   0
+  ],
+  "mace_spiked": [
+   0,
+   64
+  ],
+  "mace_morningstar": [
+   64,
+   64
+  ],
+  "mace_war": [
+   128,
+   64
+  ],
+  "mace_maul": [
+   192,
+   64
+  ],
+  "dagger": [
+   256,
+   64
+  ],
+  "dagger_dirk": [
+   320,
+   64
+  ],
+  "dagger_kris": [
+   384,
+   64
+  ],
+  "bow_short": [
+   448,
+   64
+  ],
+  "bow_hunter": [
+   512,
+   64
+  ],
+  "bow_long": [
+   576,
+   64
+  ],
+  "bow_composite": [
+   640,
+   64
+  ],
+  "xbow_light": [
+   704,
+   64
+  ],
+  "xbow_heavy": [
+   0,
+   128
+  ],
+  "javelin": [
+   64,
+   128
+  ],
+  "spear": [
+   128,
+   128
+  ],
+  "pilum": [
+   192,
+   128
+  ],
+  "staff_short": [
+   256,
+   128
+  ],
+  "staff_long": [
+   320,
+   128
+  ],
+  "staff_gnarled": [
+   384,
+   128
+  ],
+  "staff_battle": [
+   448,
+   128
+  ],
+  "wand": [
+   512,
+   128
+  ],
+  "wand_grim": [
+   576,
+   128
+  ],
+  "wand_dragon": [
+   640,
+   128
+  ],
+  "armor_quilted": [
+   704,
+   128
+  ],
+  "armor_leather": [
+   0,
+   192
+  ],
+  "armor_hard_leather": [
+   64,
+   192
+  ],
+  "armor_ring": [
+   128,
+   192
+  ],
+  "armor_chain": [
+   192,
+   192
+  ],
+  "armor_scale": [
+   256,
+   192
+  ],
+  "armor_splint": [
+   320,
+   192
+  ],
+  "armor_plate": [
+   384,
+   192
+  ],
+  "armor_light_plate": [
+   448,
+   192
+  ],
+  "robe_cloth": [
+   512,
+   192
+  ],
+  "helm_cap": [
+   576,
+   192
+  ],
+  "helm_skullcap": [
+   640,
+   192
+  ],
+  "helm_helm": [
+   704,
+   192
+  ],
+  "helm_mask": [
+   0,
+   256
+  ],
+  "helm_great": [
+   64,
+   256
+  ],
+  "helm_crown": [
+   128,
+   256
+  ],
+  "shield_buckler": [
+   192,
+   256
+  ],
+  "shield_small": [
+   256,
+   256
+  ],
+  "shield_large": [
+   320,
+   256
+  ],
+  "shield_kite": [
+   384,
+   256
+  ],
+  "shield_tower": [
+   448,
+   256
+  ],
+  "gloves_leather": [
+   512,
+   256
+  ],
+  "gloves_heavy": [
+   576,
+   256
+  ],
+  "gloves_chain": [
+   640,
+   256
+  ],
+  "gloves_gauntlets": [
+   704,
+   256
+  ],
+  "boots_leather": [
+   0,
+   320
+  ],
+  "boots_heavy": [
+   64,
+   320
+  ],
+  "boots_chain": [
+   128,
+   320
+  ],
+  "boots_greaves": [
+   192,
+   320
+  ],
+  "belt_sash": [
+   256,
+   320
+  ],
+  "belt_light": [
+   320,
+   320
+  ],
+  "belt_heavy": [
+   384,
+   320
+  ],
+  "belt_plated": [
+   448,
+   320
+  ],
+  "ring_silver": [
+   512,
+   320
+  ],
+  "ring_gold": [
+   576,
+   320
+  ],
+  "ring_ruby": [
+   640,
+   320
+  ],
+  "ring_sapphire": [
+   704,
+   320
+  ],
+  "ring_emerald": [
+   0,
+   384
+  ],
+  "amulet_1": [
+   64,
+   384
+  ],
+  "amulet_2": [
+   128,
+   384
+  ],
+  "amulet_3": [
+   192,
+   384
+  ],
+  "potion_minor_heal": [
+   256,
+   384
+  ],
+  "potion_minor_mana": [
+   320,
+   384
+  ],
+  "potion_light_heal": [
+   384,
+   384
+  ],
+  "potion_light_mana": [
+   448,
+   384
+  ],
+  "potion_heal": [
+   512,
+   384
+  ],
+  "potion_mana": [
+   576,
+   384
+  ],
+  "potion_greater_heal": [
+   640,
+   384
+  ],
+  "potion_greater_mana": [
+   704,
+   384
+  ],
+  "potion_super_heal": [
+   0,
+   448
+  ],
+  "potion_super_mana": [
+   64,
+   448
+  ],
+  "potion_rejuv": [
+   128,
+   448
+  ],
+  "potion_full_rejuv": [
+   192,
+   448
+  ],
+  "potion_antidote": [
+   256,
+   448
+  ],
+  "potion_thawing": [
+   320,
+   448
+  ],
+  "potion_stamina": [
+   384,
+   448
+  ],
+  "scroll_tp": [
+   448,
+   448
+  ],
+  "scroll_id": [
+   512,
+   448
+  ],
+  "tome_tp": [
+   576,
+   448
+  ],
+  "tome_id": [
+   640,
+   448
+  ],
+  "gold": [
+   704,
+   448
+  ],
+  "skill_magic_arrow": [
+   0,
+   512
+  ],
+  "skill_cold_arrow": [
+   64,
+   512
+  ],
+  "skill_multiple_shot": [
+   128,
+   512
+  ],
+  "skill_exploding_arrow": [
+   192,
+   512
+  ],
+  "skill_ice_arrow": [
+   256,
+   512
+  ],
+  "skill_strafe": [
+   320,
+   512
+  ],
+  "skill_inner_sight": [
+   384,
+   512
+  ],
+  "skill_critical_strike": [
+   448,
+   512
+  ],
+  "skill_penetrate": [
+   512,
+   512
+  ],
+  "skill_dodge": [
+   576,
+   512
+  ],
+  "skill_pierce": [
+   640,
+   512
+  ],
+  "skill_valkyrie": [
+   704,
+   512
+  ],
+  "skill_jab": [
+   0,
+   576
+  ],
+  "skill_poison_javelin": [
+   64,
+   576
+  ],
+  "skill_power_strike": [
+   128,
+   576
+  ],
+  "skill_lightning_bolt": [
+   192,
+   576
+  ],
+  "skill_charged_strike": [
+   256,
+   576
+  ],
+  "skill_lightning_strike": [
+   320,
+   576
+  ],
+  "skill_fire_bolt": [
+   384,
+   576
+  ],
+  "skill_warmth": [
+   448,
+   576
+  ],
+  "skill_fireball": [
+   512,
+   576
+  ],
+  "skill_fire_wall": [
+   576,
+   576
+  ],
+  "skill_meteor": [
+   640,
+   576
+  ],
+  "skill_fire_mastery": [
+   704,
+   576
+  ],
+  "skill_charged_bolt": [
+   0,
+   640
+  ],
+  "skill_static_field": [
+   64,
+   640
+  ],
+  "skill_nova": [
+   128,
+   640
+  ],
+  "skill_lightning": [
+   192,
+   640
+  ],
+  "skill_teleport": [
+   256,
+   640
+  ],
+  "skill_chain_lightning": [
+   320,
+   640
+  ],
+  "skill_lightning_mastery": [
+   384,
+   640
+  ],
+  "skill_ice_bolt": [
+   448,
+   640
+  ],
+  "skill_frozen_armor": [
+   512,
+   640
+  ],
+  "skill_frost_nova": [
+   576,
+   640
+  ],
+  "skill_ice_blast": [
+   640,
+   640
+  ],
+  "skill_glacial_spike": [
+   704,
+   640
+  ],
+  "skill_blizzard": [
+   0,
+   704
+  ],
+  "skill_frozen_orb": [
+   64,
+   704
+  ],
+  "skill_amplify_damage": [
+   128,
+   704
+  ],
+  "skill_weaken": [
+   192,
+   704
+  ],
+  "skill_iron_maiden": [
+   256,
+   704
+  ],
+  "skill_life_tap": [
+   320,
+   704
+  ],
+  "skill_decrepify": [
+   384,
+   704
+  ],
+  "skill_lower_resist": [
+   448,
+   704
+  ],
+  "skill_raise_skeleton": [
+   512,
+   704
+  ],
+  "skill_skeleton_mastery": [
+   576,
+   704
+  ],
+  "skill_clay_golem": [
+   640,
+   704
+  ],
+  "skill_golem_mastery": [
+   704,
+   704
+  ],
+  "skill_summon_resist": [
+   0,
+   768
+  ],
+  "skill_revive": [
+   64,
+   768
+  ],
+  "skill_teeth": [
+   128,
+   768
+  ],
+  "skill_bone_armor": [
+   192,
+   768
+  ],
+  "skill_corpse_explosion": [
+   256,
+   768
+  ],
+  "skill_bone_spear": [
+   320,
+   768
+  ],
+  "skill_bone_spirit": [
+   384,
+   768
+  ],
+  "skill_poison_nova": [
+   448,
+   768
+  ],
+  "skill_sacrifice": [
+   512,
+   768
+  ],
+  "skill_zeal": [
+   576,
+   768
+  ],
+  "skill_charge": [
+   640,
+   768
+  ],
+  "skill_vengeance": [
+   704,
+   768
+  ],
+  "skill_blessed_hammer": [
+   0,
+   832
+  ],
+  "skill_fist_of_heavens": [
+   64,
+   832
+  ],
+  "skill_prayer": [
+   128,
+   832
+  ],
+  "skill_resist_fire": [
+   192,
+   832
+  ],
+  "skill_defiance": [
+   256,
+   832
+  ],
+  "skill_holy_shield": [
+   320,
+   832
+  ],
+  "skill_resist_lightning": [
+   384,
+   832
+  ],
+  "skill_salvation": [
+   448,
+   832
+  ],
+  "skill_might": [
+   512,
+   832
+  ],
+  "skill_holy_fire": [
+   576,
+   832
+  ],
+  "skill_holy_shock": [
+   640,
+   832
+  ],
+  "skill_holy_freeze": [
+   704,
+   832
+  ],
+  "skill_fanaticism": [
+   0,
+   896
+  ],
+  "skill_conviction": [
+   64,
+   896
+  ],
+  "skill_bash": [
+   128,
+   896
+  ],
+  "skill_double_swing": [
+   192,
+   896
+  ],
+  "skill_leap": [
+   256,
+   896
+  ],
+  "skill_concentrate": [
+   320,
+   896
+  ],
+  "skill_whirlwind": [
+   384,
+   896
+  ],
+  "skill_berserk": [
+   448,
+   896
+  ],
+  "skill_sword_mastery": [
+   512,
+   896
+  ],
+  "skill_axe_mastery": [
+   576,
+   896
+  ],
+  "skill_mace_mastery": [
+   640,
+   896
+  ],
+  "skill_iron_skin": [
+   704,
+   896
+  ],
+  "skill_increased_stamina": [
+   0,
+   960
+  ],
+  "skill_increased_speed": [
+   64,
+   960
+  ],
+  "skill_howl": [
+   128,
+   960
+  ],
+  "skill_find_potion": [
+   192,
+   960
+  ],
+  "skill_shout": [
+   256,
+   960
+  ],
+  "skill_battle_cry": [
+   320,
+   960
+  ],
+  "skill_battle_orders": [
+   384,
+   960
+  ],
+  "skill_war_cry": [
+   448,
+   960
+  ]
+ },
+ "icon_size": 64,
+ "fx": {
+  "pillar": {
+   "x": 0,
+   "y": 0,
+   "w": 768,
+   "h": 260,
+   "frames": 8,
+   "fps": 12,
+   "file": "fx.png"
+  },
+  "burst_gold": {
+   "x": 0,
+   "y": 262,
+   "w": 1280,
+   "h": 160,
+   "frames": 8,
+   "fps": 16,
+   "file": "fx.png"
+  },
+  "burst_blue": {
+   "x": 0,
+   "y": 424,
+   "w": 1280,
+   "h": 160,
+   "frames": 8,
+   "fps": 16,
+   "file": "fx.png"
+  },
+  "burst_red": {
+   "x": 0,
+   "y": 586,
+   "w": 1280,
+   "h": 160,
+   "frames": 8,
+   "fps": 16,
+   "file": "fx.png"
+  },
+  "burst_green": {
+   "x": 0,
+   "y": 748,
+   "w": 1280,
+   "h": 160,
+   "frames": 8,
+   "fps": 16,
+   "file": "fx.png"
+  },
+  "burst_purple": {
+   "x": 0,
+   "y": 910,
+   "w": 1280,
+   "h": 160,
+   "frames": 8,
+   "fps": 16,
+   "file": "fx.png"
+  },
+  "glow_white": {
+   "x": 1282,
+   "y": 910,
+   "w": 128,
+   "h": 128,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "glow_fire": {
+   "x": 1412,
+   "y": 910,
+   "w": 128,
+   "h": 128,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "glow_blue": {
+   "x": 1542,
+   "y": 910,
+   "w": 128,
+   "h": 128,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "glow_green": {
+   "x": 1672,
+   "y": 910,
+   "w": 128,
+   "h": 128,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "glow_red": {
+   "x": 1802,
+   "y": 910,
+   "w": 128,
+   "h": 128,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "glow_purple": {
+   "x": 0,
+   "y": 1072,
+   "w": 128,
+   "h": 128,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "glow_gold": {
+   "x": 130,
+   "y": 1072,
+   "w": 128,
+   "h": 128,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "glow_cyan": {
+   "x": 260,
+   "y": 1072,
+   "w": 128,
+   "h": 128,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "explosion": {
+   "x": 390,
+   "y": 1072,
+   "w": 768,
+   "h": 128,
+   "frames": 6,
+   "fps": 16,
+   "file": "fx.png"
+  },
+  "explosion_blue": {
+   "x": 1160,
+   "y": 1072,
+   "w": 768,
+   "h": 128,
+   "frames": 6,
+   "fps": 16,
+   "file": "fx.png"
+  },
+  "explosion_green": {
+   "x": 0,
+   "y": 1202,
+   "w": 768,
+   "h": 128,
+   "frames": 6,
+   "fps": 14,
+   "file": "fx.png"
+  },
+  "ice_burst": {
+   "x": 770,
+   "y": 1202,
+   "w": 640,
+   "h": 128,
+   "frames": 5,
+   "fps": 14,
+   "file": "fx.png"
+  },
+  "aura_gold": {
+   "x": 0,
+   "y": 1332,
+   "w": 1440,
+   "h": 90,
+   "frames": 8,
+   "fps": 10,
+   "file": "fx.png"
+  },
+  "aura_blue": {
+   "x": 0,
+   "y": 1424,
+   "w": 1440,
+   "h": 90,
+   "frames": 8,
+   "fps": 10,
+   "file": "fx.png"
+  },
+  "aura_red": {
+   "x": 0,
+   "y": 1516,
+   "w": 1440,
+   "h": 90,
+   "frames": 8,
+   "fps": 10,
+   "file": "fx.png"
+  },
+  "aura_green": {
+   "x": 0,
+   "y": 1608,
+   "w": 1440,
+   "h": 90,
+   "frames": 8,
+   "fps": 10,
+   "file": "fx.png"
+  },
+  "aura_white": {
+   "x": 0,
+   "y": 1700,
+   "w": 1440,
+   "h": 90,
+   "frames": 8,
+   "fps": 10,
+   "file": "fx.png"
+  },
+  "poison_cloud": {
+   "x": 0,
+   "y": 1792,
+   "w": 768,
+   "h": 80,
+   "frames": 6,
+   "fps": 6,
+   "file": "fx.png"
+  },
+  "meteor": {
+   "x": 770,
+   "y": 1792,
+   "w": 64,
+   "h": 64,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "shadow": {
+   "x": 836,
+   "y": 1792,
+   "w": 128,
+   "h": 56,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "fire_patch": {
+   "x": 966,
+   "y": 1792,
+   "w": 336,
+   "h": 56,
+   "frames": 6,
+   "fps": 10,
+   "file": "fx.png"
+  },
+  "smoke": {
+   "x": 1304,
+   "y": 1792,
+   "w": 192,
+   "h": 48,
+   "frames": 4,
+   "fps": 6,
+   "file": "fx.png"
+  },
+  "blood_1": {
+   "x": 1498,
+   "y": 1792,
+   "w": 72,
+   "h": 44,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "blood_2": {
+   "x": 1572,
+   "y": 1792,
+   "w": 72,
+   "h": 44,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "blood_3": {
+   "x": 1646,
+   "y": 1792,
+   "w": 72,
+   "h": 44,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "scorch": {
+   "x": 1720,
+   "y": 1792,
+   "w": 72,
+   "h": 44,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "target_ring": {
+   "x": 1794,
+   "y": 1792,
+   "w": 72,
+   "h": 40,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "ally_ring": {
+   "x": 1868,
+   "y": 1792,
+   "w": 72,
+   "h": 40,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "fireball": {
+   "x": 0,
+   "y": 1874,
+   "w": 224,
+   "h": 36,
+   "frames": 4,
+   "fps": 12,
+   "file": "fx.png"
+  },
+  "ice_orb": {
+   "x": 226,
+   "y": 1874,
+   "w": 224,
+   "h": 36,
+   "frames": 4,
+   "fps": 12,
+   "file": "fx.png"
+  },
+  "poison_orb": {
+   "x": 452,
+   "y": 1874,
+   "w": 224,
+   "h": 36,
+   "frames": 4,
+   "fps": 12,
+   "file": "fx.png"
+  },
+  "magic_orb": {
+   "x": 678,
+   "y": 1874,
+   "w": 224,
+   "h": 36,
+   "frames": 4,
+   "fps": 12,
+   "file": "fx.png"
+  },
+  "click_ring": {
+   "x": 904,
+   "y": 1874,
+   "w": 256,
+   "h": 36,
+   "frames": 4,
+   "fps": 14,
+   "file": "fx.png"
+  },
+  "arrow": {
+   "x": 1162,
+   "y": 1874,
+   "w": 48,
+   "h": 20,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "arrow_fire": {
+   "x": 1212,
+   "y": 1874,
+   "w": 48,
+   "h": 20,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "arrow_ice": {
+   "x": 1262,
+   "y": 1874,
+   "w": 48,
+   "h": 20,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "arrow_poison": {
+   "x": 1312,
+   "y": 1874,
+   "w": 48,
+   "h": 20,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "arrow_magic": {
+   "x": 1362,
+   "y": 1874,
+   "w": 48,
+   "h": 20,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "arrow_light": {
+   "x": 1412,
+   "y": 1874,
+   "w": 48,
+   "h": 20,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "bone_spear": {
+   "x": 1462,
+   "y": 1874,
+   "w": 40,
+   "h": 20,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "holy_bolt": {
+   "x": 1504,
+   "y": 1874,
+   "w": 44,
+   "h": 20,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "lightning_bolt": {
+   "x": 1550,
+   "y": 1874,
+   "w": 44,
+   "h": 20,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "javelin": {
+   "x": 1596,
+   "y": 1874,
+   "w": 52,
+   "h": 16,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "quill": {
+   "x": 1650,
+   "y": 1874,
+   "w": 36,
+   "h": 16,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "tooth": {
+   "x": 1688,
+   "y": 1874,
+   "w": 30,
+   "h": 16,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "spark": {
+   "x": 1720,
+   "y": 1874,
+   "w": 16,
+   "h": 16,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "snow": {
+   "x": 1738,
+   "y": 1874,
+   "w": 14,
+   "h": 14,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "leaf": {
+   "x": 1754,
+   "y": 1874,
+   "w": 14,
+   "h": 14,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  },
+  "ember": {
+   "x": 1770,
+   "y": 1874,
+   "w": 8,
+   "h": 8,
+   "frames": 1,
+   "fps": 0,
+   "file": "fx.png"
+  }
+ },
+ "audio": {
+  "music": [
+   "music_title",
+   "music_town",
+   "music_wild",
+   "music_dungeon",
+   "music_boss",
+   "music_desert",
+   "music_hell"
+  ],
+  "sfx": [
+   "sfx_swing1",
+   "sfx_swing2",
+   "sfx_swing3",
+   "sfx_hit1",
+   "sfx_hit2",
+   "sfx_hit3",
+   "sfx_hit_metal",
+   "sfx_hit_bone",
+   "sfx_arrow",
+   "sfx_cast_fire",
+   "sfx_cast_ice",
+   "sfx_cast_light",
+   "sfx_cast_holy",
+   "sfx_cast_dark",
+   "sfx_explosion",
+   "sfx_explosion_small",
+   "sfx_lightning",
+   "sfx_frost",
+   "sfx_heal",
+   "sfx_potion",
+   "sfx_level_up",
+   "sfx_pickup",
+   "sfx_gold",
+   "sfx_ui_click",
+   "sfx_ui_deny",
+   "sfx_chest",
+   "sfx_death1",
+   "sfx_death2",
+   "sfx_growl1",
+   "sfx_growl2",
+   "sfx_zombie",
+   "sfx_rattle",
+   "sfx_boss_roar",
+   "sfx_boss_roar2",
+   "sfx_portal",
+   "sfx_portal_close",
+   "sfx_waypoint",
+   "sfx_quest",
+   "sfx_shout",
+   "sfx_whirl",
+   "sfx_shrine",
+   "sfx_equip",
+   "sfx_sell",
+   "sfx_swallow",
+   "sfx_hit_fire",
+   "sfx_freeze",
+   "sfx_levitate"
+  ]
+ }
+}
