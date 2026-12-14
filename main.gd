@@ -302,8 +302,27 @@ func _run_autotest() -> void:
 		world.hero.target = null
 	print("AUTOTEST dummy exists=", dummy_ok, " clickable=", click_ok, " hit=", dummy_hit, " reset=", dummy_reset, " hp_drop=", snappedf(dummy_drop, 0.1))
 	# ---------- area generation smoke
-	var aids := ["blood_moor", "den_of_evil", "cold_plains", "burial_grounds", "stony_field", "tristram", "dark_wood", "black_marsh", "forgotten_tower", "tamoe_highland", "outer_cloister", "barracks", "jail", "catacombs_1", "catacombs_2", "catacombs_3", "andariels_lair", "lut_gholein", "rocky_waste", "dry_hills", "far_oasis", "lost_city", "valley_of_snakes", "arcane_sanctuary", "tal_rashas_chamber", "kurast_docks", "spider_forest", "great_marsh", "flayer_jungle", "kurast_bazaar", "upper_kurast", "travincal", "durance_1", "durance_2", "durance_3", "pandemonium_fortress", "outer_steppes", "plains_of_despair", "city_of_the_damned", "river_of_flame", "chaos_sanctuary", "harrogath", "bloody_foothills", "frigid_highlands", "arreat_plateau", "crystalline_passage", "glacial_trail", "frozen_tundra", "worldstone_keep_1", "worldstone_keep_2", "throne_of_destruction"]
+	var bad_exits := 0
+	for eaid in WorldDB.AREAS:
+		for e1 in WorldDB.AREAS[eaid].get("exits", []):
+			var tgt: String = str(e1.get("to", ""))
+			if not WorldDB.AREAS.has(tgt):
+				print("AUTOTEST bad exit ", eaid, " -> ", tgt)
+				bad_exits += 1
+				continue
+			var has_back := false
+			for e2 in WorldDB.AREAS[tgt].get("exits", []):
+				if str(e2.get("to", "")) == eaid:
+					has_back = true
+					break
+			if not has_back:
+				print("AUTOTEST no return exit ", eaid, " -> ", tgt)
+				bad_exits += 1
+	print("AUTOTEST exits OK bad=", bad_exits)
+	var aids: Array = WorldDB.AREAS.keys()
 	var okc := 0
+	var wpc := 0
+	var wp_missing := 0
 	for aid in aids:
 		if not WorldDB.AREAS.has(aid):
 			print("AUTOTEST missing area ", aid)
@@ -312,7 +331,13 @@ func _run_autotest() -> void:
 		world.enter_area(aid)
 		await _wait_frames(2)
 		okc += 1
+		if str(world.area["kind"]) != "town" and bool(world.area.get("waypoint", false)):
+			wpc += 1
+			if world.map.waypoint == Vector2i(-1, -1):
+				print("AUTOTEST waypoint MISSING ", aid)
+				wp_missing += 1
 		print("AUTOTEST area ", aid, " ms=", Time.get_ticks_msec() - t0, " actors=", world.actors.size(), " hero=", world.hero != null)
+	print("AUTOTEST waypoints OK areas=", wpc, " missing=", wp_missing)
 	print("AUTOTEST areas OK count=", okc)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)

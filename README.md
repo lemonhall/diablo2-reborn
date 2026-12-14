@@ -35,7 +35,12 @@
 ## 内容与系统
 
 - **5 个职业**：亚马逊、法师、死灵法师、圣骑士、野蛮人。每个职业 3 个技能系、共 **92 个技能**（投射物、近战、新星、闪电链、火墙/暴风雪/陨石、诅咒、召唤、光环、战吼、传送、跳跃、冲锋、旋风、恐惧、尸爆等类型都有实际战斗结算）。
-- **5 幕 × 51 张地图**：每个城镇（罗格营地 / 鲁·高因 / 库拉斯特海港 / 群魔堡垒 / 哈洛加斯）与野外/地下城都实时程序化生成并 3D 渲染。区域之间通过出口/传送小站/城镇传送门移动。
+- **5 幕 × 125 张地图（原作区域全部补齐）**：每个城镇（罗格营地 / 鲁·高因 / 库拉斯特海港 / 群魔堡垒 / 哈洛加斯）与野外/地下城都实时程序化生成并 3D 渲染。区域之间通过出口/传送小站/城镇传送门移动。按原作关卡结构补齐全部缺失区域：
+  - 第一幕：洞穴 1-2、地下通道 1-2、地洞 1-2、塔地牢 1-5、监牢 2-3、内侧回廊、大教堂、墓穴、陵墓、秘密母牛关。
+  - 第二幕：下水道 1-3（罗达门特）、石墓 1-2、亡者大厅 1-3、蛆虫巢穴 1-3、古代通道 1-2、利爪蝮蛇神殿 1-2、后宫 1-2、宫殿地下室 1-3、术士的峡谷 + 七座塔尔·拉夏古墓（真墓通往墓室/都瑞尔）。
+  - 第三幕：下层库拉斯特、蜘蛛巢穴、蛛网洞穴、沼泽地洞 1-3、剥皮地牢 1-3、库拉斯特下水道 1-2、废弃神殿、废弃圣堂、遗忘圣物、遗忘神殿。
+  - 第五幕：阿巴顿、阿克伦之坑、炼狱之坑、冰冻之河、漂泊者洞穴、亚瑞特山顶（远古之人）、世界之石要塞三层、世界之石大殿（巴尔）、尼拉塞克的神殿 → 痛苦之厅 → 苦痛之厅 → 沃特之厅（尼拉塞克）。
+  - 出口链按原作重排：第二幕改走 宫殿 → 神秘避难所 → 术士的峡谷 → 古墓（不再是山谷直达）；第三幕经 下层库拉斯特；第五幕 血腥丘陵 → … → 亚瑞特山顶 → 世界之石要塞 1-3 → 毁灭王座 → 世界之石大殿；女伯爵移到塔地牢五层、申克移到血腥丘陵、巴尔移到世界之石大殿。所有野外/地牢（39 张）都会生成可发现、可传送的传送小站；自测会校验出口图双向连通与 125 张地图生成。
 - **战斗**：命中率、闪避、格挡、暴击、物理与火/冰/闪电/毒素/魔法伤害、抗性、诅咒增伤、生命/法力偷取、击退、冰冻/减速/中毒持续伤害、精英词缀、Boss 技能（新星、闪电、冲锋、召唤、传送等）、雇佣兵与召唤物 AI、药水、掉落与拾取。
 - **装备**：白/魔法/稀有/暗金/套装品质，随机词缀、需求（等级/力量/敏捷）、耐久与价值、未鉴定物品、商店买卖、赌博、储物箱、腰带、10×4 背包。
 - **任务**：第一幕完整任务线（邪恶洞窟 → 血鸦 → 寻找凯恩 → 遗忘之塔 → 安达利尔），第一幕完成解锁第二幕，后续各幕 Boss 任务解锁下一幕；胜利后解锁噩梦，再解锁地狱难度。专家模式（死亡删除存档）。
@@ -89,7 +94,7 @@ python tools/gen_audio.py
 # 重建 Godot 全局类缓存
 "E:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe" --headless --path E:\development\diablo2-reborn --import
 
-# 无头自测：标题/面板 UI、51 张地图生成、战斗、掉落、任务、传送门、全部 92 个技能、存档
+# 无头自测：标题/面板 UI、125 张地图生成、出口图双向连通、39 张野外/地牢小站落点、战斗、掉落、任务、传送门、全部 92 个技能、存档
 ...console.exe --headless --fixed-fps 60 --path E:\development\diablo2-reborn -- --scenario=autotest
 
 # 截图（自动退出；建议用带超时的包装脚本）
@@ -99,6 +104,8 @@ powershell -File tools\run_godot.ps1 -GodotArgs "--resolution 1600x900 --quit-af
 调试参数：`--scenario=title|world|play|autotest|showcase`、`--area=<id>`、`--cls=<class>`、`--lvl=<n>`、`--skills=a,b,c`、`--skill_lvl=<n>`、`--stuff=1`（测试物品/金币）、`--unlock_all=1`、`--mobs=<n>`、`--cast=<skill_id>`、`--open=inv|char|skill|quest|dialog|shop|gamble|merc|stash|pause|waypoint`、`--shot=<path>`、`--frames=<n>`、`--pos=<tx>,<ty>`（把英雄传送到指定格，仅 `play`）、`--camyaw=<deg>`（相机水平角）；角色/道具特写舞台：`--scenario=showcase --kinds=hero_paladin,prop_ruin_wall,prop_house_camp --poses=idle,idle,idle --spacing=1.35 --shot=<path>`。
 
 环境升级验证图：`shots/env2_den_of_evil.png`（洞穴提亮 + 壁挂火把）、`env3_bloody_foothills.png`（雪地修正 + 雪草/贴花）、`env3_great_marsh.png`（沼泽草丛/蕨/粒子）、`env_final_rogue_town.png`、`env_final_lut.png`（城镇广场+房屋/摊/灯柱/栅栏）、`env_final_forest.png`（落叶/落叶贴花/草簇/地形起伏）、`showcase_vignettes1.png`（断墙/石拱/营地/倒木/石阵/墓群）、`showcase_vignettes2.png`（方尖碑/墙幡/骷髅壁饰/房屋/摊/栅栏）；改版前对照见 `env_den_of_evil.png`、`env_river_of_flame.png`、`env_bloody_foothills.png`、`env_lut_gholein.png`、`env_rocky_waste.png`、`env_spider_forest.png`。
+
+补齐区域验证图（`--scenario=play --area=<id>`）：`shots/areas_canyon_of_the_magi.png`（术士的峡谷 + 小站）、`areas_tal_rashas_tomb_1.png`、`areas_sewers_3.png`、`areas_cathedral.png`、`areas_lower_kurast.png`、`areas_tower_cellar_5.png`、`areas_frozen_river.png`、`areas_arreat_summit.png`（山顶 + 小站）、`areas_worldstone_chamber.png`、`areas_halls_of_vaught.png`。
 
 角色设计对比与动画姿态表见 `shots/showcase_before.png`（旧版）、`shots/showcase_v2_heroes.png`、`shots/showcase_v2_monsters1.png`、`shots/showcase_v2_monsters2.png`、`shots/showcase_v2_poses.png`；非类人怪物 v2 见 `shots/showcase_v2_creatures1.png`（硬毛老鼠/蜘蛛/圣甲虫）、`shots/showcase_v2_creatures2.png`（血鹰/魔虫）、`shots/showcase_v2_spider.png`、`shots/showcase_v2_maggot.png`。
 

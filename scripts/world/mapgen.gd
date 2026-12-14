@@ -176,10 +176,77 @@ static func _exit_spots(w: int, h: int, n: int) -> Array:
 	var out: Array = []
 	if n <= 0:
 		return out
-	var pts := [Vector2i(w / 2, h - 6), Vector2i(w - 6, h / 2), Vector2i(w / 2, 5), Vector2i(5, h / 2)]
-	for i in mini(n, pts.size()):
-		out.append(pts[i])
+	var pts: Array = [Vector2i(w / 2, h - 6), Vector2i(w - 6, h / 2), Vector2i(w / 2, 5), Vector2i(5, h / 2)]
+	if n <= pts.size():
+		for i in n:
+			out.append(pts[i])
+		return out
+	# more than four exits (e.g. Canyon of the Magi): spread them evenly on an inner ring
+	var cx: float = float(w) * 0.5
+	var cy: float = float(h) * 0.5
+	var rx: float = float(w) * 0.5 - 6.0
+	var ry: float = float(h) * 0.5 - 6.0
+	for i in n:
+		var a: float = TAU * float(i) / float(n) - PI * 0.5
+		var px: int = clampi(int(round(cx + cos(a) * rx)), 5, w - 6)
+		var py: int = clampi(int(round(cy + sin(a) * ry)), 5, h - 6)
+		out.append(Vector2i(px, py))
 	return out
+
+
+static func _near_path_tile(map: Dictionary, tx: int, ty: int, radius: int) -> bool:
+	var w: int = map.w
+	var h: int = map.h
+	for oy in range(-radius, radius + 1):
+		for ox in range(-radius, radius + 1):
+			var nx: int = tx + ox
+			var ny: int = ty + oy
+			if nx >= 0 and ny >= 0 and nx < w and ny < h and map.path[ny * w + nx] == 1:
+				return true
+	return false
+
+
+## Place a discoverable waypoint pad in a wilderness or dungeon map (towns use their own layout).
+static func _place_waypoint_for(map: Dictionary, rng: RandomNumberGenerator, avoid: Array) -> void:
+	if map.waypoint != Vector2i(-1, -1):
+		return
+	var w: int = map.w
+	var h: int = map.h
+	var cands: Array = []
+	var preferred: Array = []
+	for ty in range(4, h - 4):
+		for tx in range(4, w - 4):
+			var i: int = ty * w + tx
+			if map.blocked[i] == 1 or map.water[i] == 1:
+				continue
+			if map.used.has(str(tx) + "," + str(ty)):
+				continue
+			var c := Vector2i(tx, ty)
+			var ok: bool = true
+			for av in avoid:
+				if av is Vector2i and Vector2(c - (av as Vector2i)).length() < 5.0:
+					ok = false
+			for e in map.exits:
+				if Vector2(c.x - int(e.tx), c.y - int(e.ty)).length() < 4.0:
+					ok = false
+			if not ok:
+				continue
+			cands.append(c)
+			if _near_path_tile(map, tx, ty, 2):
+				preferred.append(c)
+	var pool: Array = preferred if not preferred.is_empty() else cands
+	if pool.is_empty():
+		return
+	var pick: Vector2i = pool[rng.randi_range(0, pool.size() - 1)]
+	map.waypoint = pick
+	map.used[str(pick.x) + "," + str(pick.y)] = true
+	# sweep small props overlapping the pad
+	for k in map.props.size():
+		var p: Dictionary = map.props[k]
+		if Vector2(int(p.tx) - pick.x, int(p.ty) - pick.y).length() < 1.6:
+			map.props[k]["remove"] = true
+			if bool(p.get("block", false)) and map.blocked[int(p.ty) * w + int(p.tx)] == 1:
+				map.blocked[int(p.ty) * w + int(p.tx)] = 0
 
 
 static func _exit_prop(e: Dictionary, area: Dictionary) -> String:
@@ -389,7 +456,15 @@ static func _gen_wild(area: Dictionary, rng: RandomNumberGenerator) -> Dictionar
 		map.spawn = Vector2i(lerp(center.x, exits[0].tx, 0.18), lerp(center.y, exits[0].ty, 0.18))
 	else:
 		map.spawn = center
+	if bool(area.get("waypoint", false)) and map.waypoint == Vector2i(-1, -1):
+		_place_waypoint_for(map, rng, [map.spawn])
 	map.spawn_tiles = _collect_spawn_tiles(map, [map.spawn], 11.0)
+	if map.waypoint != Vector2i(-1, -1):
+		var kept: Array = []
+		for t in map.spawn_tiles:
+			if Vector2(t - map.waypoint).length() >= 2.5:
+				kept.append(t)
+		map.spawn_tiles = kept
 	_shuffle(map.spawn_tiles, rng)
 	map.is_town = false
 	return map
@@ -540,6 +615,14 @@ static func _gen_dungeon(area: Dictionary, rng: RandomNumberGenerator) -> Dictio
 				skip = true
 		if not skip:
 			map.spawn_tiles.append(c)
+	if bool(area.get("waypoint", false)) and map.waypoint == Vector2i(-1, -1):
+		_place_waypoint_for(map, rng, [spawn_tile, map.boss_tile])
+		if map.waypoint != Vector2i(-1, -1):
+			var kept: Array = []
+			for t2 in map.spawn_tiles:
+				if Vector2(t2 - map.waypoint).length() >= 2.5:
+					kept.append(t2)
+			map.spawn_tiles = kept
 	_shuffle(map.spawn_tiles, rng)
 	return map
 

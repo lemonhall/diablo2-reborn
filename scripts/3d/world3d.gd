@@ -410,7 +410,7 @@ func _place_area_props() -> void:
 		var label := _make_world_label(lbl_text, Color(0.95, 0.86, 0.62), 2.6)
 		label.position = epos + Vector3(0, 2.6, 0)
 		enode.add_child(label)
-		exits.append({"to": str(e.to), "pos": epos, "node": enode, "label": lbl_text, "req_quest": str(e.get("req_quest", "")), "req_state": int(e.get("req_state", 0)), "kind": "exit"})
+		exits.append({"to": str(e.to), "pos": epos, "node": enode, "label": lbl_text, "req_quest": str(e.get("req_quest", "")), "req_state": int(e.get("req_state", 0)), "locked_msg": str(e.get("locked_msg", "")), "kind": "exit"})
 	# waypoint & stash
 	if map.waypoint != Vector2i(-1, -1):
 		if not (area_id in Game.character["waypoints"]):
@@ -835,7 +835,7 @@ func _spawn_training_dummy() -> void:
 
 func _spawn_area_monsters() -> void:
 	var pool: Array = area.get("monsters", [])
-	if in_town or pool.is_empty():
+	if in_town or (pool.is_empty() and not area.has("boss")):
 		area_monster_total = 0
 		# optional boss in special areas (tristram etc. none)
 		return
@@ -844,7 +844,7 @@ func _spawn_area_monsters() -> void:
 	var idx := 0
 	var spawned := 0
 	var hero_tile := world_to_tile(hero.position)
-	while spawned < count and idx < tiles.size():
+	while spawned < count and idx < tiles.size() and not pool.is_empty():
 		var t: Vector2i = tiles[idx]
 		idx += 1
 		if Vector2(t - hero_tile).length() < 9.0:
@@ -2753,7 +2753,7 @@ func _use_exit(e: Dictionary) -> void:
 	var req: String = str(e.get("req_quest", ""))
 	if req != "":
 		if _quest_state(req) < int(e.get("req_state", 1)):
-			message.emit("这块石冢毫无反应……")
+			message.emit(str(e.get("locked_msg", "这块石冢毫无反应……")))
 			return
 	if bool(e.get("portal", false)) and e.has("return_area"):
 		pending_return_portal = {"area": str(e["return_area"]), "pos": e["return_pos"]}

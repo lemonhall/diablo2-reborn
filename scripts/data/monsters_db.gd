@@ -76,6 +76,10 @@ const TYPES := {
 	"izual": {"name": "伊祖尔", "sprite": "knight", "tint": [0.76, 0.86, 1.16], "scale": 1.5, "hp": 900, "def": 90, "ar": 110, "dmg": [18, 34], "xp": 1800, "speed": 125, "kind": "melee", "cd": 1.05, "aggro": 600, "boss": true, "abilities": ["cold_nova", "charge"], "boss_title": "堕落的副官"},
 	"shenk": {"name": "申克", "sprite": "brute", "tint": [0.95, 0.82, 0.72], "scale": 1.6, "hp": 1400, "def": 100, "ar": 130, "dmg": [24, 44], "xp": 2400, "speed": 110, "kind": "melee", "cd": 1.2, "aggro": 640, "boss": true, "abilities": ["fire_nova", "summon_enslaved"], "boss_title": "督军"},
 	"baal": {"name": "巴尔", "sprite": "brute", "tint": [0.8, 0.95, 0.75], "scale": 1.95, "hp": 6000, "def": 190, "ar": 250, "dmg": [48, 88], "xp": 12000, "speed": 140, "kind": "melee", "cd": 1.0, "aggro": 820, "boss": true, "abilities": ["frost_nova", "summon_succubi", "teleport", "mana_burn_nova"], "boss_title": "毁灭之王"},
+	"hell_bovine": {"name": "地狱之牛", "sprite": "brute", "tint": [1.0, 0.88, 0.74], "scale": 0.95, "hp": 60, "def": 40, "ar": 55, "dmg": [10, 22], "xp": 120, "speed": 128, "kind": "melee", "cd": 1.2},
+	"cow_king": {"name": "奶牛之王", "sprite": "brute", "tint": [0.95, 0.72, 0.6], "scale": 1.9, "hp": 2200, "def": 110, "ar": 140, "dmg": [26, 46], "xp": 4000, "speed": 132, "kind": "melee", "cd": 1.15, "aggro": 700, "boss": true, "abilities": ["charge", "fire_nova"], "boss_title": "母牛之王"},
+	"ancient": {"name": "远古之人", "sprite": "brute", "tint": [0.75, 0.86, 1.0], "scale": 1.8, "hp": 3000, "def": 160, "ar": 210, "dmg": [38, 70], "xp": 8000, "speed": 128, "kind": "melee", "cd": 1.1, "aggro": 760, "boss": true, "abilities": ["charge", "cold_nova", "fire_nova"], "boss_title": "亚瑞特山的守护者"},
+	"nihlathak": {"name": "尼拉塞克", "sprite": "npc_oldman", "tint": [0.7, 0.62, 0.82], "scale": 1.4, "hp": 1800, "def": 110, "ar": 150, "dmg": [20, 38], "xp": 4200, "speed": 118, "kind": "caster", "range": 440, "aggro": 640, "cd": 1.5, "proj": "magic_orb", "proj_speed": 420, "boss": true, "abilities": ["cold_nova", "summon_zombies", "teleport"], "boss_title": "哈洛加斯的背叛者"},
 }
 
 const AFFIXES := {
