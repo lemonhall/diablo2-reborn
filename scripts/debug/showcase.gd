@@ -75,6 +75,8 @@ func _make_fill() -> Node3D:
 
 func setup(kinds: Array, poses: Array, spacing: float = 1.5, dist: float = 5.5, yaw: float = 0.0) -> void:
 	var n: int = kinds.size()
+	var any_tree: bool = false
+	var any_prop: bool = false
 	for i in n:
 		var kind: String = str(kinds[i]).strip_edges()
 		if kind == "":
@@ -87,22 +89,38 @@ func setup(kinds: Array, poses: Array, spacing: float = 1.5, dist: float = 5.5, 
 		var sc_override := 1.0
 		if parts.size() > 2:
 			sc_override = float(parts[2])
-		var m: ActorModel = CharBuilder.build(spec, tint, sc_override)
+		var m: Node3D
+		if spec == "dummy" or spec == "training_dummy":
+			m = CharCreatures2.build_dummy(sc_override)
+		elif spec.begins_with("tree_") or spec.begins_with("prop_"):
+			any_prop = true
+			if spec.begins_with("tree_"):
+				any_tree = true
+			var pname: String = spec.trim_prefix("prop_")
+			if parts.size() > 1 and parts[1].is_valid_int():
+				pass
+			m = PropFactory.make(pname, 1000 + i * 37)
+			if sc_override != 1.0:
+				m.scale *= sc_override
+		else:
+			m = CharBuilder.build(spec, tint, sc_override)
 		m.position = Vector3((float(i) - float(n - 1) * 0.5) * spacing, 0.0, 0.0)
 		add_child(m)
-		models.append(m)
-		var pose: String = str(poses[i]) if i < poses.size() else "idle"
-		if pose != "":
-			_apply_pose(m, pose)
+		if m is ActorModel:
+			models.append(m)
+			var pose: String = str(poses[i]) if i < poses.size() else "idle"
+			if pose != "":
+				_apply_pose(m, pose)
 	# camera framing
 	var width: float = maxf(1.0, float(n - 1) * spacing + 1.1)
 	var fov_v: float = deg_to_rad(cam.fov)
 	var aspect: float = 16.0 / 9.0
 	var need_w: float = width * 0.5 / (tan(fov_v * 0.5) * aspect)
-	var need_h: float = 1.35 / tan(fov_v * 0.5)
+	var frame_h: float = 6.4 if any_tree else (2.2 if any_prop else 1.35)
+	var need_h: float = frame_h / tan(fov_v * 0.5)
 	var d: float = maxf(dist, maxf(need_w, need_h) * 1.06)
-	var target := Vector3(0.0, 1.02, 0.0)
-	cam.position = target + Vector3(sin(deg_to_rad(yaw)) * d, 0.35, cos(deg_to_rad(yaw)) * d)
+	var target := Vector3(0.0, 3.7 if any_tree else (1.0 if any_prop else 1.02), 0.0)
+	cam.position = target + Vector3(sin(deg_to_rad(yaw)) * d, 0.35 if not any_tree else 1.6, cos(deg_to_rad(yaw)) * d)
 	cam.look_at(target, Vector3.UP)
 
 
@@ -126,8 +144,12 @@ func _apply_pose(m: ActorModel, pose: String) -> void:
 			m.play_action("cast", big, "cast")
 			m.action_t = big * (1.0 - ph)
 		"hit":
-			m.play_action("hit", big, "")
-			m.action_t = big * (1.0 - ph)
+			if m.kind == "dummy":
+				m.hit_flash()
+				m.hit_flash()
+			else:
+				m.play_action("hit", big, "")
+				m.action_t = big * (1.0 - ph)
 		"dead":
 			m.die()
 			m.dead_t = maxf(0.01, ph if ph > 0.0 else 0.7)

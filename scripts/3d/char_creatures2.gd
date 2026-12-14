@@ -38,6 +38,10 @@ static func _ring(y: float, rx: float, rz: float, cz: float = 0.0, cx: float = 0
 	return CharBuilder2._ring(y, rx, rz, cz, cx)
 
 
+static func _loop(p: Node3D, center: Vector3, rx: float, ry: float, mat: Material, r: float, segs: int = 20, plane: String = "xz", zb: float = 0.0, flat: Vector2 = Vector2.ONE) -> MeshInstance3D:
+	return CharBuilder2._loop(p, center, rx, ry, mat, r, segs, plane, zb, flat)
+
+
 # ===========================================================================
 # QUAD BEAST (quill rat)
 # ===========================================================================
@@ -359,6 +363,82 @@ static func build_worm(spec: Dictionary, tint: Color, scale_override: float) -> 
 	# mouth opening
 	_sp(head_seg, 0.1, dark, Vector3(0, -0.04, 0.27), Vector3(1.3, 0.8, 0.5))
 	_sp(head_seg, 0.05, belly, Vector3(0, -0.13, 0.2), Vector3(1.1, 0.6, 0.8))
+	model.merge_child_meshes()
+	model.register_meshes(model)
+	model.reset_anim()
+	return model
+
+# ===========================================================================
+# TRAINING DUMMY (wooden practice dummy for the town camps)
+# ===========================================================================
+static func build_dummy(scale_override: float = 1.0) -> ActorModel:
+	var model := ActorModel.new()
+	model.kind = "dummy"
+	var s: float = scale_override
+	model.scale = Vector3(s, s, s)
+	var rig: Dictionary = model.rig
+	var wood: Material = MatLib.pbr("wood", 0.65, Color(0.82, 0.66, 0.48), 0.86)
+	var wood_d: Material = MatLib.pbr("wood", 0.85, Color(0.5, 0.38, 0.27), 0.9)
+	var sack: Material = MatLib.detail("cloth", Color(0.62, 0.52, 0.36), 0.95, 0.0, 2.8, 1.5)
+	var sack_d: Material = MatLib.detail("cloth", Color(0.48, 0.4, 0.27), 0.95, 0.0, 2.8, 1.5)
+	var rope: Material = MatLib.detail("cloth", Color(0.6, 0.48, 0.3), 0.95, 0.0, 3.2, 1.7)
+	var straw: Material = MatLib.detail("cloth", Color(0.72, 0.6, 0.3), 0.92, 0.0, 3.4, 1.9)
+	var paint_w: Material = MatLib.solid(Color(0.84, 0.8, 0.68), 0.85)
+	var paint_r: Material = MatLib.solid(Color(0.55, 0.12, 0.1), 0.85)
+	var dark: Material = MatLib.solid(Color(0.035, 0.03, 0.025), 0.65)
+	model.base = {"scale": s}
+	# crossed plank base (stays on the ground, does not wobble)
+	_box(model, Vector3(1.25, 0.13, 0.22), wood_d, Vector3(0, 0.065, 0.0), Vector3(0, 42, 0))
+	_box(model, Vector3(1.25, 0.13, 0.22), wood_d, Vector3(0, 0.065, 0.0), Vector3(0, -48, 0))
+	_box(model, Vector3(0.34, 0.2, 0.34), wood, Vector3(0, 0.11, 0.0), Vector3(0, 12, 0))
+	# wobble body pivot near the base
+	var body := CharBuilder._register_joint(model, "body", Vector3(0, 0.14, 0), rig)
+	_cyl(body, 0.085, 0.12, 1.5, wood, Vector3(0, 0.75, 0), Vector3.ZERO, 10)
+	for k in 4:
+		var a: float = float(k) * TAU / 4.0 + 0.55
+		_sw(body, [Vector3(cos(a) * 0.09, 0.2, sin(a) * 0.09), Vector3(cos(a) * 0.46, 0.07, sin(a) * 0.46)], [0.062, 0.045], wood_d, 6)
+	# stuffed torso
+	_loft(body, [_ring(0.6, 0.2, 0.17), _ring(0.72, 0.3, 0.255), _ring(0.95, 0.335, 0.285), _ring(1.2, 0.33, 0.28), _ring(1.4, 0.25, 0.215), _ring(1.5, 0.1, 0.1)], sack, 16, true, true)
+	for yb in [0.72, 1.0, 1.34]:
+		_loop(body, Vector3(0, yb, 0), 0.34, 0.29, rope, 0.03, 20, "xz")
+	# painted target on the chest (three concentric discs, facing +Z)
+	_cyl(body, 0.175, 0.175, 0.018, paint_w, Vector3(0, 1.12, 0.288), Vector3(90, 0, 0), 22)
+	_cyl(body, 0.12, 0.12, 0.02, paint_r, Vector3(0, 1.12, 0.293), Vector3(90, 0, 0), 20)
+	_cyl(body, 0.062, 0.062, 0.022, paint_w, Vector3(0, 1.12, 0.298), Vector3(90, 0, 0), 16)
+	# crossbar arms with rope bindings and padded fists
+	_cyl(body, 0.062, 0.062, 1.76, wood, Vector3(0, 1.33, 0), Vector3(0, 0, 90), 10)
+	for sd in [-1, 1]:
+		_loop(body, Vector3(sd * 0.66, 1.33, 0), 0.085, 0.085, rope, 0.024, 12, "yz")
+		_sp(body, 0.135, sack_d, Vector3(sd * 0.93, 1.32, 0), Vector3(0.82, 1.1, 0.95))
+		_loop(body, Vector3(sd * 0.86, 1.32, 0), 0.085, 0.09, rope, 0.022, 12, "yz")
+		for k2 in 3:
+			var a3: float = float(k2) * 0.5 - 0.5
+			_sw(body, [Vector3(sd * 1.0, 1.28, 0.0), Vector3(sd * 1.14, 1.2 + a3 * 0.1, 0.02), Vector3(sd * 1.24, 1.1 + a3 * 0.2, 0.04)], [0.03, 0.024, 0.005], straw, 5)
+	# shoulder rope
+	_loop(body, Vector3(0, 1.42, 0), 0.26, 0.225, rope, 0.03, 18, "xz")
+	# straw skirt under the torso
+	for k3 in 7:
+		var a4: float = float(k3) / 7.0 * TAU + 0.3
+		_sw(body, [Vector3(cos(a4) * 0.24, 0.66, sin(a4) * 0.2), Vector3(cos(a4) * 0.32, 0.48, sin(a4) * 0.27), Vector3(cos(a4) * 0.36, 0.3, sin(a4) * 0.3)], [0.04, 0.034, 0.006], straw, 5)
+	# neck + sack head
+	var head := CharBuilder._register_joint(body, "head", Vector3(0, 1.56, 0), rig)
+	_cyl(head, 0.055, 0.072, 0.2, wood, Vector3(0, 0.08, 0), Vector3.ZERO, 8)
+	_loop(head, Vector3(0, 0.16, 0), 0.085, 0.085, rope, 0.022, 12, "xz")
+	_sp(head, 0.24, sack, Vector3(0, 0.37, 0), Vector3(0.94, 1.02, 0.94))
+	# button eyes
+	for sd2 in [-1, 1]:
+		_sp(head, 0.036, dark, Vector3(sd2 * 0.085, 0.42, 0.212), Vector3(1.0, 1.0, 0.38))
+		_sp(head, 0.018, paint_w, Vector3(sd2 * 0.085, 0.42, 0.226), Vector3(1.0, 1.0, 0.3))
+	# stitched mouth, patch, stitched seam
+	_sw(head, [Vector3(-0.09, 0.3, 0.208), Vector3(-0.04, 0.275, 0.228), Vector3(0.0, 0.27, 0.236), Vector3(0.04, 0.275, 0.228), Vector3(0.09, 0.3, 0.208)], [0.013, 0.014, 0.015, 0.014, 0.013], dark, 6)
+	_box(head, Vector3(0.1, 0.09, 0.02), sack_d, Vector3(0.1, 0.34, 0.196), Vector3(0, 14, 18))
+	_sw(head, [Vector3(0, 0.56, 0.12), Vector3(0, 0.5, 0.2), Vector3(0, 0.45, 0.225)], [0.006, 0.007, 0.006], rope, 4)
+	# straw hat: wide brim + pointed crown + rope band
+	_loft(head, [_ring(0.52, 0.4, 0.4), _ring(0.56, 0.455, 0.455), _ring(0.585, 0.21, 0.21), _ring(0.68, 0.12, 0.12), _ring(0.76, 0.03, 0.03)], straw, 18, true, true)
+	_loop(head, Vector3(0, 0.57, 0), 0.375, 0.375, rope, 0.02, 20, "xz")
+	for k4 in 5:
+		var a5: float = float(k4) / 5.0 * TAU + 0.4
+		_sw(head, [Vector3(cos(a5) * 0.2, 0.55, sin(a5) * 0.2), Vector3(cos(a5) * 0.34, 0.5, sin(a5) * 0.34), Vector3(cos(a5) * 0.4, 0.42, sin(a5) * 0.4)], [0.025, 0.02, 0.004], straw, 5)
 	model.merge_child_meshes()
 	model.register_meshes(model)
 	model.reset_anim()

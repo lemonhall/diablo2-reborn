@@ -270,6 +270,30 @@ func _run_autotest() -> void:
 				await _wait_frames(1)
 			game_ui.close_panel("dialog")
 	print("AUTOTEST ui OK npcs=", npc_count)
+	# ---------- training dummy smoke (town camp)
+	var dummy: Actor = world.training_dummy
+	var dummy_ok: bool = dummy != null and is_instance_valid(dummy) and dummy.has_meta("dummy")
+	var click_ok: bool = dummy_ok and world._actor_at(dummy.position, [2]) == dummy
+	var hp0: float = dummy.hp if dummy_ok else 0.0
+	if dummy_ok:
+		var dv: Vector3 = dummy.position - world.hero.position
+		dv.y = 0.0
+		if dv.length() > 0.01:
+			world.hero.position = dummy.position - dv.normalized() * 1.6
+		for attempt in 4:
+			world.hero.target = dummy
+			world.hero.attack_cd = 0.0
+			await _wait_frames(26)
+			if dummy.hp < hp0:
+				break
+	var dummy_hit: bool = dummy_ok and dummy.hp < hp0
+	var dummy_drop: float = hp0 - (dummy.hp if dummy_ok else 0.0)
+	var dummy_reset := false
+	if dummy_ok:
+		world._apply_damage(world.hero, dummy, {"phys": [1.0e7, 1.0e7]}, {"attack": false, "silent": true})
+		dummy_reset = is_equal_approx(dummy.hp, dummy.max_hp) and not dummy.is_dead
+		world.hero.target = null
+	print("AUTOTEST dummy exists=", dummy_ok, " clickable=", click_ok, " hit=", dummy_hit, " reset=", dummy_reset, " hp_drop=", snappedf(dummy_drop, 0.1))
 	# ---------- area generation smoke
 	var aids := ["blood_moor", "den_of_evil", "cold_plains", "burial_grounds", "stony_field", "tristram", "dark_wood", "black_marsh", "forgotten_tower", "tamoe_highland", "outer_cloister", "barracks", "jail", "catacombs_1", "catacombs_2", "catacombs_3", "andariels_lair", "lut_gholein", "rocky_waste", "dry_hills", "far_oasis", "lost_city", "valley_of_snakes", "arcane_sanctuary", "tal_rashas_chamber", "kurast_docks", "spider_forest", "great_marsh", "flayer_jungle", "kurast_bazaar", "upper_kurast", "travincal", "durance_1", "durance_2", "durance_3", "pandemonium_fortress", "outer_steppes", "plains_of_despair", "city_of_the_damned", "river_of_flame", "chaos_sanctuary", "harrogath", "bloody_foothills", "frigid_highlands", "arreat_plateau", "crystalline_passage", "glacial_trail", "frozen_tundra", "worldstone_keep_1", "worldstone_keep_2", "throne_of_destruction"]
 	var okc := 0

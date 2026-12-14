@@ -28,7 +28,47 @@ static func _double(mat: Material) -> Material:
 	return m
 
 
+static var _tree_templates: Dictionary = {}
+
+
+static func _make_tree_direct(prop_name: String, seed_val: int) -> Node3D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(prop_name) * 31 + seed_val * 7919 + 17
+	if prop_name.begins_with("tree_snowpine"):
+		return _pine(rng, true)
+	if prop_name.begins_with("tree_pine"):
+		return _pine(rng, false)
+	if prop_name.begins_with("tree_snowdead"):
+		return _dead_tree(rng, true)
+	if prop_name.begins_with("tree_dead"):
+		return _dead_tree(rng, false)
+	if prop_name.begins_with("tree_oak"):
+		return _oak(rng, prop_name.contains("gold") or rng.randf() < 0.14)
+	if prop_name == "tree_palm":
+		return _palm(rng)
+	if prop_name == "tree_swamp":
+		return _swamp_tree(rng)
+	if prop_name.begins_with("bush_flower"):
+		return _bush(rng, true)
+	if prop_name.begins_with("bush"):
+		return _bush(rng, false)
+	return _oak(rng, false)
+
+
+## Trees & bushes are expensive to synthesize; keep 8 baked variants of each kind and clone them.
+static func _tree_instance(prop_name: String, seed_val: int) -> Node3D:
+	var variant: int = absi(hash(prop_name) + int(hash(str(seed_val)))) % 8
+	var key: String = prop_name + "|" + str(variant)
+	if _tree_templates.has(key) and is_instance_valid(_tree_templates[key]):
+		return (_tree_templates[key] as Node3D).duplicate()
+	var node: Node3D = _make_tree_direct(prop_name, seed_val)
+	_tree_templates[key] = node.duplicate()
+	return node
+
+
 static func make(prop_name: String, seed_val: int = 0) -> Node3D:
+	if prop_name.begins_with("tree_") or prop_name.begins_with("bush"):
+		return _tree_instance(prop_name, seed_val)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(prop_name) * 31 + seed_val * 7919 + 17
 	if prop_name.begins_with("tree_snowpine"):
@@ -144,149 +184,352 @@ static func _cards(parent: Node3D, tex: String, count: int, center: Vector3, rad
 		parent.add_child(q)
 
 
+const LEAF_TINTS: Array = [Color(0.7, 0.77, 0.7), Color(0.84, 0.9, 0.8), Color(0.97, 1.0, 0.9), Color(1.08, 1.08, 0.94)]
+const GOLD_TINTS: Array = [Color(0.76, 0.7, 0.62), Color(0.93, 0.86, 0.76), Color(1.06, 0.97, 0.84), Color(1.16, 1.04, 0.86)]
+const DARK_TINTS: Array = [Color(0.58, 0.68, 0.62), Color(0.76, 0.86, 0.78), Color(0.92, 0.98, 0.88)]
+const PINE_TINTS: Array = [Color(0.66, 0.8, 0.72), Color(0.78, 0.9, 0.8), Color(0.9, 1.0, 0.88)]
+const PINE_SNOW_TINTS: Array = [Color(0.72, 0.82, 0.95), Color(0.86, 0.93, 1.0), Color(1.0, 1.0, 1.0)]
+const MOSS_TINTS: Array = [Color(0.72, 0.8, 0.7), Color(0.86, 0.94, 0.82), Color(0.96, 1.0, 0.9)]
+
+
+static func _leaf_quad(parent: Node3D, tex: String, tint: Color, sx: float, sy: float, pos: Vector3, rot_deg: Vector3) -> void:
+	parent.add_child(MeshKit.quad(sx, sy, MatLib.card(tex, tint), pos, rot_deg))
+
+
+static func _leaf_cluster(parent: Node3D, tex: String, tints: Array, center: Vector3, radius: float, count: int, size_min: float, size_max: float, rng: RandomNumberGenerator) -> void:
+	for k in count:
+		var a: float = rng.randf_range(0.0, TAU)
+		var rr: float = radius * pow(rng.randf(), 0.55)
+		var el: float = rng.randf_range(-0.55, 1.0)
+		var p: Vector3 = center + Vector3(cos(a) * rr, el * radius * 0.6, sin(a) * rr)
+		var sz: float = rng.randf_range(size_min, size_max)
+		var ti: int = clampi(int(floor((el * 0.5 + 0.5) * 2.99 + rng.randf_range(-0.6, 0.6))), 0, tints.size() - 1)
+		var tint: Color = tints[ti]
+		var rot: Vector3 = Vector3(rng.randf_range(-38.0, 38.0), rng.randf_range(0.0, 360.0), rng.randf_range(-26.0, 26.0))
+		_leaf_quad(parent, tex, tint, sz, sz * rng.randf_range(0.86, 1.0), p, rot)
+
+
+static func _collect_prop_mi(node: MeshInstance3D, base_xf: Transform3D, groups: Dictionary) -> void:
+	var mat: Material = node.material_override
+	var key: int = mat.get_instance_id()
+	if not groups.has(key):
+		groups[key] = {"mat": mat, "items": []}
+	groups[key]["items"].append({"mi": node, "xf": base_xf})
+	for ch in node.get_children():
+		if ch is MeshInstance3D:
+			_collect_prop_mi(ch, base_xf * (ch as MeshInstance3D).transform, groups)
+
+
+## Merge every MeshInstance3D under root by material -> a handful of draw calls per tree.
+static func _merge_prop(root: Node3D) -> void:
+	var groups: Dictionary = {}
+	var tops: Array = []
+	for ch in root.get_children():
+		if ch is MeshInstance3D and (ch as MeshInstance3D).mesh != null and (ch as MeshInstance3D).material_override != null:
+			tops.append(ch)
+			_collect_prop_mi(ch, (ch as MeshInstance3D).transform, groups)
+	if groups.is_empty():
+		return
+	for mat_id in groups.keys():
+		var g: Dictionary = groups[mat_id]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var items: Array = g["items"]
+		for it in items:
+			var mi: MeshInstance3D = it["mi"]
+			var xf: Transform3D = it["xf"]
+			var mesh: Mesh = mi.mesh
+			if mesh == null:
+				continue
+			for s in mesh.get_surface_count():
+				st.append_from(mesh, s, xf)
+		var am: ArrayMesh = st.commit()
+		if am == null or am.get_surface_count() == 0:
+			continue
+		var out := MeshInstance3D.new()
+		out.mesh = am
+		out.material_override = g["mat"]
+		root.add_child(out)
+	for t in tops:
+		root.remove_child(t)
+		t.free()
+
+
 static func _oak(rng: RandomNumberGenerator, autumn: bool) -> Node3D:
 	var root := Node3D.new()
-	var s := rng.randf_range(0.95, 1.3)
-	root.scale = Vector3(s, s, s)
-	var bark := _bark()
-	root.add_child(MeshKit.loft([
-		{"y": 0.0, "rx": 0.42, "rz": 0.42}, {"y": 0.5, "rx": 0.3, "rz": 0.3}, {"y": 1.8, "rx": 0.24, "rz": 0.24},
-		{"y": 3.0, "rx": 0.22, "rz": 0.22}, {"y": 3.6, "rx": 0.14, "rz": 0.14}], bark, Vector3.ZERO, Vector3.ZERO, 12, true, true, 3.0, 0.4))
-	# root flares
-	for k in 4:
-		var a := k * TAU / 4.0 + 0.4
-		root.add_child(MeshKit.limb(Vector3(cos(a) * 0.2, 0.5, sin(a) * 0.2), Vector3(cos(a) * 0.75, -0.05, sin(a) * 0.75), 0.13, 0.22, bark, 7))
-	# limbs
-	for k in 3:
-		var a := k * TAU / 3.0 + rng.randf() * 1.5
-		var to := Vector3(cos(a) * rng.randf_range(0.9, 1.4), rng.randf_range(4.1, 4.9), sin(a) * rng.randf_range(0.9, 1.4))
-		root.add_child(MeshKit.limb(Vector3(0, 3.0, 0), to, 0.13, 0.06, bark, 7))
-	root.add_child(MeshKit.limb(Vector3(0.1, 3.3, 0), Vector3(0.5, 4.6, -0.3), 0.1, 0.05, bark, 7))
-	var tex := "card_oak_gold.png" if autumn else "card_oak.png"
-	var tint := Color(1, 1, 1) if not autumn else Color(1.05, 0.95, 0.85)
-	_cards(root, tex, 7, Vector3(0, 4.7, 0), 0.75, 0.55, 2.0, 2.7, rng, Color(0.62, 0.68, 0.62) * tint, 24.0)
-	_cards(root, tex, 9, Vector3(0, 4.9, 0), 1.35, 0.6, 2.3, 3.2, rng, tint, 32.0)
-	_cards(root, tex, 4, Vector3(0, 5.6, 0), 0.6, 0.3, 2.0, 2.5, rng, tint, 18.0)
+	var s: float = rng.randf_range(0.95, 1.25)
+	root.scale = Vector3(s, s * rng.randf_range(0.95, 1.12), s)
+	var bark: Material = MatLib.pbr("bark", 0.36, Color(0.84, 0.8, 0.74), 0.95, 0.0, 1.15, 0.0, true)
+	var lean := Vector3(rng.randf_range(-0.18, 0.18), 0.0, rng.randf_range(-0.18, 0.18))
+	var ys: Array = [0.0, 0.3, 0.8, 1.4, 2.0, 2.6, 3.1, 3.5]
+	var rs: Array = [0.52, 0.42, 0.35, 0.31, 0.28, 0.23, 0.16, 0.09]
+	var rings: Array = []
+	for i in ys.size():
+		var t: float = float(i) / float(ys.size() - 1)
+		var off: Vector3 = lean * (t * t * 2.4)
+		rings.append({"y": float(ys[i]), "rx": float(rs[i]), "rz": float(rs[i]), "cx": off.x + sin(t * 4.0 + float(i)) * 0.015, "cz": off.z})
+	root.add_child(MeshKit.loft(rings, bark, Vector3.ZERO, Vector3.ZERO, 12, true, true, 1.0, 1.0))
+	# buttress roots
+	for k in 5:
+		var a: float = float(k) * TAU / 5.0 + rng.randf_range(-0.3, 0.3)
+		var r1: float = rng.randf_range(0.78, 1.12)
+		root.add_child(MeshKit.sweep([Vector3(cos(a) * 0.2 + lean.x * 0.12, 0.62, sin(a) * 0.2), Vector3(cos(a) * 0.42, 0.3, sin(a) * 0.42), Vector3(cos(a) * r1, 0.02, sin(a) * r1)], [0.15, 0.12, 0.03], bark, 7, true, Vector2(1.0, 0.8)))
+	var top := Vector3(lean.x * 1.12, 3.5, lean.z * 1.12)
+	var anchors: Array = []
+	var n_limb: int = rng.randi_range(4, 5)
+	for k in n_limb:
+		var a: float = float(k) * TAU / float(n_limb) + rng.randf_range(-0.35, 0.35)
+		var y0: float = rng.randf_range(2.0, 3.0)
+		var out_len: float = rng.randf_range(1.5, 2.3)
+		var rise: float = rng.randf_range(0.7, 1.4)
+		var p0 := Vector3(lean.x * (y0 / 3.5) * 1.1, y0, lean.z * (y0 / 3.5) * 1.1)
+		var p1 := p0 + Vector3(cos(a) * out_len * 0.5, rise * 0.55, sin(a) * out_len * 0.5)
+		var p2 := p0 + Vector3(cos(a) * out_len, rise, sin(a) * out_len)
+		root.add_child(MeshKit.sweep([p0, p1 + Vector3(0, 0.12, 0), p2], [0.14, 0.095, 0.04], bark, 7, true))
+		anchors.append(p2)
+		for b_i in 2:
+			var a2: float = a + (0.55 + rng.randf_range(0.0, 0.35)) * (1.0 if b_i == 0 else -1.0)
+			var blen: float = rng.randf_range(0.8, 1.25)
+			var bstart: Vector3 = p1.lerp(p2, 0.35) if b_i == 0 else p2
+			var btip: Vector3 = bstart + Vector3(cos(a2) * blen, rng.randf_range(0.35, 0.85), sin(a2) * blen)
+			var bmid: Vector3 = bstart.lerp(btip, 0.5) + Vector3(0, 0.12, 0)
+			root.add_child(MeshKit.sweep([bstart, bmid, btip], [0.06, 0.04, 0.014], bark, 6, true))
+			anchors.append(btip)
+	var tex: String = "card_leaves_gold.png" if autumn else "card_leaves.png"
+	var tints: Array = GOLD_TINTS if autumn else LEAF_TINTS
+	for an in anchors:
+		_leaf_cluster(root, tex, tints, (an as Vector3) + Vector3(0, 0.12, 0), rng.randf_range(0.72, 0.98), 6, 1.05, 1.6, rng)
+	_leaf_cluster(root, tex, tints, top + Vector3(0, 0.65, 0), 1.0, 8, 1.2, 1.75, rng)
+	_leaf_cluster(root, tex, tints, Vector3(top.x * 0.7, 3.35, top.z * 0.7), 0.95, 5, 1.3, 1.7, rng)
+	_leaf_cluster(root, tex, tints, Vector3(top.x * 0.4 + 0.4, 3.0, top.z * 0.4 - 0.3), 0.75, 3, 1.2, 1.6, rng)
+	if rng.randf() < 0.7:
+		var a3: float = rng.randf_range(0.0, TAU)
+		_leaf_cluster(root, tex, tints, Vector3(cos(a3) * 1.9, rng.randf_range(2.6, 3.2), sin(a3) * 1.9), 0.65, 3, 1.0, 1.4, rng)
+	_merge_prop(root)
 	return root
 
 
 static func _pine(rng: RandomNumberGenerator, snow: bool) -> Node3D:
 	var root := Node3D.new()
-	var s := rng.randf_range(0.95, 1.35)
-	root.scale = Vector3(s, s, s)
-	var bark := _bark()
-	root.add_child(MeshKit.cylinder(0.12, 0.32, 4.2, bark, Vector3(0, 2.1, 0), Vector3.ZERO, 10))
-	var green := MatLib.solid(Color(0.045, 0.085, 0.062), 0.95)
-	var green2 := MatLib.solid(Color(0.06, 0.11, 0.075), 0.95)
-	var snow_m := MatLib.solid(Color(0.8, 0.86, 0.95), 0.8)
-	var card_tex := "card_pine.png"
-	var layers := 7
-	for i in layers:
-		var t := float(i) / float(layers - 1)
-		var y := 1.9 + t * 4.6
-		var r := lerpf(2.05, 0.55, t) * rng.randf_range(0.92, 1.08)
-		var hh := lerpf(1.7, 1.0, t)
-		root.add_child(MeshKit.cylinder(0.02, r, hh, green if i % 2 == 0 else green2, Vector3(0, y, 0), Vector3(0, rng.randf_range(0, 360), 0), 11))
-		if snow:
-			root.add_child(MeshKit.cylinder(0.02, r * 0.78, hh * 0.72, snow_m, Vector3(0, y + hh * 0.13, 0), Vector3(0, rng.randf_range(0, 360), 0), 11))
-		_cards(root, card_tex, 3, Vector3(0, y + 0.25, 0), r * 0.55, 0.15, r * 1.25, r * 1.65, rng, Color(1, 1, 1) if not snow else Color(0.85, 0.92, 1.0), 35.0)
-	root.add_child(MeshKit.cylinder(0.02, 0.4, 1.1, green, Vector3(0, 6.8, 0), Vector3.ZERO, 9))
+	var s: float = rng.randf_range(0.92, 1.32)
+	root.scale = Vector3(s, s * rng.randf_range(0.95, 1.12), s)
+	var bark: Material = MatLib.pbr("bark", 0.34, Color(0.7, 0.64, 0.56), 0.95, 0.0, 1.2, 0.0, true)
+	var lean := Vector3(rng.randf_range(-0.14, 0.14), 0.0, rng.randf_range(-0.14, 0.14))
+	var h: float = rng.randf_range(6.4, 7.6)
+	var ys2: Array = [0.0, 0.4, 1.0, 1.6, 3.0, 4.5, 5.8, h]
+	var rs2: Array = [0.4, 0.3, 0.25, 0.21, 0.16, 0.11, 0.06, 0.012]
+	var rings: Array = []
+	for i in ys2.size():
+		var t2: float = clampf(float(ys2[i]) / h, 0.0, 1.0)
+		rings.append({"y": float(ys2[i]), "rx": float(rs2[i]), "rz": float(rs2[i]), "cx": lean.x * t2 * 1.6, "cz": lean.z * t2 * 1.6})
+	root.add_child(MeshKit.loft(rings, bark, Vector3.ZERO, Vector3.ZERO, 10, true, true, 1.0, 1.0))
+	for k in 4:
+		var a: float = float(k) * TAU / 4.0 + rng.randf_range(0.0, 0.5)
+		root.add_child(MeshKit.sweep([Vector3(cos(a) * 0.16, 0.5, sin(a) * 0.16), Vector3(cos(a) * 0.34, 0.22, sin(a) * 0.34), Vector3(cos(a) * 0.62, 0.02, sin(a) * 0.62)], [0.11, 0.09, 0.025], bark, 6, true, Vector2(1.0, 0.8)))
+	var tex: String = "card_pine_bough_snow.png" if snow else "card_pine_bough.png"
+	var tints: Array = PINE_SNOW_TINTS if snow else PINE_TINTS
+	var core_m: Material = MatLib.solid(Color(0.04, 0.075, 0.048), 0.95)
+	var n_tiers: int = 11
+	for i in n_tiers:
+		var t3: float = float(i) / float(n_tiers - 1)
+		var y: float = lerpf(1.35, h - 0.55, t3)
+		var tier_r: float = lerpf(2.15, 0.62, pow(t3, 0.82)) * rng.randf_range(0.9, 1.08)
+		var basep := Vector3(lean.x * (y / h) * 1.6, y, lean.z * (y / h) * 1.6)
+		if t3 < 0.55:
+			root.add_child(MeshKit.cone(tier_r * 0.24, 0.85 * (1.0 - 0.35 * t3), core_m, basep + Vector3(0, 0.26, 0), Vector3(0, rng.randf_range(0.0, 360.0), 0), 8))
+		var nb: int = 4
+		for k in nb:
+			var a2: float = float(k) * TAU / float(nb) + rng.randf_range(-0.28, 0.28) + float(i) * 0.6
+			var blen: float = tier_r * rng.randf_range(0.95, 1.22)
+			var droop: float = rng.randf_range(10.0, 24.0) * (1.0 - 0.3 * t3)
+			var sz: float = blen * 1.2
+			var e: float = -deg_to_rad(droop)
+			var dirv := Vector3(cos(e) * cos(a2), sin(e), cos(e) * sin(a2))
+			var cpos: Vector3 = basep + Vector3(0, 0.1, 0) + dirv * (0.47 * sz)
+			var ti: int = clampi(int(floor(rng.randf_range(0.0, 2.99))), 0, tints.size() - 1)
+			root.add_child(MeshKit.quad(sz, sz, MatLib.card(tex, tints[ti]), cpos, Vector3(90.0 + droop, rad_to_deg(PI * 0.5 - a2), rng.randf_range(-16.0, 16.0))))
+		# short inner boughs between the main ones for density
+		if t3 < 0.93:
+			for k in 3:
+				var a3: float = float(k) * TAU / 3.0 + rng.randf_range(-0.3, 0.3) + float(i) * 0.9 + 0.5
+				var sz3: float = tier_r * 0.72
+				var droop3: float = rng.randf_range(24.0, 44.0)
+				var e3: float = -deg_to_rad(droop3)
+				var dv3 := Vector3(cos(e3) * cos(a3), sin(e3), cos(e3) * sin(a3))
+				var ti3: int = clampi(int(floor(rng.randf_range(0.0, 2.99))), 0, tints.size() - 1)
+				root.add_child(MeshKit.quad(sz3, sz3, MatLib.card(tex, tints[ti3]), basep + Vector3(0, 0.24, 0) + dv3 * (0.47 * sz3), Vector3(90.0 + droop3, rad_to_deg(PI * 0.5 - a3), rng.randf_range(-20.0, 20.0))))
+	# top spire
+	var tipp := Vector3(lean.x * 1.6, h, lean.z * 1.6)
+	root.add_child(MeshKit.cone(0.14, 0.9, core_m, tipp + Vector3(0, -0.3, 0), Vector3.ZERO, 8))
+	for k in 4:
+		root.add_child(MeshKit.quad(1.3, 2.2, MatLib.card(tex, tints[tints.size() - 1]), tipp + Vector3(0, 0.82, 0), Vector3(rng.randf_range(-6.0, 6.0), 45.0 * float(k), rng.randf_range(-6.0, 6.0))))
+	_merge_prop(root)
 	return root
+
+
+static func _dead_branch(root: Node3D, from: Vector3, dir: Vector3, length: float, radius: float, depth: int, rng: RandomNumberGenerator, mat: Material, snow: bool) -> void:
+	var endp: Vector3 = from + dir * length
+	var mid: Vector3 = from.lerp(endp, 0.5) + Vector3(rng.randf_range(-0.12, 0.12), 0.1 * length, rng.randf_range(-0.12, 0.12))
+	root.add_child(MeshKit.sweep([from, mid, endp], [radius, radius * 0.7, radius * 0.42], mat, 6, true))
+	if snow and radius > 0.035 and depth <= 2:
+		root.add_child(MeshKit.sphere(radius * 2.4, MatLib.solid(Color(0.82, 0.88, 0.97), 0.86), mid + Vector3(0, radius * 1.3, 0), Vector3.ZERO, Vector3(1.4, 0.42, 1.15)))
+	if depth >= 3 or radius < 0.016:
+		return
+	var n_child: int = rng.randi_range(2, 3)
+	var az: float = atan2(dir.x, dir.z)
+	var el: float = asin(clampf(dir.y, -0.95, 0.95))
+	for k in n_child:
+		var az2: float = az + rng.randf_range(-1.0, 1.0)
+		var el2: float = clampf(el + rng.randf_range(-0.35, 0.45), -0.4, 1.25)
+		var dir2 := Vector3(cos(el2) * sin(az2), sin(el2), cos(el2) * cos(az2))
+		var start2: Vector3 = endp if k == 0 else mid.lerp(endp, rng.randf_range(0.7, 0.95))
+		_dead_branch(root, start2, dir2, length * rng.randf_range(0.55, 0.78), radius * 0.52, depth + 1, rng, mat, snow)
 
 
 static func _dead_tree(rng: RandomNumberGenerator, snow: bool) -> Node3D:
 	var root := Node3D.new()
-	var s := rng.randf_range(0.95, 1.35)
-	root.scale = Vector3(s, s, s)
-	var bark := _bark()
-	var tint := Color(0.8, 0.76, 0.72)
-	var mat := MatLib.pbr("bark", 0.8, tint, 0.95, 0.0, 1.4)
+	var s: float = rng.randf_range(0.95, 1.3)
+	root.scale = Vector3(s, s * rng.randf_range(0.95, 1.1), s)
+	var tint_c: Color = Color(0.72, 0.68, 0.62) if not snow else Color(0.78, 0.76, 0.74)
+	var mat: Material = MatLib.pbr("bark", 0.36, tint_c, 0.95, 0.0, 1.25, 0.0, true)
+	var lean := Vector3(rng.randf_range(-0.2, 0.2), 0.0, rng.randf_range(-0.2, 0.2))
+	var lo: float = 3.1 + rng.randf_range(-0.3, 0.4)
 	root.add_child(MeshKit.loft([
-		{"y": 0.0, "rx": 0.36, "rz": 0.36}, {"y": 0.6, "rx": 0.24, "rz": 0.24}, {"y": 2.2, "rx": 0.17, "rz": 0.17}, {"y": 3.1, "rx": 0.12, "rz": 0.12}], mat, Vector3.ZERO, Vector3.ZERO, 10, true, true, 2.0, 0.4))
-	var stack: Array = [[Vector3(0, 2.9, 0), 0.9, 0.11, 0]]
-	var rng2 := RandomNumberGenerator.new(); rng2.seed = rng.seed + 99
-	while not stack.is_empty():
-		var cur: Array = stack.pop_back()
-		var base: Vector3 = cur[0]
-		var length: float = float(cur[1]) * 1.35
-		var rad: float = cur[2]
-		var depth: int = cur[3]
-		var ang := rng2.randf_range(0, TAU)
-		var tip := base + Vector3(cos(ang) * length * 0.6, length * 0.82, sin(ang) * length * 0.6)
-		root.add_child(MeshKit.limb(base, tip, rad * 0.55, rad, mat, 6))
-		if snow and depth == 1:
-			root.add_child(MeshKit.sphere(rad * 1.3, MatLib.solid(Color(0.82, 0.88, 0.98), 0.85), tip + Vector3(0, 0.05, 0), Vector3.ZERO, Vector3(1.4, 0.5, 1.4)))
-		if depth < 2:
-			for k in 2:
-				stack.append([tip, length * rng2.randf_range(0.55, 0.72), rad * 0.55, depth + 1])
-	for k in 3:
-		stack.append([Vector3(0, rng2.randf_range(1.6, 2.7), 0), rng2.randf_range(0.6, 0.9), 0.065, 1])
-	while not stack.is_empty():
-		var cur2: Array = stack.pop_back()
-		var base2: Vector3 = cur2[0]
-		var length2: float = float(cur2[1]) * 1.6
-		var ang2 := rng2.randf_range(0, TAU)
-		var tip2 := base2 + Vector3(cos(ang2) * length2 * 0.75, length2 * 0.55, sin(ang2) * length2 * 0.75)
-		root.add_child(MeshKit.limb(base2, tip2, 0.025, float(cur2[2]), mat, 5))
-		if int(cur2[3]) > 0:
-			stack.append([tip2, length2 * 0.6, 0.03, 0])
+		{"y": 0.0, "rx": 0.42, "rz": 0.42, "cx": 0.0, "cz": 0.0},
+		{"y": 0.35, "rx": 0.3, "rz": 0.3, "cx": lean.x * 0.05, "cz": lean.z * 0.05},
+		{"y": 1.2, "rx": 0.24, "rz": 0.24, "cx": lean.x * 0.35, "cz": lean.z * 0.35},
+		{"y": 2.2, "rx": 0.2, "rz": 0.2, "cx": lean.x * 0.8, "cz": lean.z * 0.8},
+		{"y": lo, "rx": 0.13, "rz": 0.13, "cx": lean.x * 1.1, "cz": lean.z * 1.1},
+	], mat, Vector3.ZERO, Vector3.ZERO, 10, true, true, 1.0, 1.0))
+	for k in 5:
+		var a: float = float(k) * TAU / 5.0 + rng.randf_range(-0.3, 0.3)
+		var r1: float = rng.randf_range(0.75, 1.1)
+		root.add_child(MeshKit.sweep([Vector3(cos(a) * 0.18, 0.55, sin(a) * 0.18), Vector3(cos(a) * 0.4, 0.24, sin(a) * 0.4), Vector3(cos(a) * r1, 0.02, sin(a) * r1)], [0.14, 0.11, 0.028], mat, 7, true, Vector2(1.0, 0.8)))
+	var top := Vector3(lean.x * 1.1, lo, lean.z * 1.1)
+	for k in 2:
+		var az: float = float(k) * PI + rng.randf_range(-0.5, 0.5)
+		var el: float = rng.randf_range(1.0, 1.3)
+		var d := Vector3(cos(el) * sin(az), sin(el), cos(el) * cos(az))
+		_dead_branch(root, top, d, rng.randf_range(1.0, 1.5), 0.09, 0, rng, mat, snow)
+	for k in 4:
+		var a2: float = float(k) * TAU / 4.0 + rng.randf_range(-0.4, 0.4)
+		var y0: float = rng.randf_range(1.8, lo - 0.2)
+		var from := Vector3(lean.x * (y0 / lo) * 1.1, y0, lean.z * (y0 / lo) * 1.1)
+		var el2: float = rng.randf_range(0.15, 0.6)
+		var d2 := Vector3(cos(el2) * cos(a2), sin(el2), cos(el2) * sin(a2))
+		_dead_branch(root, from, d2, rng.randf_range(1.0, 1.6), 0.07, 1, rng, mat, snow)
+	_merge_prop(root)
 	return root
 
 
 static func _palm(rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
-	var s := rng.randf_range(0.95, 1.25)
+	var s: float = rng.randf_range(0.95, 1.22)
 	root.scale = Vector3(s, s, s)
-	var bark := MatLib.pbr("bark", 1.2, Color(0.95, 0.85, 0.7), 0.95)
-	var p := Vector3.ZERO
-	var lean := Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.5, 0.5))
-	for k in 8:
-		var t := float(k) / 8.0
-		var p2 := Vector3(lean.x * t * t * 2.0, (t + 1.0 / 8.0) * 5.0, lean.z * t * t * 2.0)
-		root.add_child(MeshKit.limb(p, p2, 0.16 - t * 0.04, 0.22 - t * 0.06, bark, 8))
-		p = p2
-	var top := p
-	var fm := MatLib.card("card_fern.png", Color(0.7, 0.95, 0.55))
-	for k in 9:
-		var a := k * TAU / 9.0 + rng.randf_range(-0.2, 0.2)
-		var q := MeshKit.quad(2.6, 2.6, fm, top + Vector3(cos(a) * 1.1, -0.55, sin(a) * 1.1), Vector3(55.0 + rng.randf_range(-10, 10), -rad_to_deg(a) + 90.0, rng.randf_range(-15, 15)))
-		root.add_child(q)
+	var bark: Material = MatLib.pbr("bark", 0.4, Color(0.92, 0.82, 0.66), 0.95, 0.0, 1.2, 0.0, true)
+	var lean := Vector3(rng.randf_range(-0.7, 0.7), 0.0, rng.randf_range(-0.7, 0.7))
+	var rings: Array = []
+	var n_seg: int = 12
+	var h: float = 5.0
+	for i in n_seg + 1:
+		var t: float = float(i) / float(n_seg)
+		var y: float = t * h
+		var off: Vector3 = lean * (pow(t, 1.7) * 1.6)
+		var rr: float = (0.21 - 0.07 * t) * (1.12 if i % 2 == 0 else 0.9)
+		rings.append({"y": y, "rx": rr, "rz": rr, "cx": off.x, "cz": off.z})
+	root.add_child(MeshKit.loft(rings, bark, Vector3.ZERO, Vector3.ZERO, 10, true, true, 1.0, 1.0))
+	var top: Vector3 = Vector3(lean.x * 1.6, h, lean.z * 1.6)
+	var n_fr: int = rng.randi_range(12, 15)
+	var tints_g: Array = [Color(0.8, 0.92, 0.76), Color(0.92, 1.0, 0.86), Color(1.0, 1.0, 0.9)]
+	var tints_d: Array = [Color(0.72, 0.62, 0.48), Color(0.86, 0.74, 0.56)]
+	for k in n_fr:
+		var a: float = float(k) * TAU / float(n_fr) + rng.randf_range(-0.22, 0.22)
+		var dir_h := Vector3(cos(a), 0.0, sin(a))
+		var dry: bool = k < 2 and rng.randf() < 0.6
+		var tex: String = "card_palm_frond_dry.png" if dry else "card_palm_frond.png"
+		var tints: Array = tints_d if dry else tints_g
+		var tint: Color = tints[rng.randi_range(0, tints.size() - 1)]
+		var e1: float = deg_to_rad(rng.randf_range(16.0, 38.0)) * (-1.0 if dry else 1.0)
+		var l1: float = rng.randf_range(1.25, 1.5)
+		var sz1: float = l1 / 0.86
+		var d1 := Vector3(dir_h.x * cos(e1), sin(e1), dir_h.z * cos(e1))
+		var basep: Vector3 = top + Vector3(0, 0.12, 0)
+		var c1: Vector3 = basep + d1 * (0.47 * sz1)
+		root.add_child(MeshKit.quad(sz1 * 0.55, sz1, MatLib.card(tex, tint), c1, Vector3(90.0 - rad_to_deg(e1), rad_to_deg(PI * 0.5 - a), rng.randf_range(-12.0, 12.0))))
+		var midpos: Vector3 = basep + d1 * (0.82 * l1)
+		var e2: float = deg_to_rad(rng.randf_range(-52.0, -30.0)) if not dry else deg_to_rad(rng.randf_range(-80.0, -55.0))
+		var l2: float = rng.randf_range(1.2, 1.5)
+		var sz2: float = l2 / 0.86
+		var d2 := Vector3(dir_h.x * cos(e2), sin(e2), dir_h.z * cos(e2))
+		var c2: Vector3 = midpos + d2 * (0.47 * sz2)
+		root.add_child(MeshKit.quad(sz2 * 0.55, sz2, MatLib.card(tex, tint), c2, Vector3(90.0 - rad_to_deg(e2), rad_to_deg(PI * 0.5 - a), rng.randf_range(-14.0, 14.0))))
+	for k in 4:
+		var a3: float = float(k) * TAU / 4.0 + 0.4
+		root.add_child(MeshKit.sphere(0.16, MatLib.pbr("bark", 1.0, Color(0.42, 0.32, 0.2), 0.9), top + Vector3(cos(a3) * 0.22, -0.1, sin(a3) * 0.22)))
+	_merge_prop(root)
 	return root
 
 
 static func _swamp_tree(rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
-	var s := rng.randf_range(1.0, 1.3)
+	var s: float = rng.randf_range(1.0, 1.3)
 	root.scale = Vector3(s, s, s)
-	var bark := MatLib.pbr("bark", 0.8, Color(0.72, 0.76, 0.66), 0.95)
-	root.add_child(MeshKit.loft([
-		{"y": 0.0, "rx": 0.62, "rz": 0.55}, {"y": 0.5, "rx": 0.36, "rz": 0.38}, {"y": 1.8, "rx": 0.25, "rz": 0.25},
-		{"y": 3.0, "rx": 0.22, "rz": 0.22}, {"y": 3.5, "rx": 0.13, "rz": 0.13}], bark, Vector3.ZERO, Vector3.ZERO, 12, true, true, 3.0, 0.4))
+	var bark: Material = MatLib.pbr("bark", 0.36, Color(0.68, 0.72, 0.64), 0.95, 0.0, 1.2, 0.0, true)
+	var lean := Vector3(rng.randf_range(-0.2, 0.2), 0.0, rng.randf_range(-0.2, 0.2))
+	var ys: Array = [0.0, 0.4, 1.0, 1.7, 2.4, 3.0, 3.5]
+	var rs: Array = [0.66, 0.48, 0.36, 0.32, 0.28, 0.2, 0.1]
+	var rings: Array = []
+	for i in ys.size():
+		var t: float = float(i) / float(ys.size() - 1)
+		var off: Vector3 = lean * (t * t * 2.2)
+		rings.append({"y": float(ys[i]), "rx": float(rs[i]), "rz": float(rs[i]), "cx": off.x, "cz": off.z})
+	root.add_child(MeshKit.loft(rings, bark, Vector3.ZERO, Vector3.ZERO, 12, true, true, 1.0, 1.0))
+	for k in 6:
+		var a: float = float(k) * TAU / 6.0 + rng.randf_range(-0.25, 0.25)
+		var r1: float = rng.randf_range(0.9, 1.35)
+		root.add_child(MeshKit.sweep([Vector3(cos(a) * 0.28, 0.85, sin(a) * 0.28), Vector3(cos(a) * 0.6, 0.42, sin(a) * 0.6), Vector3(cos(a) * r1, 0.02, sin(a) * r1)], [0.2, 0.15, 0.035], bark, 7, true, Vector2(1.0, 0.8)))
+	var top := Vector3(lean.x * 1.1, 3.5, lean.z * 1.1)
+	var anchors: Array = []
 	for k in 4:
-		var a := k * TAU / 4.0 + rng.randf()
-		root.add_child(MeshKit.limb(Vector3(cos(a) * 0.2, 0.8, sin(a) * 0.2), Vector3(cos(a) * 0.95, -0.05, sin(a) * 0.95), 0.1, 0.28, bark, 7))
-	for k in 4:
-		var a2 := k * TAU / 4.0 + rng.randf()
-		root.add_child(MeshKit.limb(Vector3(0, 2.9, 0), Vector3(cos(a2) * 1.4, 4.3, sin(a2) * 1.4), 0.11, 0.05, bark, 7))
-	_cards(root, "card_oak.png", 6, Vector3(0, 4.6, 0), 0.9, 0.5, 2.0, 2.6, rng, Color(0.62, 0.74, 0.62), 30.0)
-	_cards(root, "card_oak.png", 6, Vector3(0, 4.7, 0), 1.5, 0.4, 2.0, 2.6, rng, Color(0.72, 0.82, 0.68), 32.0)
-	# hanging moss
-	var moss := MatLib.solid(Color(0.14, 0.2, 0.12), 0.95)
-	for k in 8:
-		var a3 := rng.randf_range(0, TAU); var r := rng.randf_range(0.6, 1.6)
-		root.add_child(MeshKit.cylinder(0.015, 0.02, rng.randf_range(1.0, 2.0), moss, Vector3(cos(a3) * r, 3.6, sin(a3) * r), Vector3.ZERO, 5))
+		var a2: float = float(k) * TAU / 4.0 + rng.randf_range(-0.35, 0.35)
+		var y0: float = rng.randf_range(2.1, 3.0)
+		var out_len: float = rng.randf_range(1.3, 1.9)
+		var p0 := Vector3(lean.x * (y0 / 3.5) * 1.1, y0, lean.z * (y0 / 3.5) * 1.1)
+		var p1 := p0 + Vector3(cos(a2) * out_len * 0.5, rng.randf_range(0.3, 0.7), sin(a2) * out_len * 0.5)
+		var p2 := p0 + Vector3(cos(a2) * out_len, rng.randf_range(0.1, 0.5), sin(a2) * out_len)
+		root.add_child(MeshKit.sweep([p0, p1 + Vector3(0, 0.15, 0), p2], [0.12, 0.08, 0.03], bark, 7, true))
+		anchors.append(p2)
+		anchors.append(p1)
+		for m_i in 2:
+			var msz: float = rng.randf_range(0.8, 1.3)
+			var yaw: float = rng.randf_range(0.0, 180.0)
+			var ap: Vector3 = p2 if m_i == 0 else p1
+			var mtint: Color = MOSS_TINTS[rng.randi_range(0, MOSS_TINTS.size() - 1)]
+			for q in 2:
+				root.add_child(MeshKit.quad(msz * 0.62, msz, MatLib.card("card_moss.png", mtint), ap + Vector3(rng.randf_range(-0.15, 0.15), -msz * 0.42, rng.randf_range(-0.15, 0.15)), Vector3(rng.randf_range(-8.0, 8.0), yaw + 90.0 * float(q), rng.randf_range(-6.0, 6.0))))
+	for an in anchors:
+		_leaf_cluster(root, "card_leaves_dark.png", DARK_TINTS, (an as Vector3) + Vector3(0, 0.15, 0), rng.randf_range(0.6, 0.85), 5, 0.95, 1.45, rng)
+	_leaf_cluster(root, "card_leaves_dark.png", DARK_TINTS, top + Vector3(0, 0.5, 0), 0.85, 6, 1.05, 1.5, rng)
+	_merge_prop(root)
 	return root
 
 
 static func _bush(rng: RandomNumberGenerator, flowers: bool) -> Node3D:
 	var root := Node3D.new()
-	var tint := Color(0.78, 0.95, 0.68) if not flowers else Color(0.85, 0.95, 0.72)
-	_cards(root, "card_oak.png", 5, Vector3(0, 0.62, 0), 0.35, 0.15, 1.25, 1.7, rng, tint, 20.0)
+	var s: float = rng.randf_range(0.85, 1.2)
+	root.scale = Vector3(s, s, s)
+	var tints: Array = LEAF_TINTS if not flowers else GOLD_TINTS
+	_leaf_cluster(root, "card_leaves.png" if not flowers else "card_leaves_gold.png", tints, Vector3(0, 0.62, 0), 0.5, 7, 0.95, 1.45, rng)
+	for k in 3:
+		var a: float = rng.randf_range(0.0, TAU)
+		_leaf_cluster(root, "card_leaves.png", tints, Vector3(cos(a) * 0.35, 0.4, sin(a) * 0.35), 0.35, 2, 0.8, 1.15, rng)
 	if flowers:
-		var cols := [Color(0.95, 0.85, 0.4), Color(0.85, 0.4, 0.45), Color(0.65, 0.65, 0.95), Color(0.95, 0.92, 0.85)]
-		for k in 5:
-			var a := rng.randf_range(0, TAU); var r := rng.randf_range(0.1, 0.55)
-			root.add_child(MeshKit.sphere(0.06, MatLib.solid(cols[k % cols.size()], 0.8, 0.0, 0.25), Vector3(cos(a) * r, rng.randf_range(0.5, 1.05), sin(a) * r)))
+		var cols: Array = [Color(0.95, 0.85, 0.4), Color(0.85, 0.4, 0.45), Color(0.65, 0.65, 0.95), Color(0.95, 0.92, 0.85)]
+		for k in 6:
+			var a2: float = rng.randf_range(0.0, TAU)
+			var r2: float = rng.randf_range(0.12, 0.55)
+			root.add_child(MeshKit.sphere(0.055, MatLib.solid(cols[k % cols.size()], 0.8, 0.0, 0.25), Vector3(cos(a2) * r2, rng.randf_range(0.55, 1.0), sin(a2) * r2)))
+	_merge_prop(root)
 	return root
 
 

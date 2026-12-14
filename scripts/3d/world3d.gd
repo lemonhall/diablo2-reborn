@@ -57,6 +57,7 @@ var kills_total := 0
 var area_monster_total := 0
 var area_monsters_dead := 0
 var boss_ref: Actor = null
+var training_dummy: Actor = null
 var town_portal: Dictionary = {}
 var pending_enter_data: Dictionary = {}
 var pending_return_portal: Dictionary = {}
@@ -179,6 +180,7 @@ func _clear_area() -> void:
 	delay_queue.clear()
 	hero = null
 	boss_ref = null
+	training_dummy = null
 	town_portal = {}
 	area_monster_total = 0
 	area_monsters_dead = 0
@@ -231,6 +233,8 @@ func enter_area(id: String, from_area: String = "", dest_pos = null) -> void:
 		_spawn_hero(tile_center(spawn_tile.x, spawn_tile.y))
 	# ---- NPCs & monsters
 	_spawn_area_npcs()
+	if in_town:
+		_spawn_training_dummy()
 	_spawn_area_monsters()
 	_spawn_mercenary()
 	if in_town and not pending_return_portal.is_empty():
@@ -509,6 +513,74 @@ func _spawn_area_npcs() -> void:
 		a.hp = 1.0
 		a.bar_t = 0.0
 		actors.append(a)
+
+
+func _spawn_training_dummy() -> void:
+	# wooden practice dummy near the town spawn (click it like a monster to spar)
+	var spawn_t: Vector2i = map.spawn
+	var cands: Array = [Vector2i(-3, 2), Vector2i(3, 2), Vector2i(-3, -2), Vector2i(3, -2), Vector2i(2, 3), Vector2i(-2, 3), Vector2i(4, 1), Vector2i(-4, 1), Vector2i(1, 4), Vector2i(-1, 4)]
+	var reserved: Array = []
+	for npc in map.npcs:
+		reserved.append(Vector2i(int(npc.tx), int(npc.ty)))
+	if map.waypoint != Vector2i(-1, -1):
+		reserved.append(map.waypoint)
+	if map.stash != Vector2i(-1, -1):
+		reserved.append(map.stash)
+	reserved.append(Vector2i(spawn_t.x, spawn_t.y + 3))
+	var chosen := Vector2i(-999, -999)
+	for off in cands:
+		var t: Vector2i = spawn_t + off
+		if not _tile_free(t.x, t.y):
+			continue
+		var ok := true
+		for r0 in reserved:
+			if Vector2(t - r0).length() < 2.6:
+				ok = false
+				break
+		if ok:
+			chosen = t
+			break
+	if chosen.x < 0:
+		chosen = _nearest_free_tile(spawn_t + Vector2i(3, 2), 8)
+	var pos: Vector3 = tile_center(chosen.x, chosen.y)
+	map.blocked[chosen.y * map.w + chosen.x] = 1
+	if astar != null:
+		astar.set_point_solid(chosen, true)
+	var dirv: Vector3 = tile_center(spawn_t.x, spawn_t.y) - pos
+	dirv.y = 0.0
+	var a := Actor.new()
+	a.team = 2
+	a.id = "training_dummy"
+	a.display_name = "训练木人"
+	a.set_meta("dummy", true)
+	a.sprite_name = "training_dummy"
+	a.model = CharCreatures2.build_dummy(0.92)
+	a.add_child(a.model)
+	a.height = 2.2
+	a.radius = 0.46
+	a.level = 1
+	a.max_hp = 1500.0
+	a.hp = a.max_hp
+	a.defense = 0.0
+	a.ar = 0.0
+	a.xp_value = 0
+	a.base_speed = 0.0
+	a.speed = 0.0
+	a.aggro_range = 0.0
+	a.attack_range = 0.0
+	a.proj_dmg_pct = 0.0
+	a.dmg = [0.0, 0.0]
+	a.position = pos
+	a.rotation.y = atan2(dirv.x, dirv.z)
+	a.yaw_target = a.rotation.y
+	actors_root.add_child(a)
+	a.setup_bars()
+	a.name_label.text = a.display_name
+	a.name_label.modulate = Color(0.9, 0.82, 0.58)
+	a.name_label.position.y = a.height + 0.75
+	a.bar_t = 0.0
+	actors.append(a)
+	training_dummy = a
 
 
 func _spawn_area_monsters() -> void:
@@ -1506,7 +1578,7 @@ func _apply_damage(src: Actor, dst: Actor, dmg: Dictionary, opts: Dictionary = {
 		_apply_status(dst, "slow", float(opts["slow_dur"]), float(opts.get("slow", 30.0)))
 	if float(opts.get("stun_dur", 0.0)) > 0.0:
 		_apply_status(dst, "stun", float(opts["stun_dur"]), 100.0)
-	if float(opts.get("knockback", 0.0)) > 0.0 and src != null and not (dst.boss or dst.unique):
+	if float(opts.get("knockback", 0.0)) > 0.0 and src != null and not (dst.boss or dst.unique) and not dst.has_meta("dummy"):
 		var kb := dst.position - src.position
 		kb.y = 0.0
 		if kb.length() > 0.01:
@@ -1583,7 +1655,13 @@ func _raw_damage(src: Actor, dst: Actor, amount: float, element: String, opts: D
 	elif dst.team == 2 or dst.team == 1:
 		Audio.sfx("hit1" if element == "phys" else ("freeze" if element == "cold" else "hit_fire"), 0.12, -8.0)
 	if dst.hp <= 0.0:
-		_kill_actor(dst, src)
+		if dst.has_meta("dummy"):
+			dst.hp = dst.max_hp
+			dst.flash_bars()
+			_floating_text(dst, "木人重置", Color(0.92, 0.85, 0.6), 0.8)
+			Audio.sfx("hit_metal", 0.1, -8.0)
+		else:
+			_kill_actor(dst, src)
 	if src != null and src.team == 0:
 		pass
 
@@ -2554,6 +2632,9 @@ func _update_actors(delta: float) -> void:
 				a.queue_free()
 			continue
 		_update_statuses(a, delta)
+		if a.has_meta("dummy"):
+			a.attack_cd = 0.0
+			continue
 		if a.attack_cd > 0.0:
 			a.attack_cd -= delta
 		if a.flee_t > 0.0:
@@ -2600,6 +2681,8 @@ func _separate_actors() -> void:
 				continue
 			if a.team == 3 or b.team == 3:
 				continue
+			if a.has_meta("dummy") or b.has_meta("dummy"):
+				continue
 			var dx: float = b.position.x - a.position.x
 			var dz: float = b.position.z - a.position.z
 			var min_d: float = a.radius + b.radius
@@ -2624,7 +2707,7 @@ func _update_bars(delta: float) -> void:
 				continue
 			if a.team == 3:
 				continue
-			var always: bool = a == hero.target or a.boss or (a.unique and not a.is_dead and hero.dist_to(a.position) < 12.0)
+			var always: bool = a == hero.target or a.boss or (a.unique and not a.is_dead and hero.dist_to(a.position) < 12.0) or (a.has_meta("dummy") and hero.dist_to(a.position) < 14.0)
 			a.refresh_bars(delta, always)
 			if a.team == 2 and not a.is_dead and a.hp < a.max_hp and hero.dist_to(a.position) < 9.0:
 				a.bar_t = maxf(a.bar_t, 0.2)

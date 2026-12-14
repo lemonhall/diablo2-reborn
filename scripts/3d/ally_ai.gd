@@ -23,6 +23,8 @@ static func update(world: World3DGame, a: Actor, delta: float) -> void:
 		for e in world.actors:
 			if e == null or not is_instance_valid(e) or e.is_dead or e.team != 2:
 				continue
+			if e.has_meta("dummy"):
+				continue
 			var d: float = e.dist_to(hero.position)
 			if d < bd and e.dist_to(a.position) < 16.0:
 				bd = d

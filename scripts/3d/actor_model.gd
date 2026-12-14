@@ -35,6 +35,7 @@ var _jump_leg := 0
 var _step_offset := 0.0
 var _force_phase: float = -1.0
 var _death_dir := 1.0
+var _dummy_kick := 0.0
 
 
 func reset_anim() -> void:
@@ -49,6 +50,7 @@ func reset_anim() -> void:
 	move_target = 0.0
 	_pose.clear()
 	_springs.clear()
+	_dummy_kick = 0.0
 	rotation = Vector3.ZERO
 	position = Vector3.ZERO
 	scale = Vector3.ONE * float(base.get("scale", 1.0))
@@ -103,6 +105,9 @@ func _pick_attack_variant(a: String, style: String) -> int:
 
 func hit_flash() -> void:
 	_flash_t = 0.12
+	if kind == "dummy":
+		_dummy_kick = minf(_dummy_kick + 1.0, 3.0)
+		_hit_side = 1.0 if randf() < 0.5 else -1.0
 
 
 func die() -> void:
@@ -171,6 +176,27 @@ func _process(delta: float) -> void:
 			_anim_worm(delta)
 		"bird":
 			_anim_bird(delta)
+		"dummy":
+			_anim_dummy(delta)
+
+
+func _anim_dummy(_delta: float) -> void:
+	var body: Node3D = rig.get("body")
+	if body == null:
+		return
+	if _dummy_kick > 0.0:
+		for key in ["dummy_x", "dummy_z"]:
+			var s: Dictionary = _springs.get(key, {"x": 0.0, "v": 0.0})
+			var add: float = -_dummy_kick * (1.5 if key == "dummy_x" else 0.5 * _hit_side)
+			s["v"] = float(s["v"]) + add
+			_springs[key] = s
+		_dummy_kick = 0.0
+	var rx: float = _spring("dummy_x", 0.0, 52.0, 2.3, _delta)
+	var rz: float = _spring("dummy_z", 0.0, 48.0, 2.5, _delta)
+	body.rotation = Vector3(rx + sin(t * 1.3) * 0.004, 0.0, rz + sin(t * 0.9) * 0.003)
+	if rig.has("head"):
+		var head: Node3D = rig["head"]
+		head.rotation = Vector3(rx * 0.55 + sin(t * 1.1 + 0.6) * 0.01, sin(t * 0.5) * 0.03, rz * 0.5)
 
 
 func _action_progress() -> float:
