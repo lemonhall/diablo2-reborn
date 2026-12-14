@@ -41,7 +41,7 @@
 - **任务**：第一幕完整任务线（邪恶洞窟 → 血鸦 → 寻找凯恩 → 遗忘之塔 → 安达利尔），第一幕完成解锁第二幕，后续各幕 Boss 任务解锁下一幕；胜利后解锁噩梦，再解锁地狱难度。专家模式（死亡删除存档）。
 - **存档**：8 个存档位（JSON，位于 `user://saves/`），切换区域、完成任务、购买/学习时自动保存。
 - **渲染**：程序化 PBR 贴图（反照率 + 法线 + 自发光）、地形 splat 混合着色器、水面/岩浆着色器、Forward+ 实时光照与阴影、SSAO、体积雾、ACES 色调映射、泛光、景深外后处理（锐化/暗角/颗粒/色差/受伤红晕）。植被、树木、石柱、墓碑、帐篷、营火、传送门、小站等几十种道具均由顶点/网格代码搭建。
-- **角色动画**：每个英雄/NPC/怪物都是用基础几何体拼出的可动骨架，程序化驱动待机呼吸、行走、攻击、施法、受击、倒地等动作；怪物有类人、蜘蛛（八足）、四足、蠕虫、飞鸟等形态。
+- **角色与动画（v2 升级）**：英雄/NPC/类人怪物全部改用 v2 建模：放样（loft）雕刻的头骨/五官（眼白+虹膜+瞳孔、眉弓、鼻、唇、耳、胡须/刘海/马尾等多股发束）、有肌肉/甲片轮廓的锥形四肢、分指手掌、带鞋底与靴筒的靴子；按职业区分甲胄体系（板甲/皮甲/法袍/赤膊/毛皮/破布/绷带/骷髅/恶魔），含分层护肩、胸甲、裙甲、罩袍纹章、披风、箭袋、法杖宝珠、盾牌凸饰与十字纹等细节。动作控制器改为姿态混合（平滑阻尼）+ 解析式两骨腿部 IK（脚落地不滑步、下蹲/前冲时膝自动弯曲）+ 攻击三变体（横斩/劈砍/突刺，可连段轮换）+ 弓手拉弓与释放 + 施法起手/推掌/收势 + 受击后仰 + 两段式倒地（屈膝→后仰倒下带弹回）+ 披风/马尾弹簧次级运动；Actor 转向也改为平滑转体。骨骼网格按“关节+材质”合并，并用模板缓存实例化以保持性能。
 - **音频**：7 首程序化音乐（标题/城镇/野外/地下城/Boss/沙漠/地狱 等）+ 约 50 个音效。
 
 ## 技术结构
@@ -88,7 +88,9 @@ python tools/gen_audio.py
 powershell -File tools\run_godot.ps1 -GodotArgs "--resolution 1600x900 --quit-after 300 -- --scenario=play --area=blood_moor --cls=paladin --lvl=8 --stuff=1 --mobs=3 --shot=E:/development/diablo2-reborn/shots/shot_play.png --frames=50" -TimeoutSec 90
 ```
 
-调试参数：`--scenario=title|world|play|autotest`、`--area=<id>`、`--cls=<class>`、`--lvl=<n>`、`--skills=a,b,c`、`--skill_lvl=<n>`、`--stuff=1`（测试物品/金币）、`--unlock_all=1`、`--mobs=<n>`、`--cast=<skill_id>`、`--open=inv|char|skill|quest|dialog|shop|gamble|merc|stash|pause|waypoint`、`--shot=<path>`、`--frames=<n>`。
+调试参数：`--scenario=title|world|play|autotest|showcase`、`--area=<id>`、`--cls=<class>`、`--lvl=<n>`、`--skills=a,b,c`、`--skill_lvl=<n>`、`--stuff=1`（测试物品/金币）、`--unlock_all=1`、`--mobs=<n>`、`--cast=<skill_id>`、`--open=inv|char|skill|quest|dialog|shop|gamble|merc|stash|pause|waypoint`、`--shot=<path>`、`--frames=<n>`；角色特写舞台：`--scenario=showcase --kinds=hero_paladin,fallen,knight --poses=idle,attack:0.45,cast:0.45,dead:0.85 --spacing=1.35 --shot=<path>`。
+
+角色设计对比与动画姿态表见 `shots/showcase_before.png`（旧版）、`shots/showcase_v2_heroes.png`、`shots/showcase_v2_monsters1.png`、`shots/showcase_v2_monsters2.png`、`shots/showcase_v2_poses.png`。
 
 ## 已知限制
 

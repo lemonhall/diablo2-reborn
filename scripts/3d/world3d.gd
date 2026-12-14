@@ -450,6 +450,7 @@ func _spawn_hero(pos: Vector3) -> void:
 	hero.speed = 5.0
 	hero.position = pos
 	hero.rotation.y = 0.0
+	hero.yaw_target = 0.0
 	hero.buffs = {}
 	hero.active_aura = ""
 	Game.recalc_stats()
@@ -497,6 +498,7 @@ func _spawn_area_npcs() -> void:
 		a.height = a.model.scale.y * 1.85
 		a.position = tile_center(int(npc.tx), int(npc.ty))
 		a.rotation.y = PI + randf_range(-0.4, 0.4)
+		a.yaw_target = a.rotation.y
 		actors_root.add_child(a)
 		a.setup_bars()
 		a.name_label.text = a.display_name
@@ -670,6 +672,7 @@ func _spawn_monster(type_id: String, tile: Vector2i) -> Actor:
 	a.position = tile_center(tile.x, tile.y)
 	a.home = a.position
 	a.rotation.y = rng.randf_range(0.0, TAU)
+	a.yaw_target = a.rotation.y
 	# smarter obstacle clearance: if prop blocked tile, nudge
 	if map.blocked[tile.y * map.w + tile.x] == 1:
 		var alt := _nearest_free_tile(tile, 3)
@@ -785,6 +788,7 @@ func _make_ally(kind: String, pos: Vector3, lvl: int) -> Actor:
 	a.aggro_range = 0.0
 	a.position = pos
 	a.rotation.y = hero.rotation.y if hero else 0.0
+	a.yaw_target = a.rotation.y
 	a.ally_expire = 60.0
 	actors_root.add_child(a)
 	a.setup_bars()
@@ -973,7 +977,7 @@ func _follow_path(a: Actor, delta: float) -> void:
 	else:
 		dir /= dist
 		p += dir * step
-		a.rotation.y = atan2(dir.x, dir.z)
+		a.yaw_target = atan2(dir.x, dir.z)
 	# ground snapping
 	p.y = TerrainBuilder.cell_height(map, clampi(int(p.x / CELL), 0, map.w - 1), clampi(int(p.z / CELL), 0, map.h - 1))
 	a.position = p
@@ -3073,5 +3077,5 @@ func _hero_charge_tick(delta: float) -> void:
 		return
 	hero.position = hero.position + step
 	hero.position.y = TerrainBuilder.cell_height(map, nt.x, nt.y)
-	hero.rotation.y = atan2(dirv.x, dirv.z)
+	hero.yaw_target = atan2(dirv.x, dirv.z)
 	hero.model.set_move(1.0)

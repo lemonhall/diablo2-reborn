@@ -77,6 +77,8 @@ var bar_t := 0.0
 var hp_bar_width := 0.9
 var glow_light: OmniLight3D
 var corpse_kind := ""
+var yaw_target := 0.0
+var yaw_speed := 10.0
 # hero-specific (only used when team == 0)
 var buffs: Dictionary = {}          # source -> {"mods": Dictionary, "t": float}
 var active_aura := ""
@@ -181,7 +183,12 @@ func face_point(p: Vector3) -> void:
 	var d := p - global_position
 	d.y = 0.0
 	if d.length_squared() > 0.0004:
-		rotation.y = atan2(d.x, d.z)
+		yaw_target = atan2(d.x, d.z)
+
+
+func _process(delta: float) -> void:
+	# smooth turning towards the desired yaw
+	rotation.y = lerp_angle(rotation.y, yaw_target, 1.0 - exp(-yaw_speed * delta))
 
 
 func dist_to(p: Vector3) -> float:

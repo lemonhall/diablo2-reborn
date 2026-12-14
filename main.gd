@@ -39,6 +39,16 @@ func _run_scenario() -> void:
 	if sc == "autotest":
 		_run_autotest()
 		return
+	if sc == "showcase":
+		var kinds_s := str(args.get("kinds", "hero_paladin"))
+		var poses_s := str(args.get("poses", ""))
+		var scn := Showcase.new()
+		scn.name = "Showcase"
+		add_child(scn)
+		scn.setup(kinds_s.split(","), poses_s.split(",") if poses_s != "" else [], float(args.get("spacing", "1.5")), float(args.get("dist", "5.0")), float(args.get("yaw", "0")))
+		shot_path = str(args.get("shot", ""))
+		shot_frames = int(args.get("frames", "24"))
+		return
 	if sc == "title":
 		_show_title()
 		shot_path = str(args.get("shot", ""))

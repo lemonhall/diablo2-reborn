@@ -238,3 +238,92 @@ static func disc_mesh(radius: float = 1.0, segs: int = 32) -> ArrayMesh:
 		st.add_index(0); st.add_index(s + 1); st.add_index(s + 2)
 	st.generate_normals()
 	return st.commit()
+
+
+## Sweeps an elliptical cross-section along a polyline (hair strands, horns, tails, fingers, blades, limbs).
+## points: Array[Vector3]; radii: Array[float] (or [start, end]); flatten: (x, z) scale of the cross-section.
+static func sweep_mesh(points: Array, radii: Array, segs: int = 10, caps: bool = true, flatten: Vector2 = Vector2(1, 1)) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n: int = points.size()
+	if n < 2:
+		return st.commit()
+	var tangents: Array[Vector3] = []
+	for i in n:
+		var a: Vector3 = points[maxi(0, i - 1)]
+		var b: Vector3 = points[mini(n - 1, i + 1)]
+		var tv: Vector3 = (b - a)
+		if tv.length() < 1e-6:
+			tv = Vector3.UP
+		tangents.append(tv.normalized())
+	# initial frame
+	var t0: Vector3 = tangents[0]
+	var n0: Vector3 = Vector3.UP.cross(t0)
+	if n0.length() < 0.01:
+		n0 = Vector3.RIGHT.cross(t0)
+	if n0.length() < 0.01:
+		n0 = Vector3.FORWARD
+	n0 = n0.normalized()
+	var normals: Array[Vector3] = [n0]
+	for i in range(1, n):
+		var prev: Vector3 = normals[i - 1]
+		var tv2: Vector3 = tangents[i]
+		var nn: Vector3 = prev - tv2 * prev.dot(tv2)
+		if nn.length() < 1e-5:
+			nn = Vector3.UP.cross(tv2)
+			if nn.length() < 1e-4:
+				nn = Vector3.RIGHT.cross(tv2)
+		normals.append(nn.normalized())
+	var cols: int = segs + 1
+	var r0: float = float(radii[0]) if radii.size() == 1 else float(radii[0])
+	var r1: float = float(radii[radii.size() - 1]) if radii.size() > 1 else r0
+	for i in n:
+		var p: Vector3 = points[i]
+		var tv3: Vector3 = tangents[i]
+		var nn2: Vector3 = normals[i]
+		var bb: Vector3 = nn2.cross(tv3).normalized()
+		var rr: float = r0
+		if radii.size() > 1:
+			if radii.size() == n:
+				rr = float(radii[i])
+			else:
+				rr = lerpf(r0, r1, float(i) / float(n - 1))
+		for s in cols:
+			var ang: float = TAU * float(s % segs) / float(segs)
+			var vx: float = cos(ang) * rr * flatten.x
+			var vy: float = sin(ang) * rr * flatten.y
+			var v: Vector3 = p + nn2 * vx + bb * vy
+			st.set_uv(Vector2(float(s) / float(segs), float(i) / float(n - 1)))
+			st.add_vertex(v)
+	for i in n - 1:
+		for s in segs:
+			var i0: int = i * cols + s
+			var i1: int = i0 + 1
+			var i2: int = i0 + cols
+			var i3: int = i2 + 1
+			st.add_index(i0); st.add_index(i1); st.add_index(i2)
+			st.add_index(i1); st.add_index(i3); st.add_index(i2)
+	if caps:
+		# bottom cap
+		var c0: Vector3 = points[0] - tangents[0] * (r0 * 0.15)
+		var base_idx: int = n * cols
+		st.set_uv(Vector2(0.5, 0.5))
+		st.add_vertex(c0)
+		for s in segs:
+			st.add_index(base_idx); st.add_index(s); st.add_index(s + 1)
+		# top cap
+		var c1: Vector3 = points[n - 1] + tangents[n - 1] * (r1 * 0.15)
+		var base_idx2: int = n * cols + 1
+		st.set_uv(Vector2(0.5, 0.5))
+		st.add_vertex(c1)
+		var o: int = (n - 1) * cols
+		for s in segs:
+			st.add_index(base_idx2); st.add_index(o + s + 1); st.add_index(o + s)
+	st.generate_normals()
+	st.generate_tangents()
+	return st.commit()
+
+
+static func sweep(points: Array, radii: Array, mat: Material, segs: int = 10, caps: bool = true, flatten: Vector2 = Vector2(1, 1)) -> MeshInstance3D:
+	var mesh := sweep_mesh(points, radii, segs, caps, flatten)
+	return mi(mesh, mat)
