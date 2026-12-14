@@ -80,6 +80,8 @@ const TYPES := {
 	"cow_king": {"name": "奶牛之王", "sprite": "brute", "tint": [0.95, 0.72, 0.6], "scale": 1.9, "hp": 2200, "def": 110, "ar": 140, "dmg": [26, 46], "xp": 4000, "speed": 132, "kind": "melee", "cd": 1.15, "aggro": 700, "boss": true, "abilities": ["charge", "fire_nova"], "boss_title": "母牛之王"},
 	"ancient": {"name": "远古之人", "sprite": "brute", "tint": [0.75, 0.86, 1.0], "scale": 1.8, "hp": 3000, "def": 160, "ar": 210, "dmg": [38, 70], "xp": 8000, "speed": 128, "kind": "melee", "cd": 1.1, "aggro": 760, "boss": true, "abilities": ["charge", "cold_nova", "fire_nova"], "boss_title": "亚瑞特山的守护者"},
 	"nihlathak": {"name": "尼拉塞克", "sprite": "npc_oldman", "tint": [0.7, 0.62, 0.82], "scale": 1.4, "hp": 1800, "def": 110, "ar": 150, "dmg": [20, 38], "xp": 4200, "speed": 118, "kind": "caster", "range": 440, "aggro": 640, "cd": 1.5, "proj": "magic_orb", "proj_speed": 420, "boss": true, "abilities": ["cold_nova", "summon_zombies", "teleport"], "boss_title": "哈洛加斯的背叛者"},
+	"high_council": {"name": "最高议会", "sprite": "bandit", "tint": [1.0, 0.86, 0.62], "scale": 1.45, "hp": 1500, "def": 100, "ar": 140, "dmg": [22, 40], "xp": 2500, "speed": 128, "kind": "melee", "cd": 1.0, "aggro": 700, "boss": true, "abilities": ["fire_nova", "charge", "fire_hit"], "boss_title": "崔凡克的守护者"},
+	"hephasto": {"name": "海法斯托", "sprite": "brute", "tint": [0.95, 0.78, 0.62], "scale": 1.7, "hp": 1600, "def": 110, "ar": 150, "dmg": [26, 46], "xp": 2800, "speed": 118, "kind": "melee", "cd": 1.15, "aggro": 680, "boss": true, "abilities": ["fire_nova", "charge"], "boss_title": "地狱熔炉的守卫"},
 }
 
 const AFFIXES := {

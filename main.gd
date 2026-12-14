@@ -339,6 +339,119 @@ func _run_autotest() -> void:
 		print("AUTOTEST area ", aid, " ms=", Time.get_ticks_msec() - t0, " actors=", world.actors.size(), " hero=", world.hero != null)
 	print("AUTOTEST waypoints OK areas=", wpc, " missing=", wp_missing)
 	print("AUTOTEST areas OK count=", okc)
+	# ---------- quest data validation
+	var qbad := 0
+	for qid in QuestDB.QUESTS:
+		var q: Dictionary = QuestDB.QUESTS[qid]
+		var obj: Dictionary = q.get("objective", {})
+		var typ: String = str(obj.get("type", ""))
+		match typ:
+			"kill_boss":
+				if not WorldDB.AREAS.has(str(obj.get("area", ""))):
+					print("AUTOTEST bad quest area ", qid)
+					qbad += 1
+				if not MonstersDB.TYPES.has(str(obj.get("boss", ""))):
+					print("AUTOTEST bad quest boss ", qid, " ", str(obj.get("boss", "")))
+					qbad += 1
+			"kill_all":
+				if not WorldDB.AREAS.has(str(obj.get("area", ""))):
+					print("AUTOTEST bad quest area ", qid)
+					qbad += 1
+			"pickup_item":
+				if not ItemsDB.BASES.has(str(obj.get("item", ""))):
+					print("AUTOTEST bad quest item ", qid)
+					qbad += 1
+				if str(obj.get("area", "")) != "" and not WorldDB.AREAS.has(str(obj.get("area", ""))):
+					print("AUTOTEST bad quest spawn area ", qid)
+					qbad += 1
+			"assemble":
+				for pp in obj.get("parts", []):
+					if not ItemsDB.BASES.has(str(pp)):
+						print("AUTOTEST bad quest part ", qid, " ", str(pp))
+						qbad += 1
+				if not ItemsDB.BASES.has(str(obj.get("result", ""))):
+					print("AUTOTEST bad quest result ", qid)
+					qbad += 1
+				for sb in obj.get("spawn", {}):
+					if not WorldDB.AREAS.has(str(obj["spawn"][sb])):
+						print("AUTOTEST bad quest spawn area ", qid)
+						qbad += 1
+			"interact":
+				if str(obj.get("area", "")) != "" and not WorldDB.AREAS.has(str(obj.get("area", ""))):
+					print("AUTOTEST bad quest area ", qid)
+					qbad += 1
+			_:
+				print("AUTOTEST bad quest type ", qid, " ", typ)
+				qbad += 1
+		for key in ["giver", "turnin"]:
+			var nid: String = str(q.get(key, ""))
+			if nid != "" and not QuestDB.NPCS.has(nid):
+				print("AUTOTEST bad quest npc ", qid, " ", key, "=", nid)
+				qbad += 1
+		for ns in q.get("npc_spawns", []):
+			if not QuestDB.NPCS.has(str(ns.get("npc", ""))) or not WorldDB.AREAS.has(str(ns.get("area", ""))):
+				print("AUTOTEST bad quest npc spawn ", qid)
+				qbad += 1
+	for bid in ItemsDB.BASES:
+		if str(ItemsDB.BASES[bid].get("kind", "")) == "quest":
+			var qi: Dictionary = ItemGen.make_quest_item(bid)
+			if qi.is_empty() or ItemGen.display_name(qi) == "" or ItemGen.describe(qi).size() < 3:
+				print("AUTOTEST bad quest item base ", bid)
+				qbad += 1
+	print("AUTOTEST quest data OK bad=", qbad, " quests=", QuestDB.QUESTS.size(), " quest_bases=", ItemsDB.BASES.size())
+	# ---------- side quest item flow
+	Game.new_character("paladin", "任务测试", false)
+	Game.current_slot = 9
+	world.enter_area("lut_gholein")
+	await _wait_frames(2)
+	for bid2 in ["horadric_cube", "staff_of_kings", "viper_amulet"]:
+		var qit: Dictionary = ItemGen.make_quest_item(bid2)
+		Game.add_item(qit, "inv")
+		world._on_item_picked(qit)
+	var staff_ok: bool = world._quest_state("q13_staff") == 3 and world._count_item("horadric_staff") == 1 and world._count_item("horadric_cube") == 1 and world._count_item("staff_of_kings") == 0
+	var sun_ok: bool = world._quest_state("q12_tainted_sun") == 2
+	print("AUTOTEST quest staff assembled=", staff_ok, " tainted_sun=", sun_ok, " states=", world._quest_state("q12_tainted_sun"), "/", world._quest_state("q13_staff"))
+	Game.character["quests"]["q1_den"] = {"state": 3, "progress": 1}
+	world.start_quest("q10_tools")
+	world.enter_area("barracks")
+	await _wait_frames(2)
+	var malus_found := false
+	for wi in world.world_items:
+		var mit = wi.get("item", null)
+		if mit is Dictionary and str(mit.get("base", "")) == "horadric_malus":
+			malus_found = true
+	print("AUTOTEST quest malus spawned=", malus_found, " state=", world._quest_state("q10_tools"))
+	Game.character["quests"]["q6_duriel"] = {"state": 3, "progress": 1}
+	world.enter_area("spider_forest")
+	await _wait_frames(2)
+	var jade_entry: Dictionary = {}
+	for wi2 in world.world_items:
+		var jit = wi2.get("item", null)
+		if jit is Dictionary and str(jit.get("base", "")) == "jade_figurine":
+			jade_entry = wi2
+	if not jade_entry.is_empty():
+		world._pickup_ground_item(jade_entry)
+	var life0: int = int(Game.character.get("bonuses", {}).get("life", 0))
+	var golden_state: int = world._quest_state("q17_golden_bird")
+	if golden_state == 2:
+		world.turn_in_quest("q17_golden_bird")
+	var life1: int = int(Game.character.get("bonuses", {}).get("life", 0))
+	print("AUTOTEST quest golden_bird found=", not jade_entry.is_empty(), " state=", golden_state, " life_bonus=", life1 - life0)
+	Game.character["quests"]["q8_diablo"] = {"state": 3, "progress": 1}
+	world.start_quest("q23_prison")
+	world.enter_area("frozen_river")
+	await _wait_frames(2)
+	var anya_actor: Actor = null
+	for ac in world.actors:
+		if ac != null and is_instance_valid(ac) and ac.team == 3 and ac.id == "frozen_anya":
+			anya_actor = ac
+			break
+	var anya_ok := false
+	if anya_actor != null:
+		var pot: Dictionary = ItemGen.make_consumable("potion_thawing", 1)
+		Game.add_item(pot, "inv")
+		anya_ok = world.on_interact_frozen_anya(anya_actor)
+	print("AUTOTEST quest frozen_anya spawned=", anya_actor != null, " rescued=", anya_ok, " state=", world._quest_state("q23_prison"))
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9

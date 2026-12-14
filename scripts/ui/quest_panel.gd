@@ -87,8 +87,14 @@ func refresh() -> void:
 				box.add_child(rl)
 				continue
 			var giver: String = str(q.get("giver", ""))
-			var giver_name: String = str(QuestDB.NPCS.get(giver, {}).get("name", giver))
-			box.add_child(UITheme.label("与 %s 交谈以接取任务。" % giver_name, 16, UITheme.DIM))
+			if giver == "":
+				if int(q.get("auto_start", 0)) > 0:
+					box.add_child(UITheme.label("进入第 %d 幕后自动触发。" % int(q["auto_start"]), 16, UITheme.DIM))
+				else:
+					box.add_child(UITheme.label("在探索中找到关键任务物品后自动触发。", 16, UITheme.DIM))
+			else:
+				var giver_name: String = str(QuestDB.NPCS.get(giver, {}).get("name", giver))
+				box.add_child(UITheme.label("与 %s 交谈以接取任务。" % giver_name, 16, UITheme.DIM))
 			continue
 		shown += 1
 		var desc := Label.new()
@@ -107,6 +113,11 @@ func refresh() -> void:
 				var prog: int = int(Game.character["quests"].get(qid, {}).get("progress", 0))
 				if prog > 0:
 					extra += "（已消灭 %d 只）" % prog
+			elif str(obj.get("type", "")) in ["interact", "pickup_item", "assemble"]:
+				var pn: int = int(Game.character["quests"].get(qid, {}).get("progress", 0))
+				var need: int = int(obj.get("count", 1))
+				if need > 1:
+					extra += "（进度 %d/%d）" % [pn, need]
 		elif st == 2:
 			extra = str(q.get("objective_done_text", ""))
 			var turnin: String = str(q.get("turnin", ""))

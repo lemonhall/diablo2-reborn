@@ -43,7 +43,13 @@
   - 出口链按原作重排：第二幕改走 宫殿 → 神秘避难所 → 术士的峡谷 → 古墓（不再是山谷直达）；第三幕经 下层库拉斯特；第五幕 血腥丘陵 → … → 亚瑞特山顶 → 世界之石要塞 1-3 → 毁灭王座 → 世界之石大殿；女伯爵移到塔地牢五层、申克移到血腥丘陵、巴尔移到世界之石大殿。所有野外/地牢（39 张）都会生成可发现、可传送的传送小站；自测会校验出口图双向连通与 125 张地图生成。
 - **战斗**：命中率、闪避、格挡、暴击、物理与火/冰/闪电/毒素/魔法伤害、抗性、诅咒增伤、生命/法力偷取、击退、冰冻/减速/中毒持续伤害、精英词缀、Boss 技能（新星、闪电、冲锋、召唤、传送等）、雇佣兵与召唤物 AI、药水、掉落与拾取。
 - **装备**：白/魔法/稀有/暗金/套装品质，随机词缀、需求（等级/力量/敏捷）、耐久与价值、未鉴定物品、商店买卖、赌博、储物箱、腰带、10×4 背包。
-- **任务**：第一幕完整任务线（邪恶洞窟 → 血鸦 → 寻找凯恩 → 遗忘之塔 → 安达利尔），第一幕完成解锁第二幕，后续各幕 Boss 任务解锁下一幕；胜利后解锁噩梦，再解锁地狱难度。专家模式（死亡删除存档）。
+- **任务（27 条）**：主线 9 条（邪恶洞窟 → 血鸦 → 寻找凯恩 → 遗忘之塔 → 安达利尔 → 都瑞尔 → 墨菲斯托 → 迪亚波罗 → 巴尔，逐幕解锁；胜利后解锁噩梦/地狱难度）。原作的 18 条支线任务补齐，带任务物品与关卡门禁：
+  - 第一幕：趁手的工具（兵营找赫拉迪克之锤交恰西）；怀特的腿（崔斯特瑞姆，母牛关门禁之一）。
+  - 第二幕：罗达门特的巢穴（下水道三层，技能点 +1）；被污染的太阳（蝮蛇护符）；赫拉迪克的法杖（方块 + 国王之杖 + 蝮蛇护符自动合成，打开塔·拉夏密室）；神秘避难所（击败召唤者，开启术士的峡谷传送门）。
+  - 第三幕：拉姆·艾森之书（废弃神殿，属性点 +5）；旧宗教之刃（剥皮丛林找吉德宾交奥玛斯，得稀有戒指）；金鸟（蜘蛛森林玉雕交阿尔科，生命上限 +20）；卡利姆的意志（眼/脑/心/连枷 + 方块合成）；被玷污的神殿（崔凡克最高议会；与卡利姆之意志共同开启憎恨的囚牢）。
+  - 第四幕：堕落天使（绝望平原伊祖尔，技能点 +2）；地狱熔炉（火焰之河海法斯托掉落地狱熔炉之锤）。
+  - 第五幕：围攻哈洛加斯（血腥丘陵申克）；营救山中的野蛮人（冰冻高地/亚瑞特高原 3 名被囚禁野蛮人）；冰之囚（冰冻之河用解冻药剂救安雅，得抗性卷轴）；哈洛加斯的背叛（沃特之厅尼拉塞克，安亚发布）；仪式的通道（亚瑞特山顶远古之人，开启世界之石要塞）。
+  - 任务物品：赫拉迪克之锤/方块/国王之杖/蝮蛇护符/赫拉迪克的法杖/卡利姆之眼·脑·心·连枷·意志/拉姆·艾森之书/玉雕/吉德宾/地狱熔炉之锤/怀特的腿/抗性卷轴。地面任务物品带金色光柱和常显名称，不能出售；集齐部件自动合成（方块保留）。专家模式（死亡删除存档）。
 - **存档**：8 个存档位（JSON，位于 `user://saves/`），切换区域、完成任务、购买/学习时自动保存。
 - **渲染**：程序化 PBR 贴图（反照率 + 法线 + 自发光）、地形 splat 混合着色器、水面/岩浆着色器、Forward+ 实时光照与阴影、SSAO、体积雾、ACES 色调映射、泛光、景深外后处理（锐化/暗角/颗粒/色差/受伤红晕）。植被、树木、石柱、墓碑、帐篷、营火、传送门、小站等几十种道具均由顶点/网格代码搭建。
 - **角色与动画（v2 升级）**：英雄/NPC/类人怪物全部改用 v2 建模：放样（loft）雕刻的头骨/五官（眼白+虹膜+瞳孔、眉弓、鼻、唇、耳、胡须/刘海/马尾等多股发束）、有肌肉/甲片轮廓的锥形四肢、分指手掌、带鞋底与靴筒的靴子；按职业区分甲胄体系（板甲/皮甲/法袍/赤膊/毛皮/破布/绷带/骷髅/恶魔），含分层护肩、胸甲、裙甲、罩袍纹章、披风、箭袋、法杖宝珠、盾牌凸饰与十字纹等细节。动作控制器改为姿态混合（平滑阻尼）+ 解析式两骨腿部 IK（脚落地不滑步、下蹲/前冲时膝自动弯曲）+ 攻击三变体（横斩/劈砍/突刺，可连段轮换）+ 弓手拉弓与释放 + 施法起手/推掌/收势 + 受击后仰 + 两段式倒地（屈膝→后仰倒下带弹回）+ 披风/马尾弹簧次级运动；Actor 转向也改为平滑转体。骨骼网格按“关节+材质”合并，并用模板缓存实例化以保持性能。
@@ -94,7 +100,7 @@ python tools/gen_audio.py
 # 重建 Godot 全局类缓存
 "E:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe" --headless --path E:\development\diablo2-reborn --import
 
-# 无头自测：标题/面板 UI、125 张地图生成、出口图双向连通、39 张野外/地牢小站落点、战斗、掉落、任务、传送门、全部 92 个技能、存档
+# 无头自测：标题/面板 UI、125 张地图生成、出口图双向连通、39 张野外/地牢小站落点、27 条任务数据校验与支线物品流程（法杖合成/被污染的太阳/金鸟/冰之囚/恰西的锤子）、战斗、掉落、任务、传送门、全部 92 个技能、存档
 ...console.exe --headless --fixed-fps 60 --path E:\development\diablo2-reborn -- --scenario=autotest
 
 # 截图（自动退出；建议用带超时的包装脚本）
@@ -105,7 +111,7 @@ powershell -File tools\run_godot.ps1 -GodotArgs "--resolution 1600x900 --quit-af
 
 环境升级验证图：`shots/env2_den_of_evil.png`（洞穴提亮 + 壁挂火把）、`env3_bloody_foothills.png`（雪地修正 + 雪草/贴花）、`env3_great_marsh.png`（沼泽草丛/蕨/粒子）、`env_final_rogue_town.png`、`env_final_lut.png`（城镇广场+房屋/摊/灯柱/栅栏）、`env_final_forest.png`（落叶/落叶贴花/草簇/地形起伏）、`showcase_vignettes1.png`（断墙/石拱/营地/倒木/石阵/墓群）、`showcase_vignettes2.png`（方尖碑/墙幡/骷髅壁饰/房屋/摊/栅栏）；改版前对照见 `env_den_of_evil.png`、`env_river_of_flame.png`、`env_bloody_foothills.png`、`env_lut_gholein.png`、`env_rocky_waste.png`、`env_spider_forest.png`。
 
-补齐区域验证图（`--scenario=play --area=<id>`）：`shots/areas_canyon_of_the_magi.png`（术士的峡谷 + 小站）、`areas_tal_rashas_tomb_1.png`、`areas_sewers_3.png`、`areas_cathedral.png`、`areas_lower_kurast.png`、`areas_tower_cellar_5.png`、`areas_frozen_river.png`、`areas_arreat_summit.png`（山顶 + 小站）、`areas_worldstone_chamber.png`、`areas_halls_of_vaught.png`。
+补齐区域验证图（`--scenario=play --area=<id>`）：`shots/areas_canyon_of_the_magi.png`（术士的峡谷 + 小站）、`areas_tal_rashas_tomb_1.png`、`areas_sewers_3.png`、`areas_cathedral.png`、`areas_lower_kurast.png`、`areas_tower_cellar_5.png`、`areas_frozen_river.png`、`areas_arreat_summit.png`（山顶 + 小站）、`areas_worldstone_chamber.png`、`areas_halls_of_vaught.png`。支线任务物品截图：`shots/quest_halls_of_the_dead_3.png`（赫拉迪克方块）、`quest_claw_viper_temple_2.png`（蝮蛇护符）、`quest_spider_cavern.png`（卡利姆之眼），均带金色光柱与常显名称。
 
 角色设计对比与动画姿态表见 `shots/showcase_before.png`（旧版）、`shots/showcase_v2_heroes.png`、`shots/showcase_v2_monsters1.png`、`shots/showcase_v2_monsters2.png`、`shots/showcase_v2_poses.png`；非类人怪物 v2 见 `shots/showcase_v2_creatures1.png`（硬毛老鼠/蜘蛛/圣甲虫）、`shots/showcase_v2_creatures2.png`（血鹰/魔虫）、`shots/showcase_v2_spider.png`、`shots/showcase_v2_maggot.png`。
 

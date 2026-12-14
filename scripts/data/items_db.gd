@@ -97,6 +97,23 @@ const BASES := {
 	"scroll_id": {"name": "鉴定之书页", "icon": "scroll_id", "kind": "scroll", "w": 1, "h": 1, "lvl": 1, "value": 80, "effect": "identify", "stack": 20},
 	"tome_tp": {"name": "城镇传送之书", "icon": "tome_tp", "kind": "tome", "w": 1, "h": 2, "lvl": 1, "value": 400, "effect": "town_portal", "qty": 20},
 	"tome_id": {"name": "鉴定之书", "icon": "tome_id", "kind": "tome", "w": 1, "h": 2, "lvl": 1, "value": 400, "effect": "identify", "qty": 20},
+	# ---------------- quest items ----------------
+	"horadric_malus": {"name": "赫拉迪克之锤", "icon": "mace_morningstar", "kind": "quest", "w": 1, "h": 3, "lvl": 1, "value": 0, "quest_desc": "恰西的铁匠之锤，落在兵营里。"},
+	"horadric_cube": {"name": "赫拉迪克方块", "icon": "tome_id", "kind": "quest", "w": 2, "h": 2, "lvl": 1, "value": 0, "quest_desc": "赫拉迪姆的宝物，可以把你收集到的部件合成为新的物品。"},
+	"staff_of_kings": {"name": "国王之杖", "icon": "staff_gnarled", "kind": "quest", "w": 1, "h": 3, "lvl": 1, "value": 0, "quest_desc": "赫拉迪克法杖的部件之一。"},
+	"viper_amulet": {"name": "蝮蛇护符", "icon": "amulet_2", "kind": "quest", "w": 1, "h": 1, "lvl": 1, "value": 0, "quest_desc": "赫拉迪克法杖的部件之一，也是日食的源头。"},
+	"horadric_staff": {"name": "赫拉迪克的法杖", "icon": "staff_battle", "kind": "quest", "w": 1, "h": 3, "lvl": 1, "value": 0, "quest_desc": "由赫拉迪克方块、国王之杖与蝮蛇护符合成，可以打开塔·拉夏的密室。"},
+	"khalims_eye": {"name": "卡利姆之眼", "icon": "amulet_3", "kind": "quest", "w": 1, "h": 1, "lvl": 1, "value": 0, "quest_desc": "卡利姆的遗物之一。"},
+	"khalims_brain": {"name": "卡利姆之脑", "icon": "amulet_1", "kind": "quest", "w": 1, "h": 1, "lvl": 1, "value": 0, "quest_desc": "卡利姆的遗物之一。"},
+	"khalims_heart": {"name": "卡利姆之心", "icon": "amulet_2", "kind": "quest", "w": 1, "h": 1, "lvl": 1, "value": 0, "quest_desc": "卡利姆的遗物之一。"},
+	"khalims_flail": {"name": "卡利姆之连枷", "icon": "mace_spiked", "kind": "quest", "w": 1, "h": 3, "lvl": 1, "value": 0, "quest_desc": "卡利姆的遗物之一。"},
+	"khalims_will": {"name": "卡利姆之意志", "icon": "mace_morningstar", "kind": "quest", "w": 1, "h": 3, "lvl": 1, "value": 0, "quest_desc": "卡利姆的遗物合成的圣物，可以击碎强制之球。"},
+	"lam_esens_tome": {"name": "拉姆·艾森之书", "icon": "tome_tp", "kind": "quest", "w": 1, "h": 2, "lvl": 1, "value": 0, "quest_desc": "拉姆·艾森留下的典籍。"},
+	"jade_figurine": {"name": "玉雕", "icon": "amulet_2", "kind": "quest", "w": 1, "h": 1, "lvl": 1, "value": 0, "quest_desc": "一尊玉雕，做工精美。"},
+	"gidbinn": {"name": "吉德宾", "icon": "dagger_kris", "kind": "quest", "w": 1, "h": 2, "lvl": 1, "value": 0, "quest_desc": "旧宗教的圣物，在剥皮丛林深处找到的短刃。"},
+	"hellforge_hammer": {"name": "地狱熔炉之锤", "icon": "mace_war", "kind": "quest", "w": 2, "h": 2, "lvl": 1, "value": 0, "quest_desc": "海法斯托的锤子，用来在地狱熔炉上砸碎灵魂石。"},
+	"wirt_leg": {"name": "怀特的腿", "icon": "mace_club", "kind": "quest", "w": 1, "h": 2, "lvl": 1, "value": 0, "quest_desc": "怀特的腿。加上赫拉迪克方块就能打开秘密母牛关。"},
+	"scroll_resistance": {"name": "抗性卷轴", "icon": "scroll_id", "kind": "scroll", "w": 1, "h": 1, "lvl": 1, "value": 0, "effect": "resistance", "amount": 10},
 }
 
 # affix: kind: prefix/suffix; stat/value ranges; lvl: required item level; groups avoid duplicates
@@ -238,7 +255,7 @@ const STAT_TEXT := {
 
 const RARITY_COLORS := {
 	"normal": Color(0.90, 0.88, 0.84), "magic": Color(0.42, 0.55, 1.0), "rare": Color(1.0, 0.90, 0.35),
-	"unique": Color(0.78, 0.62, 0.36), "set": Color(0.30, 0.90, 0.35), "quest": Color(0.9, 0.9, 0.9),
+	"unique": Color(0.78, 0.62, 0.36), "set": Color(0.30, 0.90, 0.35), "quest": Color(1.0, 0.85, 0.4),
 }
 
 const SLOT_NAMES := {

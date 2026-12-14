@@ -38,6 +38,19 @@ static func make_consumable(base_id: String, qty: int = -1) -> Dictionary:
 		it["qty"] = int(b["qty"])
 	return it
 
+
+static func make_quest_item(base_id: String) -> Dictionary:
+	var b: Dictionary = ItemsDB.BASES.get(base_id, {})
+	if b.is_empty():
+		return {}
+	var it := base_item(base_id)
+	it["rarity"] = "quest"
+	it["name"] = str(b.get("name", base_id))
+	it["ilvl"] = 1
+	it["lvl"] = 1
+	it["identified"] = true
+	return it
+
 static func _affix_allowed(aff: Dictionary, base_kind: String, ilvl: int) -> bool:
 	if int(aff["lvl"]) > ilvl:
 		return false
@@ -158,7 +171,7 @@ static func _pick_base(ilvl: int, kinds: Array, rng: RandomNumberGenerator, pref
 	for id in ItemsDB.BASES:
 		var b: Dictionary = ItemsDB.BASES[id]
 		var k: String = b["kind"]
-		if k in ["potion", "scroll", "tome", "ring", "amulet"]:
+		if k in ["potion", "scroll", "tome", "ring", "amulet", "quest"]:
 			continue
 		if not kinds.is_empty() and not kinds.has(k):
 			continue
@@ -355,6 +368,7 @@ static func describe(item: Dictionary) -> Array:
 		"potion": type_line = "药剂"
 		"scroll": type_line = "卷轴"
 		"tome": type_line = "书册"
+		"quest": type_line = "任务物品"
 	if type_line != "":
 		lines.append({"text": type_line, "color": Color(0.68, 0.64, 0.58)})
 	var extra: Dictionary = {}
@@ -391,10 +405,17 @@ static func describe(item: Dictionary) -> Array:
 	if kind == "scroll" or kind == "tome":
 		if base.get("effect", "") == "town_portal":
 			lines.append({"text": "打开一道通往城镇的传送门", "color": Color(0.6, 0.72, 0.95)})
+		elif base.get("effect", "") == "resistance":
+			lines.append({"text": "永久提升所有抗性 +%d%%" % int(base.get("amount", 10)), "color": Color(0.95, 0.85, 0.5)})
 		else:
 			lines.append({"text": "鉴定一件魔法物品", "color": Color(0.8, 0.75, 0.6)})
 		if kind == "tome":
 			lines.append({"text": "剩余 %d 次" % int(item.get("qty", 0)), "color": Color(0.75, 0.72, 0.66)})
+	if kind == "quest":
+		var qd: String = str(base.get("quest_desc", ""))
+		if qd != "":
+			lines.append({"text": qd, "color": Color(0.92, 0.85, 0.62)})
+		lines.append({"text": "任务物品", "color": Color(0.8, 0.7, 0.45)})
 	# order of affix lines
 	var order := ["ed", "dmg_min", "dmg_max", "fire_min", "fire_max", "cold_min", "cold_max", "light_min", "light_max",
 		"poison_min", "poison_max", "ar", "ar_pct", "def", "def_pct", "str", "dex", "vit", "energy", "life", "mana",
@@ -442,7 +463,7 @@ static func describe(item: Dictionary) -> Array:
 				lines.append({"text": "  (%d 件) %s" % [b["count"], b["text"]], "color": Color(0.55, 0.85, 0.55)})
 	# requirements
 	var reqs := requirements(item)
-	if kind not in ["potion", "scroll", "tome", "ring", "amulet"]:
+	if kind not in ["potion", "scroll", "tome", "ring", "amulet", "quest"]:
 		if reqs["lvl"] > 1:
 			lines.append({"text": "需要等级: %d" % reqs["lvl"], "color": Color(0.8, 0.78, 0.72)})
 		if reqs["str"] > 0:
@@ -451,7 +472,8 @@ static func describe(item: Dictionary) -> Array:
 			lines.append({"text": "需要敏捷: %d" % reqs["dex"], "color": Color(0.8, 0.78, 0.72)})
 	elif reqs["lvl"] > 1:
 		lines.append({"text": "需要等级: %d" % reqs["lvl"], "color": Color(0.8, 0.78, 0.72)})
-	lines.append({"text": "价值: %d 金币" % sell_value(item), "color": Color(0.62, 0.58, 0.5)})
+	if kind != "quest":
+		lines.append({"text": "价值: %d 金币" % sell_value(item), "color": Color(0.62, 0.58, 0.5)})
 	return lines
 
 static func set_bonus_mods(item: Dictionary) -> Dictionary:

@@ -192,6 +192,8 @@ func _on_right(pos: Vector2) -> void:
 			elif bkind in ["weapon", "armor", "helm", "shield", "gloves", "boots", "belt", "ring", "amulet"]:
 				if not Game.equip_item(item):
 					pass
+			elif bkind == "quest":
+				ui.hud.add_message("任务物品：" + ItemGen.display_name(item))
 		"equip":
 			Game.unequip_item(str(h.get("slot", "")))
 		"belt":

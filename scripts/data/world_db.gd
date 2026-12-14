@@ -49,7 +49,8 @@ static func _build() -> void:
 			"props": ["crate1", "barrel1", "barrel2", "cart1", "signpost"], "particles": "", "modulate": Color(0.94, 0.88, 0.9)}),
 		{"npcs": ["akara", "kashya", "charsi", "gheed", "warriv"], "waypoint": true, "music": "music_town",
 		"exits": [{"to": "blood_moor", "dir": "south"},
-			{"to": "cow_level", "dir": "east", "label": "秘密母牛关", "exit_prop": "portal_red", "req_quest": "q9_baal", "req_state": 3, "locked_msg": "红色的传送门沉寂着……击败巴尔之后才会开启。"}],
+			{"to": "cow_level", "dir": "east", "label": "秘密母牛关", "exit_prop": "portal_red", "req_quest": "q9_baal", "req_state": 3,
+				"req_all": [{"quest": "q26_wirt_leg", "state": 3}], "locked_msg": "红色的传送门沉寂着……需要击败巴尔，并找回怀特的腿。"}],
 		"town_style": "camp", "count": 0})
 	_a("lut_gholein", "鲁·高因", 2, "town", 1, [50, 50],
 		_b("sand", {"plaza": "sand_cobble", "path": "sand", "second": "sand_cobble", "trees": ["tree_palm", "bush3", "bush4"],
@@ -305,7 +306,9 @@ static func _build() -> void:
 		"exits": [{"to": "palace_cellar_2"}, {"to": "arcane_sanctuary"}]})
 	_a("arcane_sanctuary", "神秘避难所", 2, "dungeon", 19, [44, 44], d2_arcane,
 		{"monsters": ["ghost", "bone_warrior", "bone_archer"], "count": 22, "boss": {"type": "summoner", "name": "召唤者", "unique": true},
-		"exits": [{"to": "palace_cellar_3"}, {"to": "canyon_of_the_magi", "label": "术士的峡谷"}], "uniques": 0, "waypoint": true, "music": "music_dungeon"})
+		"exits": [{"to": "palace_cellar_3"},
+			{"to": "canyon_of_the_magi", "label": "术士的峡谷", "req_quest": "q27_summoner", "req_state": 3, "locked_msg": "传送门被召唤者的魔法封印着……先击败神秘避难所的召唤者。"}],
+		"uniques": 0, "waypoint": true, "music": "music_dungeon"})
 	var canyon_exits: Array = [{"to": "arcane_sanctuary", "label": "神秘避难所"}]
 	for ti in 7:
 		canyon_exits.append({"to": "tal_rashas_tomb_" + str(ti + 1), "label": "塔尔·拉夏古墓" + str(CN_NUM[ti])})
@@ -315,7 +318,7 @@ static func _build() -> void:
 	for ti in 7:
 		var tomb_exits: Array = [{"to": "canyon_of_the_magi"}]
 		if ti == 6:
-			tomb_exits.append({"to": "tal_rashas_chamber"})
+			tomb_exits.append({"to": "tal_rashas_chamber", "label": "塔·拉夏的墓室", "req_quest": "q13_staff", "req_state": 3, "locked_msg": "墓室的凹槽空着……需要赫拉迪克的法杖。"})
 		_a("tal_rashas_tomb_" + str(ti + 1), "塔尔·拉夏古墓" + str(CN_NUM[ti]), 2, "dungeon", 21, [40, 40], d2_chamber,
 			{"monsters": ["ghost", "mummy", "bone_warrior", "scarab", "death_beetle"], "count": 18, "uniques": 1, "exits": tomb_exits})
 	_a("tal_rashas_chamber", "塔·拉夏的墓室", 2, "dungeon", 20, [36, 36], d2_chamber,
@@ -420,7 +423,11 @@ static func _build() -> void:
 		"exits": [{"to": "upper_kurast"}]})
 	_a("travincal", "崔凡克", 3, "wild", 25, [50, 50], b3_trav,
 		{"monsters": ["zealot", "priest", "council_member"], "count": 24, "uniques": 2,
-		"exits": [{"to": "upper_kurast"}, {"to": "durance_1", "label": "憎恨的囚牢"}], "waypoint": true, "music": "music_wild"})
+		"boss": {"type": "high_council", "name": "最高议会", "unique": true},
+		"exits": [{"to": "upper_kurast"},
+			{"to": "durance_1", "label": "憎恨的囚牢", "req_quest": "q14_khalim", "req_state": 3,
+				"req_all": [{"quest": "q15_blackened", "state": 3}], "locked_msg": "强制之球挡住了去路……需要卡利姆之意志，并先击败最高议会。"}],
+		"waypoint": true, "music": "music_wild"})
 	_a("durance_1", "憎恨的囚牢一层", 3, "dungeon", 25, [46, 46],
 		_b("stone", {"wall": "tower", "props": ["barrel1", "crate1", "chest1", "torch", "rubble1", "pillar2"], "modulate": Color(0.58, 0.56, 0.66)}),
 		{"monsters": ["zealot", "priest", "grotesque", "ghost"], "count": 26, "exits": [{"to": "travincal"}, {"to": "durance_2"}]})
@@ -451,6 +458,7 @@ static func _build() -> void:
 		_b("hell", {"second": "hell_stone", "water": "lava", "water_amount": 0.18, "trees": ["tree_dead1", "stalagmite3", "rock3", "boulder2"], "props": ["rubble1", "skull1", "bones1", "stalagmite2"],
 			"particles": "embers", "modulate": Color(1.0, 0.78, 0.7), "trees_density": 0.025}),
 		{"monsters": ["balrog", "venom_lord", "doom_knight", "oblivion_knight", "grotesque"], "count": 30, "uniques": 2,
+		"boss": {"type": "hephasto", "name": "海法斯托", "unique": true, "optional": true},
 		"exits": [{"to": "city_of_the_damned"}, {"to": "chaos_sanctuary", "label": "混沌避难所"}], "waypoint": true, "music": "music_hell"})
 	_a("chaos_sanctuary", "混沌避难所", 4, "dungeon", 32, [50, 50],
 		_b("hell_stone", {"wall": "hell", "props": ["pillar1", "pillar2", "banner", "torch", "rubble1", "sarcophagus"], "particles": "embers", "modulate": Color(0.82, 0.66, 0.68)}),
@@ -508,7 +516,9 @@ static func _build() -> void:
 		"exits": [{"to": "frozen_tundra"}]})
 	_a("arreat_summit", "亚瑞特山顶", 5, "wild", 37, [50, 50], b5_summit,
 		{"monsters": [], "count": 0, "uniques": 0, "boss": {"type": "ancient", "name": "远古之人", "unique": true},
-		"exits": [{"to": "frozen_tundra"}, {"to": "worldstone_keep_1", "label": "世界之石要塞"}], "waypoint": true, "music": "music_wild"})
+		"exits": [{"to": "frozen_tundra"},
+			{"to": "worldstone_keep_1", "label": "世界之石要塞", "req_quest": "q25_ancients", "req_state": 3, "locked_msg": "远古之人挡在通往世界之石要塞的路上……先接受山顶的试炼。"}],
+		"waypoint": true, "music": "music_wild"})
 	_a("worldstone_keep_1", "世界之石要塞一层", 5, "dungeon", 37, [48, 48], d5_keep,
 		{"monsters": ["worldstone_guard", "succubus", "yeti", "ghost"], "count": 28, "exits": [{"to": "arreat_summit"}, {"to": "worldstone_keep_2"}]})
 	_a("worldstone_keep_2", "世界之石要塞二层", 5, "dungeon", 37, [48, 48], d5_keep2,

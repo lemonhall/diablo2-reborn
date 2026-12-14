@@ -256,6 +256,9 @@ func enter_area(id: String, from_area: String = "", dest_pos = null) -> void:
 			_spawn_hero(tile_center(spawn_tile.x, spawn_tile.y))
 	else:
 		_spawn_hero(tile_center(spawn_tile.x, spawn_tile.y))
+	# quests: auto-start for this act, then spawn their items / captive NPCs
+	_on_enter_quests()
+	_prepare_quest_area()
 	# ---- NPCs & monsters
 	_spawn_area_npcs()
 	if in_town:
@@ -410,7 +413,7 @@ func _place_area_props() -> void:
 		var label := _make_world_label(lbl_text, Color(0.95, 0.86, 0.62), 2.6)
 		label.position = epos + Vector3(0, 2.6, 0)
 		enode.add_child(label)
-		exits.append({"to": str(e.to), "pos": epos, "node": enode, "label": lbl_text, "req_quest": str(e.get("req_quest", "")), "req_state": int(e.get("req_state", 0)), "locked_msg": str(e.get("locked_msg", "")), "kind": "exit"})
+		exits.append({"to": str(e.to), "pos": epos, "node": enode, "label": lbl_text, "req_quest": str(e.get("req_quest", "")), "req_state": int(e.get("req_state", 0)), "req_all": e.get("req_all", []), "locked_msg": str(e.get("locked_msg", "")), "kind": "exit"})
 	# waypoint & stash
 	if map.waypoint != Vector2i(-1, -1):
 		if not (area_id in Game.character["waypoints"]):
@@ -738,6 +741,9 @@ func _spawn_area_npcs() -> void:
 		a.team = 3
 		a.id = nid
 		a.npc_id = nid
+		if npc.has("qid"):
+			a.set_meta("quest_qid", str(npc["qid"]))
+			a.set_meta("quest_index", int(npc.get("qindex", -1)))
 		a.display_name = str(def["name"])
 		a.unique_title = str(def.get("title", ""))
 		a.sprite_name = str(def.get("sprite", "npc_merchant"))
@@ -2673,6 +2679,15 @@ func spawn_ground_item(item: Dictionary, pos: Vector3, scatter: bool = true) -> 
 		node.add_child(lbl)
 		entry["label"] = lbl
 		entry["icon"] = sp2
+		if str(ItemGen.base_of(item).get("kind", "")) == "quest":
+			lbl.visible = true
+			entry["quest_label"] = true
+			var qglow := _glow_sprite("p_glow_gold.png", Color(1.0, 0.82, 0.35), 1.0)
+			qglow.position = Vector3(0, 0.3, 0)
+			node.add_child(qglow)
+			var qbeam := MeshKit.cylinder(0.05, 0.1, 1.7, MatLib.additive(Color(1.0, 0.82, 0.4, 0.32), 1.1), Vector3(0, 1.05, 0), Vector3.ZERO, 8)
+			qbeam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.add_child(qbeam)
 		var rar: String = str(item.get("rarity", "normal"))
 		if rar in ["rare", "unique", "set"]:
 			var gcol := ItemGen.rarity_color(item)
@@ -2712,7 +2727,7 @@ func _update_world_items(delta: float) -> void:
 			if it["kind"] == "gold":
 				it["label"].visible = true
 			else:
-				it["label"].visible = alt_down
+				it["label"].visible = alt_down or bool(it.get("quest_label", false))
 		if it["node"] and is_instance_valid(it["node"]):
 			it["node"].position.y = TerrainBuilder.cell_height(map, clampi(int(it["pos"].x / CELL), 0, map.w - 1), clampi(int(it["pos"].z / CELL), 0, map.h - 1))
 		keep.append(it)
@@ -2740,7 +2755,7 @@ func _pickup_ground_item(entry: Dictionary) -> void:
 		Audio.sfx("pickup", 0.05, -5.0)
 		world_items.erase(entry)
 		entry["node"].queue_free()
-		# quest item? none
+		_on_item_picked(item)
 	else:
 		message.emit("背包已满")
 		Audio.sfx("ui_deny", 0.05, -8.0)
@@ -2754,6 +2769,10 @@ func _use_exit(e: Dictionary) -> void:
 	if req != "":
 		if _quest_state(req) < int(e.get("req_state", 1)):
 			message.emit(str(e.get("locked_msg", "这块石冢毫无反应……")))
+			return
+	for rq in e.get("req_all", []):
+		if _quest_state(str(rq.get("quest", ""))) < int(rq.get("state", 1)):
+			message.emit(str(e.get("locked_msg", "现在还不能通过。")))
 			return
 	if bool(e.get("portal", false)) and e.has("return_area"):
 		pending_return_portal = {"area": str(e["return_area"]), "pos": e["return_pos"]}
@@ -3114,6 +3133,7 @@ func start_quest(qid: String) -> bool:
 	message.emit("新任务：" + str(q["name"]))
 	Audio.sfx("quest", 0.02, -10.0)
 	quest_changed.emit()
+	_quest_check_progress(qid)
 	return true
 
 
@@ -3153,14 +3173,39 @@ func _finish_quest(qid: String) -> void:
 	if rw.has("xp"):
 		Game.gain_xp(int(rw["xp"]))
 	if rw.has("item") and hero != null:
-		var it := ItemGen.make_random(maxi(3, int(area.level)) + rng.randi_range(0, 3), [], rng, 0.0)
-		if rw["item"] == "rare":
-			var tries := 0
-			while it.get("rarity", "") != "rare" and tries < 8:
-				it = ItemGen.make_random(maxi(3, int(area.level)) + 2, [], rng, 0.0)
-				tries += 1
+		var spec: String = str(rw["item"])
+		var it: Dictionary = {}
+		if spec == "ring" or spec == "amulet":
+			it = ItemGen.make_rare(spec, maxi(3, int(area.level)) + 1, rng)
+		elif spec == "rare" or spec == "magic" or spec == "":
+			it = ItemGen.make_random(maxi(3, int(area.level)) + rng.randi_range(0, 3), [], rng, 0.0)
+			if spec == "rare":
+				var tries := 0
+				while it.get("rarity", "") != "rare" and tries < 8:
+					it = ItemGen.make_random(maxi(3, int(area.level)) + 2, [], rng, 0.0)
+					tries += 1
+		elif ItemsDB.BASES.has(spec):
+			var gift: Dictionary = ItemGen.make_quest_item(spec)
+			if not gift.is_empty():
+				if Game.add_item(gift, "inv"):
+					message.emit("获得物品：" + ItemGen.display_name(gift))
+				else:
+					_drop_item_at(gift, hero.position + Vector3(1.6, 0, 0.5))
 		if not it.is_empty():
 			_drop_item_at(it, hero.position + Vector3(1.6, 0, 0.5))
+	if rw.has("life") or rw.has("mana") or rw.has("res"):
+		var bon: Dictionary = Game.character.get("bonuses", {})
+		Game.character["bonuses"] = bon
+		if rw.has("life"):
+			bon["life"] = int(bon.get("life", 0)) + int(rw["life"])
+			message.emit("生命上限永久 +%d" % int(rw["life"]))
+		if rw.has("mana"):
+			bon["mana"] = int(bon.get("mana", 0)) + int(rw["mana"])
+			message.emit("法力上限永久 +%d" % int(rw["mana"]))
+		if rw.has("res"):
+			bon["res"] = int(bon.get("res", 0)) + int(rw["res"])
+			message.emit("所有抗性永久 +%d%%" % int(rw["res"]))
+		Game.recalc_stats(false)
 	if rw.has("unlock"):
 		var unlock: String = str(rw["unlock"])
 		if unlock == "merc":
@@ -3230,6 +3275,7 @@ func _on_monster_killed(a: Actor) -> void:
 	# Tristram: cain rescue is via dialogue
 	if a.id == "blood_raven":
 		pass
+	_quest_monster_hooks(a)
 
 
 func _complete_objective(qid: String, q: Dictionary) -> void:
@@ -3414,3 +3460,226 @@ func _hero_charge_tick(delta: float) -> void:
 	hero.position.y = TerrainBuilder.cell_height(map, nt.x, nt.y)
 	hero.yaw_target = atan2(dirv.x, dirv.z)
 	hero.model.set_move(1.0)
+
+
+# ===========================================================================
+# SIDE QUESTS: quest items, assembling recipes, captive NPCs
+# ===========================================================================
+func _prepare_quest_area() -> void:
+	_prepare_quest_items()
+	_prepare_quest_npcs()
+
+
+func _quest_spawn_allowed(qid: String, q: Dictionary) -> bool:
+	var st: int = _quest_state(qid)
+	if st == 1:
+		return true
+	if st == 0 and str(q.get("giver", "")) == "":
+		for rq in q.get("req_quests", []):
+			if _quest_state(str(rq)) < 3:
+				return false
+		return true
+	return false
+
+
+func _count_item(base: String) -> int:
+	var n := 0
+	for it in Game.character["inv"]:
+		if it is Dictionary and str(it.get("base", "")) == base:
+			n += 1
+	for it in Game.character.get("stash", []):
+		if it is Dictionary and str(it.get("base", "")) == base:
+			n += 1
+	return n
+
+
+func _remove_one_item(base: String) -> bool:
+	for it in Game.character["inv"]:
+		if it is Dictionary and str(it.get("base", "")) == base:
+			Game.character["inv"].erase(it)
+			Game.inventory_changed.emit()
+			return true
+	for it in Game.character.get("stash", []):
+		if it is Dictionary and str(it.get("base", "")) == base:
+			Game.character["stash"].erase(it)
+			Game.inventory_changed.emit()
+			return true
+	return false
+
+
+func _consume_consumable(base: String) -> bool:
+	for i in 4:
+		var b = Game.character["belt"][i]
+		if b is Dictionary and str(b.get("base", "")) == base:
+			Game.character["belt"][i] = null
+			Game.inventory_changed.emit()
+			return true
+	for it in Game.character["inv"]:
+		if it is Dictionary and str(it.get("base", "")) == base:
+			Game.character["inv"].erase(it)
+			Game.inventory_changed.emit()
+			return true
+	return false
+
+
+func _prepare_quest_items() -> void:
+	for qid in QuestDB.QUESTS:
+		var q: Dictionary = QuestDB.QUESTS[qid]
+		var obj: Dictionary = q.get("objective", {})
+		var typ: String = str(obj.get("type", ""))
+		if typ == "pickup_item":
+			if str(obj.get("area", "")) == area_id:
+				_try_spawn_quest_item(qid, q, str(obj.get("item", "")))
+		elif typ == "assemble":
+			var spawn: Dictionary = obj.get("spawn", {})
+			for base in spawn:
+				if str(spawn[base]) == area_id:
+					_try_spawn_quest_item(qid, q, str(base))
+
+
+func _try_spawn_quest_item(qid: String, q: Dictionary, base: String) -> void:
+	if base == "" or not _quest_spawn_allowed(qid, q):
+		return
+	if _count_item(base) > 0:
+		return
+	for wi in world_items:
+		var wit = wi.get("item", null)
+		if wit is Dictionary and str(wit.get("base", "")) == base:
+			return
+	var cy: int = int(map.h / 2)
+	var cx: int = int(map.w / 2)
+	var t := _nearest_free_tile(Vector2i(cx, cy), 10)
+	spawn_ground_item(ItemGen.make_quest_item(base), tile_center(t.x, t.y), false)
+
+
+func _prepare_quest_npcs() -> void:
+	for qid in QuestDB.QUESTS:
+		if _quest_state(qid) != 1:
+			continue
+		var q: Dictionary = QuestDB.QUESTS[qid]
+		var spawns: Array = q.get("npc_spawns", [])
+		var flags: Array = Game.character["quests"].get(qid, {}).get("flags", [])
+		for i in spawns.size():
+			if flags.has(i):
+				continue
+			var sp: Dictionary = spawns[i]
+			if str(sp.get("area", "")) != area_id:
+				continue
+			var sx: int = clampi(int(map.w / 2) + int(sp.get("dx", 0)), 3, int(map.w) - 4)
+			var sy: int = clampi(int(map.h / 2) + int(sp.get("dy", 0)), 3, int(map.h) - 4)
+			var t := _nearest_free_tile(Vector2i(sx, sy), 8)
+			map.npcs.append({"id": str(sp.get("npc", "")), "tx": t.x, "ty": t.y, "qid": qid, "qindex": i})
+
+
+func _quest_check_progress(qid: String) -> void:
+	var q: Dictionary = QuestDB.QUESTS.get(qid, {})
+	if q.is_empty() or _quest_state(qid) != 1:
+		return
+	var obj: Dictionary = q.get("objective", {})
+	match str(obj.get("type", "")):
+		"pickup_item":
+			var cnt: int = _count_item(str(obj.get("item", "")))
+			Game.character["quests"][qid]["progress"] = mini(cnt, int(obj.get("count", 1)))
+			if cnt >= int(obj.get("count", 1)):
+				_complete_objective(qid, q)
+		"assemble":
+			var parts: Array = obj.get("parts", [])
+			var keep: Array = obj.get("keep", [])
+			for p in parts:
+				if _count_item(str(p)) < 1:
+					return
+			for p2 in parts:
+				if not keep.has(p2):
+					_remove_one_item(str(p2))
+			var res_id: String = str(obj.get("result", ""))
+			if res_id != "":
+				var res_it: Dictionary = ItemGen.make_quest_item(res_id)
+				if not res_it.is_empty():
+					if not Game.add_item(res_it, "inv"):
+						var hp: Vector3 = tile_center(int(map.w / 2), int(map.h / 2))
+						if hero != null:
+							hp = hero.position
+						_drop_item_at(res_it, hp)
+					message.emit("合成了：" + ItemGen.display_name(res_it))
+					Audio.sfx("quest", 0.02, -8.0)
+			_complete_objective(qid, q)
+
+
+func _on_item_picked(item: Dictionary) -> void:
+	var base: String = str(item.get("base", ""))
+	if base == "":
+		return
+	for qid in QuestDB.QUESTS:
+		if _quest_state(qid) != 0:
+			continue
+		var q: Dictionary = QuestDB.QUESTS[qid]
+		if str(q.get("giver", "")) != "":
+			continue
+		var obj: Dictionary = q.get("objective", {})
+		var match_item := false
+		if str(obj.get("type", "")) == "pickup_item" and str(obj.get("item", "")) == base:
+			match_item = true
+		elif str(obj.get("type", "")) == "assemble":
+			for p in obj.get("parts", []):
+				if str(p) == base:
+					match_item = true
+		if match_item and can_start_quest(qid):
+			start_quest(qid)
+	for qid2 in QuestDB.QUESTS:
+		if _quest_state(qid2) == 1:
+			_quest_check_progress(qid2)
+
+
+func _quest_mark_npc_rescued(qid: String, a: Actor) -> void:
+	var qi: int = 0
+	if a != null and is_instance_valid(a):
+		qi = int(a.get_meta("quest_index", 0))
+	var qs: Dictionary = Game.character["quests"].get(qid, {})
+	if qs.is_empty():
+		return
+	if not qs.has("flags"):
+		qs["flags"] = []
+	var fl: Array = qs["flags"]
+	if not fl.has(qi):
+		fl.append(qi)
+	qs["progress"] = fl.size()
+	if a != null and is_instance_valid(a):
+		actors.erase(a)
+		a.queue_free()
+
+
+func on_interact_frozen_anya(a: Actor) -> bool:
+	if _quest_state("q23_prison") != 1:
+		return false
+	if not _consume_consumable("potion_thawing"):
+		message.emit("她需要一瓶解冻药剂……（哈洛加斯的马拉有售）")
+		return false
+	Audio.sfx("pickup", 0.04, -8.0)
+	_quest_mark_npc_rescued("q23_prison", a)
+	var q: Dictionary = QuestDB.QUESTS["q23_prison"]
+	_complete_objective("q23_prison", q)
+	message.emit("安雅得救了！回到哈洛加斯向马拉复命。")
+	return true
+
+
+func on_interact_barbarian(a: Actor) -> bool:
+	if _quest_state("q22_rescue") != 1:
+		message.emit("……他警惕地看着你。")
+		return false
+	_quest_mark_npc_rescued("q22_rescue", a)
+	var q: Dictionary = QuestDB.QUESTS["q22_rescue"]
+	var need: int = int(q.get("objective", {}).get("count", 3))
+	var prog: int = int(Game.character["quests"]["q22_rescue"].get("progress", 0))
+	Audio.sfx("pickup", 0.04, -8.0)
+	message.emit("已解救 %d/%d 名野蛮人。" % [prog, need])
+	if prog >= need:
+		_complete_objective("q22_rescue", q)
+	return true
+
+
+func _quest_monster_hooks(a: Actor) -> void:
+	if a.id == "hephasto" and _quest_state("q20_hellforge") == 1 and _count_item("hellforge_hammer") == 0:
+		var hi: Dictionary = ItemGen.make_quest_item("hellforge_hammer")
+		if not hi.is_empty():
+			_drop_item_at(hi, a.position)
+			message.emit("海法斯托丢下了地狱熔炉之锤。")

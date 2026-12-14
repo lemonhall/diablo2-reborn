@@ -70,6 +70,7 @@ func new_character(cls_id: String, char_name: String, hardcore: bool = false) ->
 		"inv": [], "stash": [], "belt": [null, null, null, null],
 		"equip": {"helm": null, "amulet": null, "armor": null, "weapon": null, "shield": null,
 			"gloves": null, "belt": null, "boots": null, "ring1": null, "ring2": null},
+		"bonuses": {"life": 0, "mana": 0, "res": 0},
 		"area": "rogue_encampment", "difficulty": 0, "seed": randi() % 1000000 + 1,
 		"quests": {}, "waypoints": ["rogue_encampment"],
 		"unlocks": {"next_act": 1, "merc": false, "cain": false, "nightmare": false, "hell": false},
@@ -406,9 +407,10 @@ func recalc_stats(fill: bool = false) -> void:
 	var s_vit: int = int(c["vit"]) + int(mods.get("vit", 0.0))
 	var s_energy: int = int(c["energy"]) + int(mods.get("energy", 0.0))
 	var lvl: int = int(c["level"])
-	var life_base: float = float(cd["life"]) + float(lvl - 1) * float(cd["life_per_level"]) + float(s_vit) * float(cd["life_per_vit"])
+	var bon: Dictionary = c.get("bonuses", {})
+	var life_base: float = float(cd["life"]) + float(lvl - 1) * float(cd["life_per_level"]) + float(s_vit) * float(cd["life_per_vit"]) + float(bon.get("life", 0))
 	var life: float = (life_base + float(mods.get("life", 0.0))) * (1.0 + float(mods.get("life_pct", 0.0)) / 100.0)
-	var mana_base: float = float(cd["mana"]) + float(lvl - 1) * float(cd["mana_per_level"]) + float(s_energy) * float(cd["mana_per_energy"])
+	var mana_base: float = float(cd["mana"]) + float(lvl - 1) * float(cd["mana_per_level"]) + float(s_energy) * float(cd["mana_per_energy"]) + float(bon.get("mana", 0))
 	var mana: float = (mana_base + float(mods.get("mana", 0.0))) * (1.0 + float(mods.get("mana_pct", 0.0)) / 100.0)
 	var stam_base: float = float(cd["stamina"]) + float(lvl - 1) * float(cd["stamina_per_level"])
 	var stamina: float = stam_base * (1.0 + (float(mods.get("stamina_pct", 0.0)) + float(pas["stamina_pct"])) / 100.0)
@@ -464,7 +466,7 @@ func recalc_stats(fill: bool = false) -> void:
 	# resists
 	var res := {}
 	for el in ["fire", "cold", "light", "poison"]:
-		var rv: float = float(mods.get("res_" + el, 0.0)) + float(mods.get("all_res", 0.0))
+		var rv: float = float(mods.get("res_" + el, 0.0)) + float(mods.get("all_res", 0.0)) + float(bon.get("res", 0))
 		res[el] = clampf(rv, -100.0, 80.0)
 	# speeds
 	var ias: float = float(mods.get("ias", 0.0))
@@ -976,6 +978,12 @@ func use_scroll(item: Dictionary, target_item = null) -> bool:
 			message.emit("这里已经是城镇")
 			return false
 		world.open_town_portal()
+	elif eff == "resistance":
+		var bon: Dictionary = character.get("bonuses", {})
+		character["bonuses"] = bon
+		bon["res"] = int(bon.get("res", 0)) + int(b.get("amount", 10))
+		recalc_stats(false)
+		message.emit("所有抗性永久 +%d%%" % int(b.get("amount", 10)))
 	# consume
 	if b.get("kind") == "tome":
 		item["qty"] = int(item.get("qty", 0)) - 1

@@ -230,6 +230,20 @@ func _build_root() -> void:
 					world.on_interact_cain(npc)
 					ui.close_panel("dialog")
 				, UITheme.GOLD_HI)
+			"rescue_anya":
+				_opt_btn("用解冻药剂救醒她", func():
+					if world.on_interact_frozen_anya(npc):
+						ui.close_panel("dialog")
+					else:
+						_set_line("她需要一瓶解冻药剂……哈洛加斯的马拉有卖。", UITheme.YELLOW)
+				, UITheme.GOLD_HI)
+			"rescue_barbarian":
+				_opt_btn("解开束缚，救出他", func():
+					if world.on_interact_barbarian(npc):
+						ui.close_panel("dialog")
+					else:
+						_set_line("……他只是警惕地看着你。", UITheme.DIM)
+				, UITheme.GOLD_HI)
 			"talk":
 				_opt_btn("结束对话", func(): ui.close_panel("dialog"))
 			_:
@@ -352,6 +366,8 @@ func _build_shop() -> void:
 	for it2 in Game.character["inv"].duplicate():
 		if not (it2 is Dictionary):
 			continue
+		if str(ItemGen.base_of(it2).get("kind", "")) == "quest" or str(it2.get("base", "")) == "scroll_resistance":
+			continue
 		var row2 := HBoxContainer.new()
 		row2.add_theme_constant_override("separation", 8)
 		row2.custom_minimum_size = Vector2(800, 40)
@@ -407,6 +423,9 @@ func _buy(idx: int) -> void:
 
 func _sell(it: Dictionary) -> void:
 	if not (it is Dictionary) or not Game.character["inv"].has(it):
+		return
+	if str(ItemGen.base_of(it).get("kind", "")) == "quest" or str(it.get("base", "")) == "scroll_resistance":
+		ui.hud.add_message("任务物品不能出售")
 		return
 	if not it.get("identified", true):
 		ui.hud.add_message("未鉴定的物品商人不会收购")
