@@ -90,7 +90,9 @@ powershell -File tools\run_godot.ps1 -GodotArgs "--resolution 1600x900 --quit-af
 
 调试参数：`--scenario=title|world|play|autotest|showcase`、`--area=<id>`、`--cls=<class>`、`--lvl=<n>`、`--skills=a,b,c`、`--skill_lvl=<n>`、`--stuff=1`（测试物品/金币）、`--unlock_all=1`、`--mobs=<n>`、`--cast=<skill_id>`、`--open=inv|char|skill|quest|dialog|shop|gamble|merc|stash|pause|waypoint`、`--shot=<path>`、`--frames=<n>`；角色特写舞台：`--scenario=showcase --kinds=hero_paladin,fallen,knight --poses=idle,attack:0.45,cast:0.45,dead:0.85 --spacing=1.35 --shot=<path>`。
 
-角色设计对比与动画姿态表见 `shots/showcase_before.png`（旧版）、`shots/showcase_v2_heroes.png`、`shots/showcase_v2_monsters1.png`、`shots/showcase_v2_monsters2.png`、`shots/showcase_v2_poses.png`。
+角色设计对比与动画姿态表见 `shots/showcase_before.png`（旧版）、`shots/showcase_v2_heroes.png`、`shots/showcase_v2_monsters1.png`、`shots/showcase_v2_monsters2.png`、`shots/showcase_v2_poses.png`；非类人怪物 v2 见 `shots/showcase_v2_creatures1.png`（硬毛老鼠/蜘蛛/圣甲虫）、`shots/showcase_v2_creatures2.png`（血鹰/魔虫）、`shots/showcase_v2_spider.png`、`shots/showcase_v2_maggot.png`。
+
+非类人怪物（v2）：硬毛老鼠=放样躯干+30 根背刺+长耳獠牙+刺尾，四足改为两段关节 IK 步态；蜘蛛/圣甲虫=分节八足/六足 IK（膝部外拱、对角步态摆足落地）、八眼/螯牙/纺器与甲壳鞘翅、头角、发光斑纹；血鹰=双层羽片的翅膀（8 主羽+5 覆羽）、扇尾、爪与头冠，振翅/俯冲；魔虫=10 节体节 + 环节环带 + 背刺 + 弯曲大颚/触须/牙列，行走为蛇形波动、攻击为抬头蓄力→扑咬。
 
 ## 已知限制
 

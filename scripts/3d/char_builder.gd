@@ -52,13 +52,13 @@ static func build(actor_kind: String, tint: Color = Color.WHITE, scale_override:
 	var spec: Dictionary = SPECS.get(actor_kind, SPECS["zombie"])
 	match str(spec.get("type", "humanoid")):
 		"quad":
-			return _build_quad(spec, tint, scale_override)
+			return CharCreatures2.build_quad(spec, tint, scale_override)
 		"spider":
-			return _build_spider(spec, tint, scale_override)
+			return CharCreatures2.build_spider(spec, tint, scale_override)
 		"worm":
-			return _build_worm(spec, tint, scale_override)
+			return CharCreatures2.build_worm(spec, tint, scale_override)
 		"bird":
-			return _build_bird(spec, tint, scale_override)
+			return CharCreatures2.build_bird(spec, tint, scale_override)
 		_:
 			return CharBuilder2.build_humanoid(spec, tint, scale_override, actor_kind)
 

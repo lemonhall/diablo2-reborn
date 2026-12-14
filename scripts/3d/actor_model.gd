@@ -767,93 +767,147 @@ func _collect_mi(node: Node3D, base_xf: Transform3D, groups: Dictionary) -> void
 
 
 # ===========================================================================
-# LEGACY CREATURE ANIMATIONS (spider / quad / worm / bird)
+# CREATURE ANIMATIONS v2 (IK legs for quad/spider, flap/bank for birds, undulating worm)
 # ===========================================================================
 func _anim_spider(_delta: float) -> void:
 	var body: Node3D = rig.get("body")
 	if body == null:
 		return
-	var hunch := sin(t * 1.5) * 0.02
-	body.position.y = float(base.get("body_y", 1.05)) + hunch + absf(sin(phase)) * 0.02 * move_amp
-	body.rotation.x = 0.05 * move_amp + hunch * 0.3
-	body.rotation.z = sin(phase) * 0.04 * move_amp
-	var legs: Array = extra.get("legs", [])
-	for L in legs:
-		var j1: Node3D = L[0]
-		var j2: Node3D = L[1]
-		var side: float = L[2]
-		var idx: float = L[3]
-		var ph := phase * 1.0 + (idx * 1.6) + (side * 0.8) + (PI if int(idx) % 2 == 1 else 0.0)
-		var swing := sin(ph) * move_amp
-		var lift := maxf(0.0, cos(ph)) * move_amp
-		j1.rotation.y = -side * (idx - 1.5) * float(base.get("leg_yaw", 0.3)) + swing * 0.22 * side
-		j1.rotation.z = (float(base.get("leg_spread", 0.8)) - lift * 0.3) * side
-		j2.rotation.z = (-1.3 + lift * 0.55) * side
 	var p := _action_progress()
+	var lunge := 0.0
 	if p >= 0.0 and action == "attack":
-		var lunge := sin(p * PI)
-		body.position.z = 0.45 * lunge
-		body.rotation.x += 0.25 * lunge
-	else:
-		body.position.z = 0.0
+		lunge = sin(p * PI) * 0.5
+	body.position = Vector3(0.0, float(base.get("body_y", 0.84)) + sin(t * 1.5) * 0.012 + sin(phase * 2.0) * 0.02 * move_amp, lunge)
+	body.rotation = Vector3(0.045 * move_amp + sin(t * 1.5) * 0.01 + sin(p * PI) * 0.2 * (1.0 if p >= 0.0 and action == "attack" else 0.0), 0.0, sin(phase) * 0.035 * move_amp)
+	var stride: float = float(base.get("stride", 0.2)) * move_amp
+	var lift_h: float = float(base.get("lift", 0.11)) * move_amp
+	var gy: float = -body.position.y
+	for leg0 in extra.get("legs", []):
+		var leg: Dictionary = leg0
+		var upper: Node3D = leg["upper"]
+		var lower: Node3D = leg["lower"]
+		var side: float = float(leg.get("side", 1.0))
+		var k: int = int(leg.get("k", 0))
+		var rest: Vector3 = leg["rest"]
+		var ph: float = phase + float(k) * 1.55 + (PI if side > 0.0 else 0.0)
+		var z_stride: float = stride * cos(ph)
+		var lift: float = maxf(0.0, -sin(ph)) * lift_h
+		var target := Vector3(rest.x - body.position.x, gy + 0.012 + lift, rest.z - body.position.z + z_stride)
+		var dx: float = target.x - upper.position.x
+		var dy: float = target.y - upper.position.y
+		var dz: float = target.z - upper.position.z
+		var l1: float = float(leg["L1"])
+		var l2: float = float(leg["L2"])
+		var r: float = sqrt(dx * dx + dz * dz)
+		var h: float = -dy
+		var d: float = clampf(sqrt(r * r + h * h), 0.06, l1 + l2 - 0.006)
+		var beta: float = acos(clampf((d * d - l1 * l1 - l2 * l2) / (2.0 * l1 * l2), -1.0, 1.0))
+		var gamma: float = atan2(l2 * sin(beta), l1 + l2 * cos(beta))
+		var alpha: float = atan2(r, maxf(h, 0.001)) + gamma
+		var psi: float = atan2(-dz * side, dx * side)
+		upper.rotation = Vector3(0.0, psi, side * alpha)
+		lower.rotation = Vector3(0.0, 0.0, -side * beta)
 
 
 func _anim_quad(_delta: float) -> void:
 	var body: Node3D = rig.get("body")
 	if body == null:
 		return
-	body.position.y = float(base.get("body_y", 0.62)) + sin(t * 2.0) * 0.015 + absf(sin(phase)) * 0.02 * move_amp
-	body.rotation.x = sin(phase * 2.0) * 0.03 * move_amp
-	var legs: Array = extra.get("legs", [])
-	for L in legs:
-		var j: Node3D = L[0]
-		var idx: int = L[1]
-		var front: float = L[2]
-		var side: float = L[3]
-		var ph := phase + (0.0 if side > 0 else PI) + (PI if front > 0 else 0.0)
-		j.rotation.x = -sin(ph) * 0.55 * move_amp
-	if rig.has("head"):
-		(rig["head"] as Node3D).rotation.x = sin(t * 1.4) * 0.06
-	if rig.has("tail"):
-		(rig["tail"] as Node3D).rotation.y = sin(t * 3.0 + phase) * 0.4
 	var p := _action_progress()
-	if p >= 0.0 and action == "attack":
-		body.position.z = sin(p * PI) * 0.35
-		body.rotation.x = sin(p * PI) * 0.2
+	var attacking: bool = p >= 0.0 and action == "attack"
+	var lunge := 0.0
+	var rear := 0.0
+	if attacking:
+		lunge = sin(p * PI) * 0.32
+		rear = sin(p * PI) * 0.12
+	body.position = Vector3(0.0, float(base.get("body_y", 0.64)) + sin(t * 2.0) * 0.01 + sin(phase * 2.0) * 0.018 * move_amp + rear, lunge)
+	body.rotation = Vector3(sin(phase * 2.0) * 0.025 * move_amp - rear * 0.6 + (sin(p * PI) * 0.16 if attacking else 0.0), 0.0, sin(phase) * 0.025 * move_amp)
+	var stride: float = 0.2 * move_amp
+	var lift_h: float = 0.08 * move_amp
+	var gy: float = -body.position.y
+	var ankle: float = float(base.get("ankle", 0.055))
+	for leg0 in extra.get("legs", []):
+		var leg: Dictionary = leg0
+		var upper: Node3D = leg["upper"]
+		var lower: Node3D = leg["lower"]
+		var side: float = float(leg.get("side", 1.0))
+		var front: float = float(leg.get("front", 1.0))
+		var root: Vector3 = leg["root"]
+		var ph: float = phase + (0.0 if side > 0.0 else PI) + (PI if front > 0.0 else 0.0)
+		var z_off: float = stride * cos(ph)
+		var lift: float = maxf(0.0, -sin(ph)) * lift_h
+		var target := Vector3(root.x, gy + ankle + 0.02 + lift, root.z + 0.02 - body.position.z + z_off)
+		var dy: float = target.y - upper.position.y
+		var dz: float = target.z - upper.position.z
+		var l1: float = float(base.get("leg_l1", 0.2))
+		var l2: float = float(base.get("leg_l2", 0.22))
+		var d: float = clampf(sqrt(dy * dy + dz * dz), 0.05, l1 + l2 - 0.004)
+		var beta: float = acos(clampf((d * d - l1 * l1 - l2 * l2) / (2.0 * l1 * l2), -1.0, 1.0))
+		var gamma: float = atan2(l2 * sin(beta), l1 + l2 * cos(beta))
+		var phi: float = atan2(dz, -dy)
+		var alpha: float = phi + gamma
+		upper.rotation = Vector3(-alpha, 0.0, 0.0)
+		lower.rotation = Vector3(beta, 0.0, 0.0)
+	if rig.has("head"):
+		var head: Node3D = rig["head"]
+		head.rotation.x = sin(t * 1.6) * 0.05 + (0.25 * sin(p * PI) if attacking else 0.0)
+		head.rotation.y = sin(t * 0.8 + 0.5) * 0.12 * (1.0 - move_amp * 0.5)
+	if rig.has("tail"):
+		var tail: Node3D = rig["tail"]
+		tail.rotation = Vector3(sin(t * 2.4) * 0.08, sin(t * 3.0 + phase) * 0.32, 0.0)
 
 
 func _anim_worm(_delta: float) -> void:
 	var segs: Array = extra.get("segments", [])
-	var n := segs.size()
+	var n: int = segs.size()
+	if n == 0:
+		return
 	var p := _action_progress()
-	var lunge := sin(p * PI) * 0.5 if (p >= 0.0 and action == "attack") else 0.0
+	var lunge := 0.0
+	var rear := 0.0
+	if p >= 0.0 and action == "attack":
+		if p < 0.35:
+			rear = sin(p / 0.35 * PI) * 0.42
+		else:
+			lunge = sin((p - 0.35) / 0.65 * PI) * 0.65
+	var pts: Array = []
+	for i in n:
+		var f: float = float(i) / float(maxi(1, n - 1))
+		var z: float = lerpf(-1.05, 1.0, f) + lunge * f
+		var x: float = sin(t * 3.0 - f * 4.3) * 0.23 * (0.32 + 0.68 * move_amp) + sin(t * 1.2 - f * 2.0) * 0.045
+		var y: float = 0.24 + sin(t * 3.0 - f * 4.3 + 1.1) * 0.055 * (0.45 + move_amp) + f * 0.22 + rear * f * 0.55
+		pts.append(Vector3(x, y, z))
 	for i in n:
 		var seg: Node3D = segs[i]
-		var f := float(i) / float(max(1, n - 1))
-		var z := lerpf(-1.1, 1.1, f) + lunge * f
-		var x := sin(t * 3.0 - f * 4.5) * 0.22 * (0.5 + 0.5 * sin(phase * 0.8 + f * 2.0)) * (0.4 + move_amp) + sin(t * 1.5 - f * 2.0) * 0.06
-		seg.position = Vector3(x, 0.42 + sin(t * 3.0 - f * 4.5 + 1.2) * 0.05 * (0.4 + move_amp) + (1.0 - f) * 0.12, z)
-		seg.rotation.y = cos(t * 3.0 - f * 4.5) * 0.35 * (0.4 + move_amp)
-		seg.rotation.x = sin(p * PI) * 0.3 if (p >= 0.0 and action == "attack") else 0.0
+		seg.position = pts[i]
+		var prev: Vector3 = pts[maxi(0, i - 1)]
+		var nxt: Vector3 = pts[mini(n - 1, i + 1)]
+		var dirv: Vector3 = nxt - prev
+		seg.rotation.y = atan2(dirv.x, dirv.z)
+		seg.rotation.x = -atan2(dirv.y, Vector2(dirv.x, dirv.z).length())
+		seg.rotation.z = sin(t * 2.2 - float(i) * 0.6) * 0.12
 
 
 func _anim_bird(_delta: float) -> void:
 	var body: Node3D = rig.get("body")
 	if body == null:
 		return
-	var flap_speed := 9.0 * (0.5 + move_amp)
-	var flap := sin(t * flap_speed) * 0.65
-	body.position.y = float(base.get("body_y", 2.1)) + sin(t * 2.0) * 0.12 + sin(phase) * 0.03 * move_amp
-	body.rotation.x = 0.25 * move_amp
-	if rig.has("wing_l"):
-		(rig["wing_l"] as Node3D).rotation.z = 0.2 + flap
-	if rig.has("wing_r"):
-		(rig["wing_r"] as Node3D).rotation.z = -0.2 - flap
-	if rig.has("tail"):
-		(rig["tail"] as Node3D).rotation.x = sin(t * 3.0) * 0.1
 	var p := _action_progress()
+	var dive := 0.0
 	if p >= 0.0 and action == "attack":
-		body.rotation.x += sin(p * PI) * 0.5
-		body.position.z = sin(p * PI) * 0.5
-	else:
-		body.position.z = 0.0
+		dive = sin(p * PI)
+	var flap_speed: float = 9.6 * (0.58 + 0.55 * move_amp)
+	var flap: float = sin(t * flap_speed) * (0.5 - 0.1 * move_amp)
+	body.position = Vector3(0.0, float(base.get("body_y", 2.02)) + sin(t * 1.7) * 0.08 + sin(phase * 0.6) * 0.035 * move_amp, dive * 0.45)
+	body.rotation = Vector3(0.18 * move_amp + dive * 0.6, 0.0, sin(t * 0.9) * 0.05 + sin(phase * 0.5) * 0.06 * move_amp)
+	if rig.has("wing_l"):
+		(rig["wing_l"] as Node3D).rotation = Vector3(0.0, 0.0, -(0.12 + flap))
+	if rig.has("wing_r"):
+		(rig["wing_r"] as Node3D).rotation = Vector3(0.0, 0.0, 0.12 + flap)
+	if rig.has("head"):
+		var head: Node3D = rig["head"]
+		head.rotation.x = -0.12 * move_amp - dive * 0.2 + sin(t * 1.3) * 0.04
+		head.rotation.y = sin(t * 0.7) * 0.1
+	if rig.has("tail"):
+		var tail: Node3D = rig["tail"]
+		tail.rotation = Vector3(sin(t * flap_speed + 0.7) * 0.08, sin(t * 2.2 + phase) * 0.15, 0.0)
