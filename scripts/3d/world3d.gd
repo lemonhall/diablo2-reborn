@@ -1752,9 +1752,33 @@ func _open_chest(ch: Dictionary) -> void:
 
 func _ground_item_at(p: Vector3) -> Dictionary:
 	for it in world_items:
-		if it["pos"].distance_to(p) < 1.3:
+		if it["pos"].distance_to(p) < 1.7:
 			return it
 	return {}
+
+
+func _ground_item_at_screen(screen_pos: Vector2, wp: Vector3) -> Dictionary:
+	# prefer the item whose floating icon / label is under the cursor on screen,
+	# so clicking a name/beam doesn't get mis-mapped to the ground behind it
+	if camera != null:
+		var best: Dictionary = {}
+		var best_d := 1e9
+		for it in world_items:
+			if it == null:
+				continue
+			var ipos: Vector3 = it["pos"]
+			for hh in [0.45, 1.1]:
+				var wpos: Vector3 = ipos + Vector3(0, hh, 0)
+				if camera.is_position_behind(wpos):
+					continue
+				var sp: Vector2 = camera.unproject_position(wpos)
+				var d: float = sp.distance_to(screen_pos)
+				if d < 86.0 and d < best_d:
+					best_d = d
+					best = it
+		if not best.is_empty():
+			return best
+	return _ground_item_at(wp)
 
 
 func _object_at(p: Vector3) -> Dictionary:
@@ -1789,7 +1813,7 @@ func _on_left_click(pos: Vector2, shift: bool) -> void:
 	if npc != null:
 		_start_interact({"kind": "npc", "target": npc}, npc.position, 2.2)
 		return
-	var it := _ground_item_at(wp)
+	var it := _ground_item_at_screen(pos, wp)
 	if not it.is_empty():
 		_ensure_entry_reachable(it)
 		_start_interact({"kind": "item", "entry": it}, it["pos"], 1.1)
@@ -3106,8 +3130,10 @@ func _label_node(text: String, color: Color, size: float = 1.0) -> Label3D:
 
 func _update_world_items(_delta: float) -> void:
 	# auto pickup gold & labels visibility
+	# iterate a copy: _pickup_ground_item() erases from world_items, and mutating the
+	# array while iterating made the loop skip (and silently drop) neighboring entries
 	var keep: Array = []
-	for it in world_items:
+	for it in world_items.duplicate():
 		if it["kind"] == "gold" and hero != null and not hero.is_dead:
 			if Vector2(it["pos"].x - hero.position.x, it["pos"].z - hero.position.z).length() < 1.5:
 				_pickup_ground_item(it)

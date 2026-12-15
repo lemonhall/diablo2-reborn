@@ -1200,6 +1200,21 @@ func _run_autotest() -> void:
 		world._pickup_ground_item(ent)
 		drop_ok = drop_ok and relocate_ok and Game.character["inv"].has(drop_it2)
 	print("AUTOTEST ground_drop reachable=", drop_ok, " relocated=", relocate_ok)
+	# ---------- auto gold pickup must not drop neighboring world items
+	var gold_it2: Dictionary = {"gold": 5, "uid": -1}
+	world.spawn_ground_item(gold_it2, world.hero.position + Vector3(0.2, 0, 0), false)
+	var near_it2: Dictionary = ItemGen.base_item("buckler")
+	world.spawn_ground_item(near_it2, world.hero.position + Vector3(0.8, 0, 0.3), false)
+	var gold_entry2: Dictionary = {}
+	var near_entry2: Dictionary = {}
+	for wi5 in world.world_items:
+		if wi5.get("item") == gold_it2:
+			gold_entry2 = wi5
+		if wi5.get("item") == near_it2:
+			near_entry2 = wi5
+	world._update_world_items(0.016)
+	var gold_keep_ok: bool = not gold_entry2.is_empty() and not near_entry2.is_empty() and not world.world_items.has(gold_entry2) and world.world_items.has(near_entry2)
+	print("AUTOTEST ground_keep gold_picked_and_item_kept=", gold_keep_ok)
 	# ---------- openable chests
 	var cnode: Node3D = PropFactory.make("chest1", 42)
 	cnode.position = world.hero.position + Vector3(3.4, 0, 1.0)
@@ -1221,6 +1236,23 @@ func _run_autotest() -> void:
 	var double_open_ok: bool = world.world_items.size() == drops_now
 	var chest_rich: bool = (drops_after - drops_before) >= 5
 	print("AUTOTEST chest detect=", chest_detect, " opened=", chest_opened, " loot=", drops_after - drops_before, " rich=", chest_rich, " lid_open=", lid_rot < -0.5, " no_double=", double_open_ok)
+	# click a chest drop's floating label on screen -> hero walks over and picks it up
+	var pick_entry: Dictionary = {}
+	for wi4 in world.world_items:
+		if str(wi4.get("kind", "")) == "item":
+			pick_entry = wi4
+			break
+	var click_pick := false
+	if not pick_entry.is_empty() and world.camera != null:
+		world.hero.position = world._find_nearby_free(cnode.position, 1.6)
+		world.hero.path.clear()
+		await _wait_frames(40)
+		var wpos2: Vector3 = pick_entry["pos"] + Vector3(0, 1.1, 0)
+		var sp2: Vector2 = world.camera.unproject_position(wpos2)
+		world._on_left_click(sp2, false)
+		await _wait_frames(160)
+		click_pick = not world.world_items.has(pick_entry) and Game.character["inv"].has(pick_entry["item"])
+	print("AUTOTEST chest click_pick=", click_pick)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9
