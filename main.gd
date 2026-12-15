@@ -1157,6 +1157,42 @@ func _run_autotest() -> void:
 	Game.delete_slot(9)
 	Game.current_slot = 9
 	print("AUTOTEST save_ui picker=", save_ui_ok, " overwrite_confirm=", confirm_ok, " autosave=", auto_ok)
+	# ---------- unreachable ground drops get relocated to reachable tiles
+	Game.new_character("necromancer", "拾取测试", false)
+	Game.current_slot = 9
+	world.enter_area("blood_moor")
+	await _wait_frames(2)
+	var blocked_tile := Vector2i(-1, -1)
+	for by in int(world.map.h):
+		for bx in int(world.map.w):
+			if int(world.map.blocked[by * int(world.map.w) + bx]) == 1:
+				blocked_tile = Vector2i(bx, by)
+				break
+		if blocked_tile.x >= 0:
+			break
+	var drop_it2: Dictionary = ItemGen.base_item("long_staff")
+	world.spawn_ground_item(drop_it2, world.tile_center(blocked_tile.x, blocked_tile.y), false)
+	var drop_entry2: Dictionary = {}
+	for wi3 in world.world_items:
+		if wi3.get("item") == drop_it2:
+			drop_entry2 = wi3
+			break
+	var drop_ok := false
+	var relocate_ok := false
+	if not drop_entry2.is_empty():
+		var dtt: Vector2i = world.world_to_tile(drop_entry2["pos"])
+		drop_ok = world._tile_free(dtt.x, dtt.y) and world._tile_reachable(world.hero.position, dtt)
+		# force it onto an unreachable blocked tile, then click-relocation helper must bring it back
+		var ent: Dictionary = world.world_items[world.world_items.find(drop_entry2)]
+		ent["pos"] = world.tile_center(blocked_tile.x, blocked_tile.y)
+		if ent.get("node") != null:
+			ent["node"].position = ent["pos"]
+		world._ensure_entry_reachable(ent)
+		var nt2: Vector2i = world.world_to_tile(ent["pos"])
+		relocate_ok = world._tile_reachable(world.hero.position, nt2) and world.hero.dist_to(ent["pos"]) < 3.5
+		world._pickup_ground_item(ent)
+		drop_ok = drop_ok and relocate_ok and Game.character["inv"].has(drop_it2)
+	print("AUTOTEST ground_drop reachable=", drop_ok, " relocated=", relocate_ok)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9

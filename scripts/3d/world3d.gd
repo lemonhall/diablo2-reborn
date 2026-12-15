@@ -322,6 +322,61 @@ func _nearest_free_tile(t: Vector2i, max_r: int = 24) -> Vector2i:
 	return t
 
 
+func _tile_reachable(from_pos: Vector3, tt: Vector2i) -> bool:
+	if astar == null or not _tile_free(tt.x, tt.y):
+		return false
+	var a := world_to_tile(from_pos)
+	if not _tile_free(a.x, a.y):
+		a = _nearest_free_tile(a, 4)
+	if a == tt:
+		return true
+	var pts: Array = astar.get_id_path(a, tt)
+	return not pts.is_empty()
+
+
+func _reachable_free_tile_near(pos: Vector3, max_r: int = 8) -> Vector2i:
+	var t0 := world_to_tile(pos)
+	if not _tile_free(t0.x, t0.y):
+		t0 = _nearest_free_tile(t0, 12)
+	if hero == null:
+		return t0 if _tile_free(t0.x, t0.y) else Vector2i(0, 0)
+	if _tile_reachable(hero.position, t0):
+		return t0
+	for r in range(1, max_r + 1):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if absi(dx) != r and absi(dy) != r:
+					continue
+				var tt := Vector2i(t0.x + dx, t0.y + dy)
+				if not _tile_free(tt.x, tt.y):
+					continue
+				if _tile_reachable(hero.position, tt):
+					return tt
+	# last resort: a free tile right next to the hero
+	var ht: Vector2i = world_to_tile(hero.position)
+	if not _tile_free(ht.x, ht.y):
+		ht = _nearest_free_tile(ht, 6)
+	return ht
+
+
+func _ensure_entry_reachable(entry: Dictionary) -> void:
+	if hero == null or entry.is_empty():
+		return
+	var et: Vector2i = world_to_tile(entry["pos"])
+	if _tile_reachable(hero.position, et):
+		return
+	var np: Vector3 = _find_nearby_free(hero.position, 2.0)
+	var nt: Vector2i = world_to_tile(np)
+	if not _tile_reachable(hero.position, nt):
+		nt = world_to_tile(hero.position)
+		if not _tile_free(nt.x, nt.y):
+			nt = _nearest_free_tile(nt, 6)
+		np = tile_center(nt.x, nt.y)
+	entry["pos"] = np
+	if entry.get("node") != null and is_instance_valid(entry["node"]):
+		entry["node"].position = np
+
+
 func _build_astar() -> void:
 	astar = AStarGrid2D.new()
 	astar.region = Rect2i(0, 0, map.w, map.h)
@@ -1652,6 +1707,7 @@ func _on_left_click(pos: Vector2, shift: bool) -> void:
 		return
 	var it := _ground_item_at(wp)
 	if not it.is_empty():
+		_ensure_entry_reachable(it)
 		_start_interact({"kind": "item", "entry": it}, it["pos"], 1.1)
 		return
 	var obj := _object_at(wp)
@@ -2889,9 +2945,7 @@ func spawn_ground_item(item: Dictionary, pos: Vector3, scatter: bool = true) -> 
 	if scatter:
 		var dirv := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized() * rng.randf_range(0.4, 1.4)
 		pos += dirv
-	var t := world_to_tile(pos)
-	if not _tile_free(t.x, t.y):
-		t = _nearest_free_tile(t, 10)
+	var t := _reachable_free_tile_near(pos)
 	pos = tile_center(t.x, t.y)
 	var node := Node3D.new()
 	fx_root.add_child(node)
