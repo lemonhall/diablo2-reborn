@@ -1021,12 +1021,39 @@ func _run_autotest() -> void:
 	var invp: Control = game_ui.panels.get("inv", null)
 	var hit_bottom := false
 	if invp != null and str(invp.get("mode")) == "inv" and staff_in_inv:
-		var origin2: Vector2 = invp.get("_inv_origin")
-		var test_pos: Vector2 = origin2 + Vector2(float(int(staff_t2.get("ix", 0))) * 54.0 + 8.0, float(int(staff_t2.get("iy", 0))) * 54.0 + 54.0 * 3.0 + 8.0)
+		var staff_rr: Rect2 = invp.call("_inv_rect", staff_t2)
+		var test_pos: Vector2 = staff_rr.position + Vector2(5.0, staff_rr.size.y - 5.0)
 		var hh2: Dictionary = invp.call("_hit_test", test_pos)
 		hit_bottom = hh2.get("item") == staff_t2
 	game_ui.close_panel("inv")
 	print("AUTOTEST inventory blocked_first=", staff_blocked0, " auto_pack=", pack_ok, " staff_placed=", staff_in_inv, " overlaps=", inv_overlap, " size=", Game._item_size(staff_t2), " hit_bottom_cell=", hit_bottom)
+	# ---------- 10x20 capacity + wild pickup survives area transition
+	Game.new_character("necromancer", "容量测试", false)
+	Game.current_slot = 9
+	var fill_n := 0
+	for fi2 in 200:
+		if Game.add_item(ItemGen.make_consumable("potion_minor_heal"), "inv"):
+			fill_n += 1
+		else:
+			break
+	var over_fail: bool = not Game.add_item(ItemGen.make_consumable("potion_minor_heal"), "inv")
+	print("AUTOTEST inventory20 rows=", Game.INV_ROWS, " filled=", fill_n, " overflow_rejected=", over_fail)
+	Game.new_character("necromancer", "野外拾取测试", false)
+	Game.current_slot = 9
+	world.enter_area("blood_moor")
+	await _wait_frames(2)
+	var staff_pick: Dictionary = ItemGen.base_item("long_staff")
+	world.spawn_ground_item(staff_pick, world.hero.position + Vector3(1.2, 0, 0.6), false)
+	var wild_picked := false
+	for wi2 in world.world_items:
+		if wi2.get("item") == staff_pick:
+			world._pickup_ground_item(wi2)
+			wild_picked = Game.character["inv"].has(staff_pick)
+			break
+	world.enter_area("rogue_encampment")
+	await _wait_frames(2)
+	var kept_after_area: bool = Game.character["inv"].has(staff_pick)
+	print("AUTOTEST wild_pickup picked=", wild_picked, " kept_after_town=", kept_after_area)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9

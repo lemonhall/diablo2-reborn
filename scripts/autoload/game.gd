@@ -9,7 +9,7 @@ signal message(text: String)
 const SAVE_DIR := "user://saves/"
 const SETTINGS_PATH := "user://settings.json"
 const INV_COLS := 10
-const INV_ROWS := 4
+const INV_ROWS := 20
 const STASH_COLS := 6
 const STASH_ROWS := 8
 
@@ -732,8 +732,8 @@ func _find_free_and_set(key: String, item: Dictionary) -> bool:
 
 func _pack_scan(key: String, item: Dictionary) -> bool:
 	var sz := _item_size(item)
-	for ix in _cols(key):
-		for iy in range(_rows(key) - sz.y, -1, -1):
+	for iy in range(0, _rows(key) - sz.y + 1):
+		for ix in _cols(key):
 			if _fits(key, item, ix, iy, item):
 				item["ix"] = ix
 				item["iy"] = iy
