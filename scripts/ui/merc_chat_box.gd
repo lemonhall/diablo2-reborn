@@ -9,6 +9,7 @@ const DEFAULT_BASE := "https://api.deepseek.com/chat/completions"
 const DEFAULT_MODEL := "deepseek-flash"
 const CFG_PATH := "user://merc_ai_config.json"
 const DeepSeekProviderScript := preload("res://scripts/ai/deepseek_chat_provider.gd")
+const MercOrdersScript := preload("res://scripts/ai/merc_orders.gd")
 
 var ui = null
 var world = null
@@ -257,11 +258,30 @@ func _configure_agent() -> bool:
 	if not _tool_ready:
 		var tool_script = load("res://addons/openagentic/core/OATool.gd")
 		if tool_script != null:
-			oa.register_tool(tool_script.new("get_game_state", "读取当前游戏状态（玩家、地点、任务、佣兵、附近敌人）。无参数。", func(_input: Dictionary, _ctx: Dictionary):
+			oa.register_tool(tool_script.new("get_game_state", "读取当前游戏状态（玩家、地点、任务、佣兵、附近敌人、当前战术指令）。无参数。", func(_input: Dictionary, _ctx: Dictionary):
 				return {"text": _build_system_prompt()}
 			))
+			oa.register_tool(tool_script.new("merc_follow", "让佣兵恢复自由跟随：跟上玩家、回到玩家身边、自由行动。玩家说「跟上」「回来」「跟我走」「自由行动」时用。", func(_input: Dictionary, _ctx: Dictionary):
+				return MercOrdersScript.set_order("follow")
+			))
+			oa.register_tool(tool_script.new("merc_hold", "让佣兵原地固守当前位置（不跟随），只打靠近这个位置的敌人。玩家说「守在这」「待在这」「原地待命」「守住这里」「别乱跑」时用。", func(_input: Dictionary, _ctx: Dictionary):
+				return MercOrdersScript.set_order("hold")
+			))
+			oa.register_tool(tool_script.new("merc_defend", "让佣兵贴身保护玩家：靠近玩家，只打靠近玩家的敌人。玩家说「保护我」「防守」「别离我太远」「贴着点」时用。", func(_input: Dictionary, _ctx: Dictionary):
+				return MercOrdersScript.set_order("defend")
+			))
+			oa.register_tool(tool_script.new("merc_attack", "让佣兵主动进攻：主动搜索并攻击附近敌人。玩家说「冲上去」「主动进攻」「去杀光它们」「别等它们过来」时用。", func(input: Dictionary, _ctx: Dictionary):
+				return MercOrdersScript.set_order("attack", "auto", float(input.get("duration_sec", 0.0)))
+			, {"type": "object", "properties": {"duration_sec": {"type": "number", "description": "持续秒数；0 或不填表示直到新命令"}}}))
+			oa.register_tool(tool_script.new("merc_focus", "让佣兵集火一个敌人。pick: hero_target=玩家当前目标，nearest=离佣兵最近，strongest=血量最高，ranged=优先远程/施法敌人。玩家说「打那个法师」「集火最肉的」「优先射后排」时用。", func(input: Dictionary, _ctx: Dictionary):
+				return MercOrdersScript.set_order("focus", str(input.get("pick", "nearest")), float(input.get("duration_sec", 0.0)))
+			, {"type": "object", "properties": {"pick": {"type": "string", "enum": ["hero_target", "nearest", "strongest", "ranged"], "description": "选择集火目标的方式"}, "duration_sec": {"type": "number", "description": "持续秒数；0 或不填表示直到目标倒下或新命令"}}}))
+			oa.register_tool(tool_script.new("merc_regroup", "让佣兵撤回玩家身边并暂时停手不攻击。玩家说「撤回来」「别打了」「回到我身边」「先躲一下」时用。", func(input: Dictionary, _ctx: Dictionary):
+				return MercOrdersScript.set_order("regroup", "auto", float(input.get("duration_sec", 6.0)))
+			, {"type": "object", "properties": {"duration_sec": {"type": "number", "description": "停手秒数，默认 6 秒"}}}))
 		oa.set_approver(func(q: Dictionary, _ctx: Dictionary) -> bool:
-			return str(q.get("tool_name", "")) == "get_game_state"
+			var tn := str(q.get("tool_name", ""))
+			return tn == "get_game_state" or tn.begins_with("merc_")
 		)
 		_tool_ready = true
 	oa.system_prompt = _build_system_prompt()
@@ -324,8 +344,12 @@ func _on_agent_event(ev: Dictionary, nm: String) -> void:
 				_stream_buf = msg_txt
 				_show_stream(nm)
 		"tool.use":
-			if str(ev.get("name", "")) == "get_game_state":
+			var tn := str(ev.get("name", ""))
+			if tn == "get_game_state":
 				status_lbl.text = "%s 正在观察周围……" % nm
+				_reset_stream()
+			elif tn.begins_with("merc_"):
+				status_lbl.text = "%s 正在按你的指示行动……" % nm
 				_reset_stream()
 		"result":
 			var stop := str(ev.get("stop_reason", ""))
@@ -490,6 +514,8 @@ func _build_system_prompt() -> String:
 		mp_now = int(world.hero.mana)
 	var lines := PackedStringArray()
 	lines.append("你正在扮演《暗黑破坏神2：重生》中与玩家并肩作战的佣兵。始终以第一人称、符合角色身份的中文口语说话，每次回复 1 到 3 句，简短自然；可以聊战斗、当前处境、鼓励或提醒玩家，也可以像真正的战场同伴一样吐槽和闲聊。严禁提及“AI”“模型”“提示词”“系统消息”“API”“客服”等字眼，不要跳出角色，不要替玩家做决定，也不要改变任何游戏规则或数值。不要在回复里逐条复述下面的游戏状态，只在合适时自然引用。")
+	lines.append("【战术指令工具】当玩家用自然语言指挥你的战术动作时，你必须调用对应的工具，而不是只在嘴上答应：守在这/待命/别动→merc_hold；跟上/回来/跟我走→merc_follow；保护我/防守→merc_defend；冲上去/主动进攻→merc_attack；集火那个/先打法师→merc_focus；撤回来/别打了→merc_regroup。工具返回后，用角色口吻简短确认或回应。普通闲聊不要调用这些工具。")
+	lines.append("【你当前的战术指令】" + MercOrdersScript.describe(MercOrdersScript.current()) + "。")
 	lines.append("【佣兵身份】%s（%s），等级 %d，%s。%s" % [mname, mtype, mlvl, mstate, aura_txt])
 	lines.append("【玩家】%s，%s，等级 %d；生命 %d，法力 %d；金币 %d；难度 %s。" % [str(c.get("name", "冒险者")), cls_name, int(c.get("level", 1)), hp_now, mp_now, int(c.get("gold", 0)), diff_name])
 	lines.append("【地点】%s（本区域存活敌人 %d 只，18 格内 %d 只）。" % [area_name, alive_total, nearby])

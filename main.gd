@@ -917,12 +917,12 @@ func _run_autotest() -> void:
 		var configured_ok: bool = bool(chatbox.call("_configure_agent"))
 		if oa_node != null:
 			var oa_tools = oa_node.get("tools")
-			chat_framework = configured_ok and str(oa_node.get("save_id")) == ("slot_%d" % int(Game.current_slot)) and oa_node.get("provider") != null and str(oa_node.get("model")) != "" and oa_tools != null and oa_tools.has_method("names") and oa_tools.names().has("get_game_state")
+			chat_framework = configured_ok and str(oa_node.get("save_id")) == ("slot_%d" % int(Game.current_slot)) and oa_node.get("provider") != null and str(oa_node.get("model")) != "" and oa_tools != null and oa_tools.has_method("names") and oa_tools.names().has("get_game_state") and oa_tools.names().has("merc_hold") and oa_tools.names().has("merc_focus") and oa_tools.names().has("merc_attack")
 	var prov_script = load("res://scripts/ai/deepseek_chat_provider.gd")
 	var prov = prov_script.new("https://api.deepseek.com/chat/completions", "test-key", 1.0)
 	var conv_msgs = prov.call("_to_chat_messages", [{"role": "user", "content": "你好"}, {"type": "function_call", "call_id": "c1", "name": "get_game_state", "arguments": "{}"}, {"type": "function_call_output", "call_id": "c1", "output": "{\"text\":\"ok\"}"}], "系统提示")
 	var conv_ok: bool = conv_msgs is Array and conv_msgs.size() == 4 and str(conv_msgs[0].get("role", "")) == "system" and str(conv_msgs[1].get("role", "")) == "user" and str(conv_msgs[2].get("role", "")) == "assistant" and conv_msgs[2].has("tool_calls") and str(conv_msgs[3].get("role", "")) == "tool"
-	var chat_ok: bool = chat_open and chat_framework and conv_ok and chat_prompt.contains("佣兵") and chat_prompt.contains(str(Game.character.get("name", ""))) and chat_prompt.contains("罗格营地") and not GameUI.PANEL_SCRIPTS.has("chat")
+	var chat_ok: bool = chat_open and chat_framework and conv_ok and chat_prompt.contains("佣兵") and chat_prompt.contains(str(Game.character.get("name", ""))) and chat_prompt.contains("罗格营地") and chat_prompt.contains("merc_hold") and chat_prompt.contains("战术指令工具") and not GameUI.PANEL_SCRIPTS.has("chat")
 	print("AUTOTEST merc_chat hud_box=", chat_open, " context=", chat_ok, " framework=", chat_framework, " provider_conv=", conv_ok)
 	# aura merc: might raises hero dmg_pct (30 + 8*lvl = 100 at lvl 10)
 	var before_em: Dictionary = Game.equip_mods()
@@ -1382,6 +1382,39 @@ func _run_autotest() -> void:
 		await _wait_frames(80)
 		fight_ok = (not is_instance_valid(skel_t)) or skel_t.is_dead or skel_t.hp < skel_hp0
 	print("AUTOTEST summon_aggro target=", aggro_ok, " fight=", fight_ok)
+	# ---------- mercenary tactical orders (natural-language tools)
+	Game.new_character("paladin", "战术测试", false)
+	Game.current_slot = 9
+	Game.character["unlocks"]["merc"] = true
+	Game.character["level"] = 8
+	Game.gold_add(5000)
+	world.enter_area("blood_moor")
+	await _wait_frames(3)
+	var tact_ok := false
+	var tact_hold_ok := false
+	if Game.hire_mercenary("rogue_cold"):
+		world._respawn_mercenary(false)
+		await _wait_frames(2)
+		var tact_merc: Actor = null
+		for a7 in world.actors:
+			if a7 != null and is_instance_valid(a7) and a7.ally_kind == "merc" and not a7.is_dead:
+				tact_merc = a7
+				break
+		var tact_mob: Actor = null
+		for a8 in world.actors:
+			if a8 != null and is_instance_valid(a8) and a8.team == 2 and not a8.is_dead:
+				tact_mob = a8
+				break
+		if tact_merc != null and tact_mob != null:
+			tact_merc.position = world._find_nearby_free(tact_mob.position, 2.5)
+			var fres = MercOrders.set_order("focus", "nearest", 12.0)
+			var ford: Dictionary = Game.character["mercenary"].get("order", {})
+			tact_ok = bool(fres.get("ok", false)) and str(ford.get("mode", "")) == "focus" and int(ford.get("target_id", -1)) == tact_mob.get_instance_id()
+			var hres = MercOrders.set_order("hold")
+			var hord: Dictionary = Game.character["mercenary"].get("order", {})
+			tact_hold_ok = bool(hres.get("ok", false)) and str(hord.get("mode", "")) == "hold" and hord.get("anchor") is Array and (hord["anchor"] as Array).size() == 3
+			MercOrders.set_order("follow")
+	print("AUTOTEST merc_orders focus=", tact_ok, " hold=", tact_hold_ok)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9

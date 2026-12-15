@@ -224,6 +224,7 @@ func enter_area(id: String, from_area: String = "", dest_pos = null) -> void:
 		area_id = "rogue_encampment"
 	diff = int(Game.character.get("difficulty", 0))
 	Game.character["area"] = area_id
+	MercOrders.on_area_change()
 	Game.runtime_mods.clear()
 	in_town = str(area["kind"]) == "town"
 	cam_dist = 23.0 if in_town else 19.5
