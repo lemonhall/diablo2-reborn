@@ -12,6 +12,7 @@ var mode := "inv"
 var held: Dictionary = {}
 var tooltip_layer: Control
 var close_btn: Button
+var sort_btn: Button
 var _panel_rect := Rect2()
 var _inv_origin := Vector2.ZERO
 var _equip_origin := Vector2.ZERO
@@ -35,6 +36,16 @@ func _ready() -> void:
 	close_btn.focus_mode = Control.FOCUS_NONE
 	close_btn.pressed.connect(func(): ui.close_panel("inv"))
 	add_child(close_btn)
+	sort_btn = UITheme.small_button("整理背包", 15, 96, 30)
+	sort_btn.focus_mode = Control.FOCUS_NONE
+	sort_btn.pressed.connect(func():
+		if Game.sort_inventory():
+			ui.hud.add_message("背包已整理")
+		else:
+			ui.hud.add_message("背包放不下全部物品，请先卖掉/丢弃一些")
+		Audio.sfx("ui_click", 0.05, -8.0)
+		refresh())
+	add_child(sort_btn)
 	tooltip_layer = UICommon.make_tooltip_layer(self)
 	resized.connect(_layout)
 	call_deferred("_layout")
@@ -74,6 +85,9 @@ func _layout() -> void:
 		_stash_origin = _panel_rect.position + Vector2(608, 100)
 	close_btn.position = Vector2(_panel_rect.end.x - 124, _panel_rect.position.y + 18)
 	close_btn.size = Vector2(104, 30)
+	sort_btn.position = Vector2(_panel_rect.end.x - 124 - 104, _panel_rect.position.y + 18)
+	sort_btn.size = Vector2(96, 30)
+	sort_btn.visible = (mode == "inv")
 	queue_redraw()
 
 
@@ -105,7 +119,8 @@ func _hit_test(pos: Vector2) -> Dictionary:
 			if it is Dictionary:
 				if not held.is_empty() and held.get("item") == it and held.get("src", "") == "inv":
 					continue
-				var r2 := _grid_rect(_inv_origin, int(it.get("ix", 0)), int(it.get("iy", 0)), int(it.get("w", 1)), int(it.get("h", 1)))
+				var isz2: Vector2i = Game._item_size(it)
+				var r2 := _grid_rect(_inv_origin, int(it.get("ix", 0)), int(it.get("iy", 0)), isz2.x, isz2.y)
 				if r2.has_point(pos):
 					return {"kind": "inv", "item": it, "ix": int(it.get("ix", 0)), "iy": int(it.get("iy", 0))}
 		return {"kind": "inv", "item": null, "ix": -1, "iy": -1}
@@ -114,7 +129,8 @@ func _hit_test(pos: Vector2) -> Dictionary:
 			if it is Dictionary:
 				if not held.is_empty() and held.get("item") == it and held.get("src", "") == "stash":
 					continue
-				var r3 := _grid_rect(_stash_origin, int(it.get("ix", 0)), int(it.get("iy", 0)), int(it.get("w", 1)), int(it.get("h", 1)))
+				var isz3: Vector2i = Game._item_size(it)
+				var r3 := _grid_rect(_stash_origin, int(it.get("ix", 0)), int(it.get("iy", 0)), isz3.x, isz3.y)
 				if r3.has_point(pos):
 					return {"kind": "stash", "item": it, "ix": int(it.get("ix", 0)), "iy": int(it.get("iy", 0))}
 		return {"kind": "stash", "item": null, "ix": -1, "iy": -1}
@@ -307,7 +323,7 @@ func _draw() -> void:
 	draw_string(f_big, _panel_rect.position + Vector2(34, 54), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UITheme.GOLD_HI)
 	var gold_txt := "金币：%d" % int(Game.character["gold"])
 	var gt_w: float = f_mid.get_string_size(gold_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
-	draw_string(f_mid, Vector2(_panel_rect.end.x - 150 - gt_w, _panel_rect.position.y + 46), gold_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UITheme.GOLD)
+	draw_string(f_mid, Vector2(_panel_rect.end.x - 244 - gt_w, _panel_rect.position.y + 40), gold_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UITheme.GOLD)
 	if mode == "inv":
 		# ---- equipment
 		draw_string(f_mid, _equip_origin + Vector2(0, -14), "装备", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UITheme.GOLD)
@@ -342,7 +358,8 @@ func _draw() -> void:
 			if it is Dictionary:
 				if not held.is_empty() and held.get("item") == it and held.get("src", "") == "inv":
 					continue
-				var r2 := _grid_rect(_inv_origin, int(it.get("ix", 0)), int(it.get("iy", 0)), int(it.get("w", 1)), int(it.get("h", 1)))
+				var isz2b: Vector2i = Game._item_size(it)
+				var r2 := _grid_rect(_inv_origin, int(it.get("ix", 0)), int(it.get("iy", 0)), isz2b.x, isz2b.y)
 				_draw_item(it, r2, true)
 		# ---- belt
 		draw_string(f_mid, Vector2(_belt_origin.x, _belt_origin.y - 12), "腰带", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UITheme.GOLD)
@@ -365,7 +382,8 @@ func _draw() -> void:
 			if it is Dictionary:
 				if not held.is_empty() and held.get("item") == it and held.get("src", "") == "inv":
 					continue
-				var r3 := _grid_rect(_inv_origin, int(it.get("ix", 0)), int(it.get("iy", 0)), int(it.get("w", 1)), int(it.get("h", 1)))
+				var isz3b: Vector2i = Game._item_size(it)
+				var r3 := _grid_rect(_inv_origin, int(it.get("ix", 0)), int(it.get("iy", 0)), isz3b.x, isz3b.y)
 				_draw_item(it, r3, true)
 		draw_string(f_mid, Vector2(_stash_origin.x, _stash_origin.y - 14), "储物箱 (6×8)", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UITheme.GOLD)
 		for cy in 8:
@@ -375,13 +393,15 @@ func _draw() -> void:
 			if it is Dictionary:
 				if not held.is_empty() and held.get("item") == it and held.get("src", "") == "stash":
 					continue
-				var r4 := _grid_rect(_stash_origin, int(it.get("ix", 0)), int(it.get("iy", 0)), int(it.get("w", 1)), int(it.get("h", 1)))
+				var isz4: Vector2i = Game._item_size(it)
+				var r4 := _grid_rect(_stash_origin, int(it.get("ix", 0)), int(it.get("iy", 0)), isz4.x, isz4.y)
 				_draw_item(it, r4, true)
 		draw_string(f_small, Vector2(_inv_origin.x, _inv_origin.y + 4 * CELL + 24), "Shift+左键 在背包与储物箱之间快速移动", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UITheme.DIM)
 	# held item at cursor
 	if not held.is_empty():
 		var m: Vector2 = get_local_mouse_position()
-		var hrect := Rect2(m - Vector2(CELL * 0.5, CELL * 0.5), Vector2(CELL, CELL))
+		var hsz: Vector2i = Game._item_size(held["item"])
+		var hrect := Rect2(m - Vector2(float(hsz.x) * CELL * 0.5, float(hsz.y) * CELL * 0.5), Vector2(float(hsz.x) * CELL, float(hsz.y) * CELL))
 		draw_rect(hrect.grow(2), Color(1, 1, 1, 0.2))
 		_draw_item(held["item"], hrect, false, 0.85)
 
@@ -390,11 +410,15 @@ func _draw_item(item: Dictionary, rect: Rect2, _stretch: bool, alpha_mod: float 
 	if not (item is Dictionary):
 		return
 	var rar: Color = ItemGen.rarity_color(item)
-	draw_rect(rect.grow(-2), Color(rar.r, rar.g, rar.b, 0.10 * alpha_mod))
+	var inner := rect.grow(-2)
+	draw_rect(inner, Color(rar.r, rar.g, rar.b, 0.10 * alpha_mod))
+	if rect.size.x > CELL * 1.1 or rect.size.y > CELL * 1.1:
+		draw_rect(inner, Color(rar.r, rar.g, rar.b, 0.30 * alpha_mod), false, 1.5)
 	var icon: Texture2D = Assets.icon(ItemGen.icon_name(item))
-	var pad := 4.0
 	modulate = Color(1, 1, 1, alpha_mod)
-	draw_texture_rect(icon, rect.grow(-pad), false)
+	var icon_size: float = maxf(24.0, minf(rect.size.x, rect.size.y) - 8.0)
+	var icon_pos: Vector2 = rect.position + (rect.size - Vector2(icon_size, icon_size)) * 0.5
+	draw_texture_rect(icon, Rect2(icon_pos, Vector2(icon_size, icon_size)), false)
 	if not item.get("identified", true):
 		draw_string(f_mid, Vector2(rect.position.x + 5, rect.position.y + 22), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(1.0, 0.85, 0.4))
 	var qty: int = int(item.get("qty", 1))

@@ -2998,13 +2998,22 @@ func _pickup_ground_item(entry: Dictionary) -> void:
 			ok = Game.add_item(item, "inv")
 	else:
 		ok = Game.add_item(item, "inv")
+	var auto_packed := false
+	if not ok:
+		# no contiguous space in the current layout: try repacking everything + this item
+		if Game.sort_inventory(item):
+			ok = true
+			auto_packed = true
 	if ok:
 		Audio.sfx("pickup", 0.05, -5.0)
 		world_items.erase(entry)
 		entry["node"].queue_free()
 		_on_item_picked(item)
+		if auto_packed:
+			_message_throttled("已自动整理背包并拾取：" + ItemGen.display_name(item))
 	else:
-		message.emit("背包已满")
+		var isz: Vector2i = Game._item_size(item)
+		message.emit("背包放不下 %s：需要 %d×%d 的连续空格（可卖掉/丢弃些东西）" % [ItemGen.display_name(item), isz.x, isz.y])
 		Audio.sfx("ui_deny", 0.05, -8.0)
 
 

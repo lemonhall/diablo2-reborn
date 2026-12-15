@@ -142,6 +142,14 @@ func _run_scenario() -> void:
 		var go_a: Actor = world._make_ally("golem", world.hero.position + Vector3(-1.2, 0, 0.8), int(Game.character["level"]))
 		if go_a != null:
 			go_a.ally_expire = 60.0
+	if args.has("demo_staff") and world != null:
+		var st_rng := RandomNumberGenerator.new()
+		st_rng.seed = 7
+		Game.sort_inventory(ItemGen.make_magic("long_staff", 8, st_rng))
+		if args.has("debug_inv"):
+			for itx in Game.character["inv"]:
+				var szx: Vector2i = Game._item_size(itx)
+				print("INV ", ItemGen.display_name(itx), " ", szx, " @", int(itx.get("ix", -1)), ",", int(itx.get("iy", -1)))
 	if args.has("drop_demo") and world != null and world.hero != null:
 		var dd_rng := RandomNumberGenerator.new()
 		dd_rng.seed = 99
@@ -989,6 +997,36 @@ func _run_autotest() -> void:
 		if cc2 == null or not is_instance_valid(cc2):
 			corpses_bad += 1
 	print("AUTOTEST corpses list_ok=", corpses_bad == 0, " count=", world.corpses.size(), " bad=", corpses_bad)
+	# ---------- inventory footprints + auto-pack when pickup won't fit the layout
+	Game.new_character("sorceress", "背包测试", false)
+	Game.current_slot = 9
+	for pi2 in 10:
+		Game.add_item(ItemGen.make_consumable("potion_minor_heal"), "inv")
+	var staff_t2: Dictionary = ItemGen.base_item("long_staff")
+	var staff_blocked0: bool = not Game.add_item(staff_t2, "inv")
+	var pack_ok: bool = Game.sort_inventory(staff_t2)
+	var staff_in_inv: bool = Game.character["inv"].has(staff_t2) and int(staff_t2.get("ix", -1)) >= 0
+	var inv_overlap := 0
+	var inv_list2: Array = Game.character["inv"]
+	for ii in inv_list2.size():
+		for jj in range(ii + 1, inv_list2.size()):
+			var ia2 = inv_list2[ii]
+			var ib2 = inv_list2[jj]
+			var sa2: Vector2i = Game._item_size(ia2)
+			var sb2: Vector2i = Game._item_size(ib2)
+			if Game._rects_overlap(int(ia2.get("ix", -1)), int(ia2.get("iy", -1)), sa2.x, sa2.y, int(ib2.get("ix", -1)), int(ib2.get("iy", -1)), sb2):
+				inv_overlap += 1
+	game_ui.open_panel("inv")
+	await _wait_frames(1)
+	var invp: Control = game_ui.panels.get("inv", null)
+	var hit_bottom := false
+	if invp != null and str(invp.get("mode")) == "inv" and staff_in_inv:
+		var origin2: Vector2 = invp.get("_inv_origin")
+		var test_pos: Vector2 = origin2 + Vector2(float(int(staff_t2.get("ix", 0))) * 54.0 + 8.0, float(int(staff_t2.get("iy", 0))) * 54.0 + 54.0 * 3.0 + 8.0)
+		var hh2: Dictionary = invp.call("_hit_test", test_pos)
+		hit_bottom = hh2.get("item") == staff_t2
+	game_ui.close_panel("inv")
+	print("AUTOTEST inventory blocked_first=", staff_blocked0, " auto_pack=", pack_ok, " staff_placed=", staff_in_inv, " overlaps=", inv_overlap, " size=", Game._item_size(staff_t2), " hit_bottom_cell=", hit_bottom)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9

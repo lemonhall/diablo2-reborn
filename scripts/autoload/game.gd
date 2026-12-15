@@ -730,6 +730,61 @@ func _find_free_and_set(key: String, item: Dictionary) -> bool:
 	return false
 
 
+func _pack_scan(key: String, item: Dictionary) -> bool:
+	var sz := _item_size(item)
+	for ix in _cols(key):
+		for iy in range(_rows(key) - sz.y, -1, -1):
+			if _fits(key, item, ix, iy, item):
+				item["ix"] = ix
+				item["iy"] = iy
+				return true
+	return false
+
+
+func sort_inventory(extra_item: Dictionary = {}) -> bool:
+	# repack the whole inventory: big/multi-cell items first, column-major from the bottom,
+	# so tall items (staves 1x4, armors 2x3...) always get a full column and 1x1 fill the rest
+	var old_list: Array = character["inv"].duplicate()
+	var old_pos: Array = []
+	for it0 in old_list:
+		old_pos.append([it0, int(it0.get("ix", -1)), int(it0.get("iy", -1))])
+	var items: Array = old_list.duplicate()
+	if not extra_item.is_empty() and not items.has(extra_item):
+		items.append(extra_item)
+	items.sort_custom(func(a, b):
+		var sa: Vector2i = _item_size(a)
+		var sb: Vector2i = _item_size(b)
+		var aa: int = sa.x * sa.y
+		var bb: int = sb.x * sb.y
+		if aa != bb:
+			return aa > bb
+		if sa.y != sb.y:
+			return sa.y > sb.y
+		return sa.x > sb.x)
+	character["inv"] = []
+	var all_ok := true
+	for it1 in items:
+		it1["ix"] = -1
+		it1["iy"] = -1
+		if _pack_scan("inv", it1):
+			character["inv"].append(it1)
+		else:
+			all_ok = false
+			break
+	if not all_ok:
+		character["inv"] = old_list
+		for op in old_pos:
+			op[0]["ix"] = op[1]
+			op[0]["iy"] = op[2]
+		if not extra_item.is_empty() and not old_list.has(extra_item):
+			extra_item["ix"] = -1
+			extra_item["iy"] = -1
+		inventory_changed.emit()
+		return false
+	inventory_changed.emit()
+	return true
+
+
 func add_item(item: Dictionary, dest: String = "inv") -> bool:
 	if item.is_empty():
 		return false
