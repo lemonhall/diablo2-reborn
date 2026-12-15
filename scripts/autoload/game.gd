@@ -129,14 +129,14 @@ func _equip_direct(item: Dictionary) -> void:
 	item["iy"] = -1
 
 
-func save_game(slot: int = 0) -> bool:
+func save_game(slot: int = 0, kind: String = "auto") -> bool:
 	if not has_character:
 		return false
 	_ensure_dirs()
 	var c := character.duplicate(true)
 	# runtime-only fields
 	c.erase("derived")
-	var data := {"char": c, "version": 1, "saved_at": int(Time.get_unix_time_from_system())}
+	var data := {"char": c, "version": 1, "saved_at": int(Time.get_unix_time_from_system()), "save_kind": "manual" if kind == "manual" else "auto"}
 	var f := FileAccess.open(SAVE_DIR + "slot_%d.json" % slot, FileAccess.WRITE)
 	if f == null:
 		return false
@@ -295,7 +295,20 @@ func slot_info(slot: int) -> Dictionary:
 	var c: Dictionary = d["char"]
 	return {"name": c.get("name", "?"), "cls": c.get("cls", "amazon"), "level": int(c.get("level", 1)),
 		"area": c.get("area", "rogue_encampment"), "hardcore": c.get("hardcore", false),
-		"difficulty": int(c.get("difficulty", 0)), "saved_at": int(d.get("saved_at", 0))}
+		"difficulty": int(c.get("difficulty", 0)), "saved_at": int(d.get("saved_at", 0)),
+		"save_kind": ("auto" if str(d.get("save_kind", "manual")) == "auto" else "manual")}
+
+
+func save_time_text(ts: int) -> String:
+	if ts <= 0:
+		return ""
+	var tz = Time.get_time_zone_from_system()
+	var bias: int = int(tz.get("bias", 0)) if tz is Dictionary else 0
+	return Time.get_datetime_string_from_unix_time(ts + bias * 60, true)
+
+
+func save_kind_text(kind: String) -> String:
+	return "自动存档" if kind == "auto" else "手动存档"
 
 
 # ===========================================================================

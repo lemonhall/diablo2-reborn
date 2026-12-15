@@ -24,7 +24,7 @@ func _ready() -> void:
 	add_child(cc)
 	var pc := PanelContainer.new()
 	pc.add_theme_stylebox_override("panel", UITheme.panel_box())
-	pc.custom_minimum_size = Vector2(820, 0)
+	pc.custom_minimum_size = Vector2(1000, 0)
 	cc.add_child(pc)
 	var inner := PanelContainer.new()
 	inner.add_theme_stylebox_override("panel", UITheme.dark_box())
@@ -163,11 +163,7 @@ func _show_save_page() -> void:
 
 
 func _slot_time_text(ts: int) -> String:
-	if ts <= 0:
-		return ""
-	var tz = Time.get_time_zone_from_system()
-	var bias: int = int(tz.get("bias", 0)) if tz is Dictionary else 0
-	return Time.get_datetime_string_from_unix_time(ts + bias * 60, true).substr(5, 11)
+	return Game.save_time_text(ts)
 
 
 func _rebuild_save_rows() -> void:
@@ -186,14 +182,15 @@ func _rebuild_save_rows() -> void:
 		else:
 			var cd: Dictionary = ClassesDB.CLASSES.get(str(info.get("cls", "")), {})
 			var when: String = _slot_time_text(int(info.get("saved_at", 0)))
-			txt = "存档位 %d — %s · %s · 等级 %d · %s" % [s + 1, str(info.get("name", "?")), str(cd.get("name", str(info.get("cls", "?")))), int(info.get("level", 1)), str(WorldDB.area(str(info.get("area", ""))).get("name", str(info.get("area", "?"))))]
+			var kind_txt: String = Game.save_kind_text(str(info.get("save_kind", "manual")))
+			txt = "存档位 %d — %s · %s · 等级 %d · %s · %s" % [s + 1, str(info.get("name", "?")), str(cd.get("name", str(info.get("cls", "?")))), int(info.get("level", 1)), str(WorldDB.area(str(info.get("area", ""))).get("name", str(info.get("area", "?")))), kind_txt]
 			if when != "":
 				txt += " · " + when
 			if s == Game.current_slot:
 				txt += " · 当前"
 			if _confirm_slot == s:
 				txt = "再点一次确认覆盖 — " + txt
-		var b := UITheme.button(txt, 17, 0, 42)
+		var b := UITheme.button(txt, 16, 0, 42)
 		b.focus_mode = Control.FOCUS_NONE
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -216,7 +213,7 @@ func _on_save_slot_pressed(s: int) -> void:
 	var stats: Dictionary = Game.character.get("stats", {})
 	stats["manual_saves"] = int(stats.get("manual_saves", 0)) + 1
 	Game.character["stats"] = stats
-	if Game.save_game(s):
+	if Game.save_game(s, "manual"):
 		Game.current_slot = s
 		if ui != null and ui.hud != null:
 			ui.hud.add_message("已保存到存档位 %d（%s）" % [s + 1, str(Game.character.get("name", "?"))])

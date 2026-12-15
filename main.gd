@@ -314,7 +314,7 @@ func _show_title() -> void:
 func start_new_game(cls: String, char_name: String, hardcore: bool = false) -> void:
 	Game.new_character(cls, char_name, hardcore)
 	Game.current_slot = 0
-	Game.save_game(0)
+	Game.save_game(0, "manual")
 	_begin_game("rogue_encampment")
 
 
@@ -1152,14 +1152,14 @@ func _run_autotest() -> void:
 		var mpv = pause_p.get("main_page")
 		save_ui_ok = spv != null and mpv != null and bool(spv.visible) and not bool(mpv.visible)
 		pause_p.call("_on_save_slot_pressed", 8)
-		save_ui_ok = save_ui_ok and not Game.slot_info(8).is_empty() and Game.current_slot == 8
+		save_ui_ok = save_ui_ok and not Game.slot_info(8).is_empty() and Game.current_slot == 8 and str(Game.slot_info(8).get("save_kind", "")) == "manual" and Game.save_time_text(int(Game.slot_info(8).get("saved_at", 0))).length() == 19
 		pause_p.call("_on_save_slot_pressed", 9)
 		pause_p.call("_on_save_slot_pressed", 8)
 		confirm_ok = int(pause_p.get("_confirm_slot")) == 8 and Game.current_slot == 9
 		pause_p.call("_on_save_slot_pressed", 8)
 		confirm_ok = confirm_ok and Game.current_slot == 8 and int(pause_p.get("_confirm_slot")) == -1
 	game_ui.close_panel("pause")
-	var auto_ok: bool = _do_autosave("测试", false) and not Game.slot_info(8).is_empty() and int(Game.character.get("stats", {}).get("autosaves", 0)) > 0
+	var auto_ok: bool = _do_autosave("测试", false) and not Game.slot_info(8).is_empty() and int(Game.character.get("stats", {}).get("autosaves", 0)) > 0 and str(Game.slot_info(8).get("save_kind", "")) == "auto"
 	Game.delete_slot(8)
 	Game.delete_slot(9)
 	Game.current_slot = 9

@@ -153,7 +153,7 @@ func _build_slots() -> void:
 	page_root.add_child(cc)
 	var pc := PanelContainer.new()
 	pc.add_theme_stylebox_override("panel", UITheme.panel_box())
-	pc.custom_minimum_size = Vector2(860, 0)
+	pc.custom_minimum_size = Vector2(1080, 0)
 	cc.add_child(pc)
 	var inner := PanelContainer.new()
 	inner.add_theme_stylebox_override("panel", UITheme.dark_box())
@@ -180,9 +180,13 @@ func _build_slots() -> void:
 			row.add_child(el)
 			continue
 		var cd: Dictionary = ClassesDB.CLASSES.get(str(info["cls"]), {})
-		var txt := "%s  —  %s · 等级 %d%s · %s" % [str(info.get("name", "?")), str(cd.get("name", str(info["cls"]))), int(info.get("level", 1)), " · 专家模式" if bool(info.get("hardcore", false)) else "", str(WorldDB.area(str(info.get("area", ""))).get("name", str(info.get("area", ""))))]
+		var when: String = Game.save_time_text(int(info.get("saved_at", 0)))
+		var kind_txt: String = Game.save_kind_text(str(info.get("save_kind", "manual")))
+		var txt := "%s  —  %s · 等级 %d%s · %s · %s" % [str(info.get("name", "?")), str(cd.get("name", str(info["cls"]))), int(info.get("level", 1)), " · 专家模式" if bool(info.get("hardcore", false)) else "", str(WorldDB.area(str(info.get("area", ""))).get("name", str(info.get("area", "")))), kind_txt]
+		if when != "":
+			txt += " · " + when
 		var slot: int = s
-		var b := UITheme.button(txt, 19, 0, 44)
+		var b := UITheme.button(txt, 18, 0, 44)
 		b.focus_mode = Control.FOCUS_NONE
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
