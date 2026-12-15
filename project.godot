@@ -24,6 +24,10 @@ Audio="*res://scripts/autoload/audio.gd"
 Game="*res://scripts/autoload/game.gd"
 OpenAgentic="*res://addons/openagentic/OpenAgentic.gd"
 
+[audio]
+
+driver/enable_input=true
+
 [display]
 
 window/size/viewport_width=1600

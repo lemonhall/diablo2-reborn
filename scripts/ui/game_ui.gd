@@ -257,6 +257,11 @@ func _input(event: InputEvent) -> void:
 		return
 	if not (event is InputEventKey):
 		return
+	if event.keycode == KEY_V and open_stack.is_empty():
+		if not event.echo and chat_box != null:
+			chat_box.call("voice_ptt", event.pressed)
+		get_viewport().set_input_as_handled()
+		return
 	if not event.pressed or event.echo:
 		return
 	var kc: int = event.keycode

@@ -10,6 +10,7 @@ const DEFAULT_MODEL := "deepseek-flash"
 const CFG_PATH := "user://merc_ai_config.json"
 const DeepSeekProviderScript := preload("res://scripts/ai/deepseek_chat_provider.gd")
 const MercOrdersScript := preload("res://scripts/ai/merc_orders.gd")
+const MercVoiceScript := preload("res://scripts/ai/merc_voice.gd")
 
 var ui = null
 var world = null
@@ -31,6 +32,9 @@ var _settings_open := false
 var _stream_buf := ""
 var _stream_lbl: Label = null
 var _tool_ready := false
+var voice: Node = null
+var mic_btn: Button = null
+var speech_btn: Button = null
 
 
 func _ready() -> void:
@@ -56,6 +60,10 @@ func _ready() -> void:
 	title_lbl = UITheme.label("佣兵闲聊", 15, UITheme.GOLD_HI, "serif_bold")
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title_lbl)
+	speech_btn = UITheme.small_button("语音 开", 12, 58, 22)
+	speech_btn.focus_mode = Control.FOCUS_NONE
+	speech_btn.pressed.connect(func(): _toggle_speech())
+	head.add_child(speech_btn)
 	var gear := UITheme.small_button("设置", 12, 48, 22)
 	gear.focus_mode = Control.FOCUS_NONE
 	gear.pressed.connect(func(): _open_settings())
@@ -84,6 +92,11 @@ func _ready() -> void:
 	input_edit.add_theme_font_size_override("font_size", 14)
 	input_edit.text_submitted.connect(func(_t): _on_send())
 	row.add_child(input_edit)
+	mic_btn = UITheme.small_button("按住说", 12, 64, 30)
+	mic_btn.focus_mode = Control.FOCUS_NONE
+	mic_btn.button_down.connect(func(): voice_ptt(true))
+	mic_btn.button_up.connect(func(): voice_ptt(false))
+	row.add_child(mic_btn)
 	send_btn = UITheme.small_button("发送", 13, 54, 30)
 	send_btn.focus_mode = Control.FOCUS_NONE
 	send_btn.pressed.connect(_on_send)
@@ -96,13 +109,19 @@ func _ready() -> void:
 	settings_body.add_theme_constant_override("separation", 4)
 	settings_body.visible = false
 	vb.add_child(settings_body)
-	var note := UITheme.label("借用 OpenAgentic 框架的运行时（按存档+佣兵保存 JSONL 会话、事件流、工具循环），底层直接调 DeepSeek 的 OpenAI 兼容 Chat Completions API。默认模型 deepseek-flash；若接口提示没有它，改成 deepseek-chat。API Key 只保存在本机 user://merc_ai_config.json（或环境变量 DEEPSEEK_API_KEY / DSF_API_KEY）。", 11, UITheme.DIM)
+	var note := UITheme.label("借用 OpenAgentic 运行时（存档+佣兵 JSONL 会话/事件流/工具循环），底层直连 DeepSeek Chat Completions API。默认模型 deepseek-flash；若接口提示没有它，改成 deepseek-chat。API Key 只存本机 user://merc_ai_config.json（或环境变量 DEEPSEEK_API_KEY / DSF_API_KEY）。\n语音：按住 V 或「按住说」；TTS 音色/桥地址在配置文件的 speech_voice / speech_rate / voice_bridge / asr_language（或 MERC_TTS_VOICE 等），语音桥 tools/voice_bridge.mjs 会自动启动。", 11, UITheme.DIM)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	settings_body.add_child(note)
 	base_edit = _add_field(settings_body, "接口地址", 26)
 	model_edit = _add_field(settings_body, "模型", 26)
 	key_edit = _add_field(settings_body, "API Key", 26, true)
 	temp_edit = _add_field(settings_body, "温度", 26)
+	voice = MercVoiceScript.new()
+	voice.connect("recording_changed", Callable(self, "_on_voice_recording"))
+	voice.connect("transcript_ready", Callable(self, "_on_voice_transcript"))
+	voice.connect("voice_status", Callable(self, "_on_voice_status"))
+	add_child(voice)
+	voice.call("setup", config)
 	var btns := HBoxContainer.new()
 	btns.add_theme_constant_override("separation", 6)
 	settings_body.add_child(btns)
@@ -135,7 +154,9 @@ func _add_field(parent: VBoxContainer, title: String, edit_height: float, secret
 
 
 func _load_config() -> void:
-	config = {"api_base_url": DEFAULT_BASE, "model": DEFAULT_MODEL, "api_key": "", "temperature": 1.0}
+	config = {"api_base_url": DEFAULT_BASE, "model": DEFAULT_MODEL, "api_key": "", "temperature": 1.0,
+		"voice_bridge": "http://127.0.0.1:8790", "asr_language": "zh", "speech_enabled": true,
+		"speech_voice": "zh-CN-XiaoyiNeural", "speech_rate": "+8%"}
 	if FileAccess.file_exists(CFG_PATH):
 		var f := FileAccess.open(CFG_PATH, FileAccess.READ)
 		if f != null:
@@ -144,10 +165,12 @@ func _load_config() -> void:
 				for k in config.keys():
 					if d.has(k):
 						config[k] = d[k]
-	for pair in [["DEEPSEEK_API_KEY", "api_key"], ["DSF_API_KEY", "api_key"], ["DEEPSEEK_BASE_URL", "api_base_url"], ["DSF_BASE_URL", "api_base_url"], ["DEEPSEEK_MODEL", "model"], ["DSF_MODEL", "model"]]:
+	for pair in [["DEEPSEEK_API_KEY", "api_key"], ["DSF_API_KEY", "api_key"], ["DEEPSEEK_BASE_URL", "api_base_url"], ["DSF_BASE_URL", "api_base_url"], ["DEEPSEEK_MODEL", "model"], ["DSF_MODEL", "model"], ["MERC_VOICE_BRIDGE", "voice_bridge"], ["MERC_ASR_LANG", "asr_language"], ["MERC_TTS_VOICE", "speech_voice"], ["MERC_TTS_RATE", "speech_rate"]]:
 		var ev := OS.get_environment(str(pair[0]))
 		if ev.strip_edges() != "":
 			config[str(pair[1])] = ev.strip_edges()
+	if OS.get_environment("MERC_SPEECH_ENABLED") == "0":
+		config["speech_enabled"] = false
 
 
 func _process(_delta: float) -> void:
@@ -173,6 +196,14 @@ func refresh() -> void:
 		return
 	var nm := str(merc.get("name", "佣兵"))
 	title_lbl.text = "与 %s 闲聊" % nm
+	if speech_btn != null:
+		speech_btn.text = "语音 开" if bool(config.get("speech_enabled", true)) else "语音 关"
+	if voice != null:
+		voice.set("tts_enabled", bool(config.get("speech_enabled", true)))
+		voice.set("tts_voice", str(config.get("speech_voice", "zh-CN-XiaoyiNeural")))
+		voice.set("tts_rate", str(config.get("speech_rate", "+8%")))
+		voice.set("language", str(config.get("asr_language", "zh")))
+		voice.set("bridge_url", str(config.get("voice_bridge", "http://127.0.0.1:8790")).rstrip("/"))
 	if not _settings_open:
 		status_lbl.text = "DeepSeek · 模型：%s · 状态自动带入" % str(config.get("model", ""))
 	if msg_box.get_child_count() == 0:
@@ -215,20 +246,71 @@ func _show_chat() -> void:
 	status_lbl.text = "DeepSeek · 模型：%s · 状态自动带入" % str(config.get("model", ""))
 
 
-func _save_settings() -> void:
-	config["api_base_url"] = base_edit.text.strip_edges() if base_edit.text.strip_edges() != "" else DEFAULT_BASE
-	config["model"] = model_edit.text.strip_edges() if model_edit.text.strip_edges() != "" else DEFAULT_MODEL
-	config["api_key"] = key_edit.text.strip_edges()
-	var ts := temp_edit.text.strip_edges()
-	config["temperature"] = clampf(float(ts), 0.0, 1.5) if ts.is_valid_float() else 1.0
+func _save_config_file() -> void:
 	var out: Dictionary = {}
 	for k in config.keys():
 		out[k] = config[k]
 	var f := FileAccess.open(CFG_PATH, FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(out, "  "))
+
+
+func _toggle_speech() -> void:
+	config["speech_enabled"] = not bool(config.get("speech_enabled", true))
+	_save_config_file()
+	if voice != null:
+		voice.call("set_tts_enabled", bool(config["speech_enabled"]))
+	if speech_btn != null:
+		speech_btn.text = "语音 开" if bool(config["speech_enabled"]) else "语音 关"
+	if status_lbl != null:
+		status_lbl.text = "语音播报：已开启" if bool(config["speech_enabled"]) else "语音播报：已关闭"
+
+
+func voice_ptt(pressed: bool) -> void:
+	if voice == null or not visible:
+		return
+	if pressed:
+		if not Game.has_character:
+			return
+		var merc = Game.character.get("mercenary")
+		if not (merc is Dictionary) or not bool(merc.get("hired", false)):
+			return
+		voice.call("start_recording")
+	else:
+		voice.call("stop_recording")
+
+
+func _on_voice_recording(rec: bool) -> void:
+	if mic_btn != null:
+		mic_btn.text = "● 停止" if rec else "按住说"
+		mic_btn.modulate = Color(1.0, 0.55, 0.5) if rec else Color(1, 1, 1)
+
+
+func _on_voice_transcript(text: String) -> void:
+	input_edit.text = text
+	_on_send()
+
+
+func _on_voice_status(text: String) -> void:
+	if status_lbl != null:
+		status_lbl.text = text
+
+
+func _save_settings() -> void:
+	config["api_base_url"] = base_edit.text.strip_edges() if base_edit.text.strip_edges() != "" else DEFAULT_BASE
+	config["model"] = model_edit.text.strip_edges() if model_edit.text.strip_edges() != "" else DEFAULT_MODEL
+	config["api_key"] = key_edit.text.strip_edges()
+	var ts := temp_edit.text.strip_edges()
+	config["temperature"] = clampf(float(ts), 0.0, 1.5) if ts.is_valid_float() else 1.0
+	_save_config_file()
 	_load_config()
 	_show_chat()
+	if voice != null:
+		voice.set("tts_enabled", bool(config.get("speech_enabled", true)))
+		voice.set("tts_voice", str(config.get("speech_voice", "zh-CN-XiaoyiNeural")))
+		voice.set("tts_rate", str(config.get("speech_rate", "+8%")))
+		voice.set("language", str(config.get("asr_language", "zh")))
+		voice.set("bridge_url", str(config.get("voice_bridge", "http://127.0.0.1:8790")).rstrip("/"))
 
 
 func _save_id() -> String:
@@ -309,6 +391,7 @@ func _on_send() -> void:
 			_system_note("没有可聊天的角色数据。")
 		return
 	input_edit.text = ""
+	input_edit.release_focus()
 	var nm := str(merc.get("name", "佣兵"))
 	_append_message("你", text, Color(0.9, 0.86, 0.7))
 	_set_busy(true)
@@ -383,16 +466,19 @@ func _reset_stream() -> void:
 
 
 func _finalize_stream(nm: String) -> void:
+	var said := _stream_buf.strip_edges()
 	if _stream_lbl != null and is_instance_valid(_stream_lbl):
-		if _stream_buf.strip_edges() == "":
+		if said == "":
 			_stream_lbl.queue_free()
 		else:
 			_stream_lbl.text = "%s：%s" % [nm, _stream_buf]
 		_stream_lbl = null
-	elif _stream_buf.strip_edges() != "":
+	elif said != "":
 		_append_message(nm, _stream_buf, Color(0.72, 0.85, 1.0))
 	_stream_buf = ""
 	call_deferred("_scroll_to_bottom")
+	if said != "" and voice != null:
+		voice.call("speak", said)
 
 
 func _set_busy(v: bool) -> void:
