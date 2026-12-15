@@ -1,0 +1,502 @@
+extends Control
+## In-game HUD chat box with the hired mercenary.
+## Backend: the user's OpenAgentic Godot addon (res://addons/openagentic/):
+## per-save/per-NPC event-sourced sessions (JSONL), OpenAI Responses-compatible
+## SSE via a local proxy, optional tool calling with a permission gate.
+## This widget is part of the normal gameplay HUD; it is not a modal panel.
+
+const DEFAULT_BASE := "https://api.deepseek.com/chat/completions"
+const DEFAULT_MODEL := "deepseek-flash"
+const CFG_PATH := "user://merc_ai_config.json"
+const DeepSeekProviderScript := preload("res://scripts/ai/deepseek_chat_provider.gd")
+
+var ui = null
+var world = null
+var config: Dictionary = {}
+var busy := false
+var title_lbl: Label
+var msg_box: VBoxContainer
+var scroll: ScrollContainer
+var input_edit: LineEdit
+var send_btn: Button
+var status_lbl: Label
+var chat_body: VBoxContainer
+var settings_body: VBoxContainer
+var base_edit: LineEdit
+var model_edit: LineEdit
+var key_edit: LineEdit
+var temp_edit: LineEdit
+var _settings_open := false
+var _stream_buf := ""
+var _stream_lbl: Label = null
+var _tool_ready := false
+
+
+func _ready() -> void:
+	position = Vector2(16, 196)
+	size = Vector2(460, 300)
+	custom_minimum_size = Vector2(460, 300)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_load_config()
+	var bg := ColorRect.new()
+	bg.color = Color(0.03, 0.03, 0.05, 0.62)
+	bg.position = Vector2.ZERO
+	bg.size = size
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	var vb := VBoxContainer.new()
+	vb.position = Vector2(10, 6)
+	vb.size = Vector2(440, 288)
+	vb.add_theme_constant_override("separation", 4)
+	add_child(vb)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	vb.add_child(head)
+	title_lbl = UITheme.label("佣兵闲聊", 15, UITheme.GOLD_HI, "serif_bold")
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title_lbl)
+	var gear := UITheme.small_button("设置", 12, 48, 22)
+	gear.focus_mode = Control.FOCUS_NONE
+	gear.pressed.connect(func(): _open_settings())
+	head.add_child(gear)
+	chat_body = VBoxContainer.new()
+	chat_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	chat_body.add_theme_constant_override("separation", 4)
+	vb.add_child(chat_body)
+	scroll = ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0, 196)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	chat_body.add_child(scroll)
+	msg_box = VBoxContainer.new()
+	msg_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	msg_box.add_theme_constant_override("separation", 4)
+	scroll.add_child(msg_box)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	chat_body.add_child(row)
+	input_edit = LineEdit.new()
+	input_edit.placeholder_text = "Enter 发言…（Esc 收起输入）"
+	input_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	input_edit.custom_minimum_size = Vector2(0, 32)
+	input_edit.add_theme_font_override("font", UITheme.font(14, "ui"))
+	input_edit.add_theme_font_size_override("font_size", 14)
+	input_edit.text_submitted.connect(func(_t): _on_send())
+	row.add_child(input_edit)
+	send_btn = UITheme.small_button("发送", 13, 54, 30)
+	send_btn.focus_mode = Control.FOCUS_NONE
+	send_btn.pressed.connect(_on_send)
+	row.add_child(send_btn)
+	status_lbl = UITheme.label("", 11, UITheme.DIM)
+	status_lbl.clip_text = true
+	chat_body.add_child(status_lbl)
+	# ---------------- inline settings body ----------------
+	settings_body = VBoxContainer.new()
+	settings_body.add_theme_constant_override("separation", 4)
+	settings_body.visible = false
+	vb.add_child(settings_body)
+	var note := UITheme.label("借用 OpenAgentic 框架的运行时（按存档+佣兵保存 JSONL 会话、事件流、工具循环），底层直接调 DeepSeek 的 OpenAI 兼容 Chat Completions API。默认模型 deepseek-flash；若接口提示没有它，改成 deepseek-chat。API Key 只保存在本机 user://merc_ai_config.json（或环境变量 DEEPSEEK_API_KEY / DSF_API_KEY）。", 11, UITheme.DIM)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	settings_body.add_child(note)
+	base_edit = _add_field(settings_body, "接口地址", 26)
+	model_edit = _add_field(settings_body, "模型", 26)
+	key_edit = _add_field(settings_body, "API Key", 26, true)
+	temp_edit = _add_field(settings_body, "温度", 26)
+	var btns := HBoxContainer.new()
+	btns.add_theme_constant_override("separation", 6)
+	settings_body.add_child(btns)
+	var save_btn := UITheme.small_button("保存并返回", 13, 100, 28)
+	save_btn.focus_mode = Control.FOCUS_NONE
+	save_btn.pressed.connect(func(): _save_settings())
+	btns.add_child(save_btn)
+	var back_btn := UITheme.small_button("返回聊天", 13, 86, 28)
+	back_btn.focus_mode = Control.FOCUS_NONE
+	back_btn.pressed.connect(func(): _show_chat())
+	btns.add_child(back_btn)
+	visible = false
+
+
+func _add_field(parent: VBoxContainer, title: String, edit_height: float, secret: bool = false) -> LineEdit:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	parent.add_child(row)
+	var l := UITheme.label(title, 12, UITheme.BONE)
+	l.custom_minimum_size = Vector2(72, 0)
+	row.add_child(l)
+	var e := LineEdit.new()
+	e.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	e.custom_minimum_size = Vector2(0, edit_height)
+	e.secret = secret
+	e.add_theme_font_override("font", UITheme.font(12, "ui"))
+	e.add_theme_font_size_override("font_size", 12)
+	row.add_child(e)
+	return e
+
+
+func _load_config() -> void:
+	config = {"api_base_url": DEFAULT_BASE, "model": DEFAULT_MODEL, "api_key": "", "temperature": 1.0}
+	if FileAccess.file_exists(CFG_PATH):
+		var f := FileAccess.open(CFG_PATH, FileAccess.READ)
+		if f != null:
+			var d = JSON.parse_string(f.get_as_text())
+			if d is Dictionary:
+				for k in config.keys():
+					if d.has(k):
+						config[k] = d[k]
+	for pair in [["DEEPSEEK_API_KEY", "api_key"], ["DSF_API_KEY", "api_key"], ["DEEPSEEK_BASE_URL", "api_base_url"], ["DSF_BASE_URL", "api_base_url"], ["DEEPSEEK_MODEL", "model"], ["DSF_MODEL", "model"]]:
+		var ev := OS.get_environment(str(pair[0]))
+		if ev.strip_edges() != "":
+			config[str(pair[1])] = ev.strip_edges()
+
+
+func _process(_delta: float) -> void:
+	if ui == null or not Game.has_character:
+		if visible:
+			visible = false
+		return
+	var merc = Game.character.get("mercenary")
+	var hired: bool = merc is Dictionary and bool(merc.get("hired", false))
+	var want: bool = hired and ui.open_stack.is_empty()
+	if visible != want:
+		visible = want
+		if not want and input_edit != null and input_edit.has_focus():
+			input_edit.release_focus()
+		if want:
+			refresh()
+
+
+func refresh() -> void:
+	_load_config()
+	var merc = Game.character.get("mercenary") if Game.has_character else null
+	if not (merc is Dictionary) or not bool(merc.get("hired", false)):
+		return
+	var nm := str(merc.get("name", "佣兵"))
+	title_lbl.text = "与 %s 闲聊" % nm
+	if not _settings_open:
+		status_lbl.text = "DeepSeek · 模型：%s · 状态自动带入" % str(config.get("model", ""))
+	if msg_box.get_child_count() == 0:
+		_append_message(nm, "……有事？说清楚，我箭在弦上呢。", Color(0.72, 0.85, 1.0))
+
+
+func focus_input() -> void:
+	var merc = Game.character.get("mercenary")
+	if not (merc is Dictionary) or not bool(merc.get("hired", false)):
+		return
+	refresh()
+	visible = true
+	if _settings_open:
+		_show_chat()
+	input_edit.grab_focus()
+
+
+func on_close() -> void:
+	busy = false
+	if send_btn != null:
+		send_btn.disabled = false
+
+
+func _open_settings() -> void:
+	_load_config()
+	base_edit.text = str(config.get("api_base_url", DEFAULT_BASE))
+	model_edit.text = str(config.get("model", DEFAULT_MODEL))
+	key_edit.text = str(config.get("api_key", ""))
+	temp_edit.text = str(config.get("temperature", 1.0))
+	_settings_open = true
+	chat_body.visible = false
+	settings_body.visible = true
+
+
+func _show_chat() -> void:
+	_settings_open = false
+	settings_body.visible = false
+	chat_body.visible = true
+	_load_config()
+	status_lbl.text = "DeepSeek · 模型：%s · 状态自动带入" % str(config.get("model", ""))
+
+
+func _save_settings() -> void:
+	config["api_base_url"] = base_edit.text.strip_edges() if base_edit.text.strip_edges() != "" else DEFAULT_BASE
+	config["model"] = model_edit.text.strip_edges() if model_edit.text.strip_edges() != "" else DEFAULT_MODEL
+	config["api_key"] = key_edit.text.strip_edges()
+	var ts := temp_edit.text.strip_edges()
+	config["temperature"] = clampf(float(ts), 0.0, 1.5) if ts.is_valid_float() else 1.0
+	var out: Dictionary = {}
+	for k in config.keys():
+		out[k] = config[k]
+	var f := FileAccess.open(CFG_PATH, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(out, "  "))
+	_load_config()
+	_show_chat()
+
+
+func _save_id() -> String:
+	return "slot_%d" % int(Game.current_slot)
+
+
+func _npc_id() -> String:
+	if not Game.has_character:
+		return "merc"
+	var merc = Game.character.get("mercenary")
+	if not (merc is Dictionary):
+		return "merc"
+	var nm := str(merc.get("name", "hireling")).strip_edges().replace(" ", "_")
+	if nm == "":
+		nm = "hireling"
+	return "merc_" + nm
+
+
+func _configure_agent() -> bool:
+	var oa = get_node_or_null("/root/OpenAgentic")
+	if oa == null or not Game.has_character:
+		return false
+	_load_config()
+	oa.set_save_id(_save_id())
+	oa.provider = DeepSeekProviderScript.new(str(config.get("api_base_url", DEFAULT_BASE)), str(config.get("api_key", "")), float(config.get("temperature", 1.0)))
+	oa.model = str(config.get("model", DEFAULT_MODEL))
+	if not _tool_ready:
+		var tool_script = load("res://addons/openagentic/core/OATool.gd")
+		if tool_script != null:
+			oa.register_tool(tool_script.new("get_game_state", "读取当前游戏状态（玩家、地点、任务、佣兵、附近敌人）。无参数。", func(_input: Dictionary, _ctx: Dictionary):
+				return {"text": _build_system_prompt()}
+			))
+		oa.set_approver(func(q: Dictionary, _ctx: Dictionary) -> bool:
+			return str(q.get("tool_name", "")) == "get_game_state"
+		)
+		_tool_ready = true
+	oa.system_prompt = _build_system_prompt()
+	return true
+
+
+func _on_send() -> void:
+	if busy or not Game.has_character:
+		return
+	var merc = Game.character.get("mercenary")
+	if not (merc is Dictionary) or not bool(merc.get("hired", false)):
+		_system_note("先雇佣一位佣兵才能和她聊天。")
+		return
+	var text := input_edit.text.strip_edges()
+	if text == "":
+		return
+	if str(config.get("api_key", "")).strip_edges() == "":
+		_system_note("还没配置 DeepSeek API Key：点右上角「设置」填入（或设环境变量 DEEPSEEK_API_KEY / DSF_API_KEY）。")
+		return
+	if not _configure_agent():
+		var oa0 = get_node_or_null("/root/OpenAgentic")
+		if oa0 == null:
+			_system_note("缺少 OpenAgentic 自动加载（addons/openagentic）。检查 project.godot 的 [autoload] 后重启。")
+		else:
+			_system_note("没有可聊天的角色数据。")
+		return
+	input_edit.text = ""
+	var nm := str(merc.get("name", "佣兵"))
+	_append_message("你", text, Color(0.9, 0.86, 0.7))
+	_set_busy(true)
+	_stream_buf = ""
+	_stream_lbl = null
+	status_lbl.text = "%s 正在想怎么回应……" % nm
+	_start_turn(text, nm)
+
+
+func _start_turn(text: String, nm: String) -> void:
+	var oa = get_node_or_null("/root/OpenAgentic")
+	if oa == null:
+		_set_busy(false)
+		_system_note("缺少 OpenAgentic 自动加载。")
+		return
+	await oa.run_npc_turn(_npc_id(), text, Callable(self, "_on_agent_event").bind(nm))
+	_set_busy(false)
+	if _stream_lbl == null and _stream_buf == "":
+		status_lbl.text = "DeepSeek · 模型：%s · 状态自动带入" % str(config.get("model", ""))
+
+
+func _on_agent_event(ev: Dictionary, nm: String) -> void:
+	var t := str(ev.get("type", ""))
+	match t:
+		"assistant.delta":
+			var delta := str(ev.get("text_delta", ""))
+			if delta != "":
+				_stream_buf += delta
+				_show_stream(nm)
+		"assistant.message":
+			var msg_txt := str(ev.get("text", ""))
+			if msg_txt != "":
+				_stream_buf = msg_txt
+				_show_stream(nm)
+		"tool.use":
+			if str(ev.get("name", "")) == "get_game_state":
+				status_lbl.text = "%s 正在观察周围……" % nm
+				_reset_stream()
+		"result":
+			var stop := str(ev.get("stop_reason", ""))
+			if stop != "end":
+				var err_txt := str(ev.get("error", ""))
+				_reset_stream()
+				_system_note("她没能回应（%s）%s" % [stop, (": " + err_txt) if err_txt != "" else ""])
+			else:
+				_finalize_stream(nm)
+			_set_busy(false)
+
+
+func _show_stream(nm: String) -> void:
+	if _stream_lbl == null or not is_instance_valid(_stream_lbl):
+		_stream_lbl = Label.new()
+		_stream_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_stream_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_stream_lbl.add_theme_font_override("font", UITheme.font(13, "ui"))
+		_stream_lbl.add_theme_font_size_override("font_size", 13)
+		_stream_lbl.add_theme_color_override("font_color", Color(0.72, 0.85, 1.0))
+		msg_box.add_child(_stream_lbl)
+	_stream_lbl.text = "%s：%s" % [nm, _stream_buf]
+	call_deferred("_scroll_to_bottom")
+
+
+func _reset_stream() -> void:
+	if _stream_lbl != null and is_instance_valid(_stream_lbl):
+		_stream_lbl.queue_free()
+	_stream_lbl = null
+	_stream_buf = ""
+
+
+func _finalize_stream(nm: String) -> void:
+	if _stream_lbl != null and is_instance_valid(_stream_lbl):
+		if _stream_buf.strip_edges() == "":
+			_stream_lbl.queue_free()
+		else:
+			_stream_lbl.text = "%s：%s" % [nm, _stream_buf]
+		_stream_lbl = null
+	elif _stream_buf.strip_edges() != "":
+		_append_message(nm, _stream_buf, Color(0.72, 0.85, 1.0))
+	_stream_buf = ""
+	call_deferred("_scroll_to_bottom")
+
+
+func _set_busy(v: bool) -> void:
+	busy = v
+	if send_btn != null:
+		send_btn.disabled = v
+	if status_lbl != null and not v:
+		status_lbl.text = "DeepSeek · 模型：%s · 状态自动带入" % str(config.get("model", ""))
+
+
+func _scroll_to_bottom() -> void:
+	if scroll != null and is_instance_valid(scroll):
+		scroll.scroll_vertical = int(scroll.get_v_scroll_bar().max_value)
+
+
+func _append_message(who: String, text: String, color: Color) -> void:
+	if msg_box == null:
+		return
+	var lbl := Label.new()
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.add_theme_font_override("font", UITheme.font(13, "ui"))
+	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_color_override("font_color", color)
+	lbl.text = "%s：%s" % [who, text]
+	msg_box.add_child(lbl)
+	while msg_box.get_child_count() > 30:
+		var old_child := msg_box.get_child(0)
+		msg_box.remove_child(old_child)
+		old_child.queue_free()
+	call_deferred("_scroll_to_bottom")
+
+
+func _system_note(text: String) -> void:
+	_append_message("系统", text, Color(0.9, 0.62, 0.5))
+
+
+func _merc_equip_text(merc) -> String:
+	if not (merc is Dictionary):
+		return "无"
+	var eq = merc.get("equip", {})
+	if not (eq is Dictionary):
+		return "无"
+	var parts: Array = []
+	for sl in ["helm", "armor", "weapon"]:
+		var it = eq.get(sl, null)
+		if it is Dictionary:
+			parts.append(str(MercsDB.SLOT_TEXT.get(sl, sl)) + "：" + ItemGen.display_name(it))
+	if parts.is_empty():
+		return "空（只有基础装备）"
+	return "；".join(PackedStringArray(parts))
+
+
+func _build_system_prompt() -> String:
+	if not Game.has_character:
+		return "你正在扮演一位《暗黑破坏神2》的佣兵同伴，用简短自然的中文聊天。不要提到 AI、模型或系统提示。"
+	var c: Dictionary = Game.character
+	var merc = c.get("mercenary", {})
+	var md: Dictionary = {}
+	var mname := "佣兵"
+	var mtype := ""
+	var mlvl := 1
+	var mstate := "未知"
+	var aura_txt := ""
+	if merc is Dictionary:
+		md = MercsDB.TYPES.get(str(merc.get("type", "")), {})
+		mname = str(merc.get("name", "佣兵"))
+		mtype = str(md.get("name", str(merc.get("type", ""))))
+		mlvl = int(merc.get("level", 1))
+		aura_txt = str(MercsDB.AURA_TEXT.get(str(md.get("aura", "")), ""))
+		var malive: bool = bool(merc.get("alive", true))
+		var mhp := ""
+		if world != null:
+			for a in world.actors:
+				if a != null and is_instance_valid(a) and a.ally_kind == "merc" and not a.is_dead:
+					mhp = "%d/%d" % [int(maxf(0.0, a.hp)), int(a.max_hp)]
+					break
+		mstate = ("存活" + ("，生命 " + mhp if mhp != "" else "")) if malive else "已倒下"
+	var cls_name := str(ClassesDB.CLASSES.get(str(c.get("cls", "")), {}).get("name", str(c.get("cls", "冒险者"))))
+	var area_id := str(c.get("area", "rogue_encampment"))
+	var area_name := ""
+	if world != null:
+		area_id = str(world.area_id)
+		area_name = str(world.area.get("name", area_id))
+	else:
+		area_name = str(WorldDB.area(area_id).get("name", area_id))
+	var diff_name: String = ["普通", "噩梦", "地狱"][clampi(int(c.get("difficulty", 0)), 0, 2)]
+	var nearby := 0
+	var alive_total := 0
+	if world != null:
+		for a in world.actors:
+			if a != null and is_instance_valid(a) and a.team == 2 and not a.is_dead:
+				alive_total += 1
+				if world.hero != null and a.dist_to(world.hero.position) < 18.0:
+					nearby += 1
+	var quests_active: Array = []
+	var quests_ready: Array = []
+	for qid in QuestDB.QUESTS:
+		var st: int = 0
+		if world != null:
+			st = world._quest_state(qid)
+		else:
+			st = int(c.get("quests", {}).get(qid, {}).get("state", 0))
+		if st == 1:
+			quests_active.append(str(QuestDB.QUESTS[qid].get("name", qid)))
+		elif st == 2:
+			quests_ready.append(str(QuestDB.QUESTS[qid].get("name", qid)))
+	var potions := 0
+	for i in 4:
+		if c["belt"][i] is Dictionary:
+			potions += 1
+	for it in c.get("inv", []):
+		if it is Dictionary and str(ItemGen.base_of(it).get("kind", "")) == "potion":
+			potions += 1
+	var hp_now := int(c.get("life", 0))
+	var mp_now := int(c.get("mana", 0))
+	if world != null and world.hero != null:
+		hp_now = int(world.hero.hp)
+		mp_now = int(world.hero.mana)
+	var lines := PackedStringArray()
+	lines.append("你正在扮演《暗黑破坏神2：重生》中与玩家并肩作战的佣兵。始终以第一人称、符合角色身份的中文口语说话，每次回复 1 到 3 句，简短自然；可以聊战斗、当前处境、鼓励或提醒玩家，也可以像真正的战场同伴一样吐槽和闲聊。严禁提及“AI”“模型”“提示词”“系统消息”“API”“客服”等字眼，不要跳出角色，不要替玩家做决定，也不要改变任何游戏规则或数值。不要在回复里逐条复述下面的游戏状态，只在合适时自然引用。")
+	lines.append("【佣兵身份】%s（%s），等级 %d，%s。%s" % [mname, mtype, mlvl, mstate, aura_txt])
+	lines.append("【玩家】%s，%s，等级 %d；生命 %d，法力 %d；金币 %d；难度 %s。" % [str(c.get("name", "冒险者")), cls_name, int(c.get("level", 1)), hp_now, mp_now, int(c.get("gold", 0)), diff_name])
+	lines.append("【地点】%s（本区域存活敌人 %d 只，18 格内 %d 只）。" % [area_name, alive_total, nearby])
+	if quests_active.size() > 0:
+		lines.append("【进行中任务】" + "、".join(PackedStringArray(quests_active)))
+	if quests_ready.size() > 0:
+		lines.append("【可回去复命的任务】" + "、".join(PackedStringArray(quests_ready)))
+	lines.append("【你身上的装备】%s。" % _merc_equip_text(merc))
+	lines.append("【玩家随身的药水】%d 瓶（你生命低于 35%% 时会自动喝一瓶治疗/回复药剂）。" % potions)
+	return "\n".join(lines)

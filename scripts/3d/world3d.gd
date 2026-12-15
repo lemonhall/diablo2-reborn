@@ -15,6 +15,7 @@ const CELL := 2.0
 const CLASS_COLORS := {}
 
 var hero: Actor = null
+var _merc_potion_t := 0.0
 var actors: Array = []
 var actors_root: Node3D
 var props_root: Node3D
@@ -1374,6 +1375,78 @@ func _respawn_mercenary(keep_hp: bool = true) -> void:
 	_spawn_mercenary()
 
 
+func _is_merc_heal_potion(it: Dictionary) -> bool:
+	var b: Dictionary = ItemGen.base_of(it)
+	if str(b.get("kind", "")) != "potion":
+		return false
+	return str(b.get("effect", "")) in ["heal", "rejuv", "full_rejuv"]
+
+
+func _find_merc_heal_potion() -> Dictionary:
+	for i in 4:
+		var b = Game.character["belt"][i]
+		if b is Dictionary and _is_merc_heal_potion(b):
+			return b
+	for it in Game.character["inv"]:
+		if it is Dictionary and _is_merc_heal_potion(it):
+			return it
+	return {}
+
+
+func _update_merc_potions(delta: float) -> void:
+	if _merc_potion_t > 0.0:
+		_merc_potion_t -= delta
+		return
+	var merc = Game.character.get("mercenary")
+	if not (merc is Dictionary) or not bool(merc.get("hired", false)) or not bool(merc.get("alive", true)):
+		return
+	var mactor: Actor = null
+	for a in actors:
+		if a != null and is_instance_valid(a) and a.ally_kind == "merc" and not a.is_dead:
+			mactor = a
+			break
+	if mactor == null or mactor.hp >= mactor.max_hp * 0.35:
+		return
+	var pot: Dictionary = _find_merc_heal_potion()
+	if pot.is_empty():
+		return
+	var b2: Dictionary = ItemGen.base_of(pot)
+	var eff: String = str(b2.get("effect", ""))
+	var amount: float = float(b2.get("amount", 0.0))
+	var healed := 0.0
+	match eff:
+		"heal":
+			healed = minf(amount, mactor.max_hp - mactor.hp)
+			mactor.hp += healed
+		"rejuv":
+			healed = minf(mactor.max_hp * amount / 100.0, mactor.max_hp - mactor.hp)
+			mactor.hp += healed
+		"full_rejuv":
+			healed = mactor.max_hp - mactor.hp
+			mactor.hp = mactor.max_hp
+	var belt_slot := -1
+	for i in 4:
+		if Game.character["belt"][i] == pot:
+			Game.character["belt"][i] = null
+			belt_slot = i
+			break
+	if belt_slot < 0:
+		Game.character["inv"].erase(pot)
+	else:
+		for it in Game.character["inv"]:
+			if it is Dictionary and it.get("base", "") == pot.get("base", ""):
+				Game.character["inv"].erase(it)
+				Game.character["belt"][belt_slot] = it
+				break
+	_merc_potion_t = 2.0
+	mactor.flash_bars()
+	Audio.sfx("swallow" if eff == "heal" else "potion", 0.05, -8.0)
+	FX3D.burst(fx_root, mactor.position + Vector3(0, mactor.height * 0.6, 0), Color(0.9, 0.35, 0.35), 8, 2.0, 0.5, 0.2, "p_glow_green.png", Vector3(0, 1.0, 0), true)
+	message.emit("佣兵喝下了%s，恢复 %d 生命" % [ItemGen.display_name(pot), int(round(healed))])
+	Game.inventory_changed.emit()
+	Game.stats_changed.emit()
+
+
 func _update_mercenary_aura(delta: float) -> void:
 	var merc = Game.character.get("mercenary")
 	if not (merc is Dictionary) or not bool(merc.get("alive", true)) or not bool(merc.get("hired", true)):
@@ -1488,6 +1561,7 @@ func _hero_update(delta: float) -> void:
 	# aura pulse / persistence
 	_update_hero_aura(delta)
 	_update_mercenary_aura(delta)
+	_update_merc_potions(delta)
 	_update_bone_armor_fx(delta)
 	# movement along path
 	if not hero.is_dead:

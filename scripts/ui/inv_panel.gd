@@ -14,6 +14,7 @@ var held: Dictionary = {}
 var tooltip_layer: Control
 var close_btn: Button
 var sort_btn: Button
+var chat_btn: Button
 var inv_tab_btn: Button
 var stash_tab_btn: Button
 var stash_view := "stash"
@@ -59,6 +60,10 @@ func _ready() -> void:
 	stash_tab_btn.focus_mode = Control.FOCUS_NONE
 	stash_tab_btn.pressed.connect(func(): _switch_stash_view("stash"))
 	add_child(stash_tab_btn)
+	chat_btn = UITheme.small_button("和佣兵聊天 (Enter)", 15, 160, 30)
+	chat_btn.focus_mode = Control.FOCUS_NONE
+	chat_btn.pressed.connect(func(): ui.focus_chat())
+	add_child(chat_btn)
 	tooltip_layer = UICommon.make_tooltip_layer(self)
 	resized.connect(_layout)
 	call_deferred("_layout")
@@ -124,6 +129,9 @@ func _layout() -> void:
 	stash_tab_btn.size = Vector2(110, 30)
 	inv_tab_btn.visible = (mode == "stash")
 	stash_tab_btn.visible = (mode == "stash")
+	chat_btn.position = Vector2(_panel_rect.position.x + 130, _panel_rect.position.y + 18)
+	chat_btn.size = Vector2(160, 30)
+	chat_btn.visible = (mode == "merc")
 	var inv_active: bool = (mode == "inv" or stash_view == "inv")
 	inv_tab_btn.modulate = Color(1.15, 1.05, 0.8) if inv_active and mode == "stash" else Color(0.85, 0.82, 0.76)
 	stash_tab_btn.modulate = Color(1.15, 1.05, 0.8) if (not inv_active) and mode == "stash" else Color(0.85, 0.82, 0.76)

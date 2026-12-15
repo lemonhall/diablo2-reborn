@@ -157,6 +157,15 @@ func _run_scenario() -> void:
 				Game.merc_equip("weapon", mit)
 			elif str(mb) == "leather_armor":
 				Game.merc_equip("armor", mit)
+	if args.has("demo_chat") and game_ui != null and game_ui.get("chat_box") != null and world != null:
+		await get_tree().process_frame
+		var dcb = game_ui.get("chat_box")
+		dcb.call("refresh")
+		var dnm := "艾琳"
+		if Game.character.get("mercenary") is Dictionary:
+			dnm = str(Game.character["mercenary"].get("name", "艾琳"))
+		dcb.call("_append_message", "你", "%s，前面好像有动静？" % dnm, Color(0.9, 0.86, 0.7))
+		dcb.call("_append_message", dnm, "别慌，我的箭比你的心跳快。你只管往前冲。", Color(0.72, 0.85, 1.0))
 	if args.has("demo_chest") and world != null and world.hero != null:
 		var dc_node: Node3D = PropFactory.make("chest1", 42)
 		dc_node.position = world.hero.position + Vector3(2.4, 0, 1.3)
@@ -869,6 +878,52 @@ func _run_autotest() -> void:
 			mp_unequip_ok = mp_merc2 is Dictionary and mp_merc2["equip"]["helm"] == null and Game.character["inv"].has(mp_cap_it)
 	game_ui.close_panel("inv")
 	print("AUTOTEST merc_panel open=", mp_panel_open, " drag_equip=", mp_drag_ok, " right_unequip=", mp_unequip_ok)
+	# merc auto-drinks a healing potion from belt/inventory when badly hurt
+	var mp_merc_actor: Actor = null
+	for ma in world.actors:
+		if ma != null and is_instance_valid(ma) and ma.ally_kind == "merc" and not ma.is_dead:
+			mp_merc_actor = ma
+			break
+	var mp_auto_ok := false
+	if mp_merc_actor != null:
+		var mp_potions0 := 0
+		for mb2 in 4:
+			if Game.character["belt"][mb2] is Dictionary:
+				mp_potions0 += 1
+		for mip in Game.character["inv"]:
+			if mip is Dictionary and str(ItemGen.base_of(mip).get("kind", "")) == "potion":
+				mp_potions0 += 1
+		mp_merc_actor.hp = mp_merc_actor.max_hp * 0.2
+		world._merc_potion_t = 0.0
+		world._update_merc_potions(0.0)
+		var mp_potions1 := 0
+		for mb3 in 4:
+			if Game.character["belt"][mb3] is Dictionary:
+				mp_potions1 += 1
+		for mip2 in Game.character["inv"]:
+			if mip2 is Dictionary and str(ItemGen.base_of(mip2).get("kind", "")) == "potion":
+				mp_potions1 += 1
+		mp_auto_ok = mp_merc_actor.hp > mp_merc_actor.max_hp * 0.2 and mp_potions1 < mp_potions0
+	print("AUTOTEST merc_auto_potion healed=", mp_auto_ok)
+	# mercenary HUD chat box: lives on the normal gameplay screen (no modal panel), live state as context
+	await _wait_frames(2)
+	var chatbox = game_ui.get("chat_box")
+	var chat_open: bool = chatbox != null and bool(chatbox.visible)
+	var chat_prompt := ""
+	var chat_framework := false
+	if chatbox != null:
+		chat_prompt = str(chatbox.call("_build_system_prompt"))
+		var oa_node = get_node_or_null("/root/OpenAgentic")
+		var configured_ok: bool = bool(chatbox.call("_configure_agent"))
+		if oa_node != null:
+			var oa_tools = oa_node.get("tools")
+			chat_framework = configured_ok and str(oa_node.get("save_id")) == ("slot_%d" % int(Game.current_slot)) and oa_node.get("provider") != null and str(oa_node.get("model")) != "" and oa_tools != null and oa_tools.has_method("names") and oa_tools.names().has("get_game_state")
+	var prov_script = load("res://scripts/ai/deepseek_chat_provider.gd")
+	var prov = prov_script.new("https://api.deepseek.com/chat/completions", "test-key", 1.0)
+	var conv_msgs = prov.call("_to_chat_messages", [{"role": "user", "content": "你好"}, {"type": "function_call", "call_id": "c1", "name": "get_game_state", "arguments": "{}"}, {"type": "function_call_output", "call_id": "c1", "output": "{\"text\":\"ok\"}"}], "系统提示")
+	var conv_ok: bool = conv_msgs is Array and conv_msgs.size() == 4 and str(conv_msgs[0].get("role", "")) == "system" and str(conv_msgs[1].get("role", "")) == "user" and str(conv_msgs[2].get("role", "")) == "assistant" and conv_msgs[2].has("tool_calls") and str(conv_msgs[3].get("role", "")) == "tool"
+	var chat_ok: bool = chat_open and chat_framework and conv_ok and chat_prompt.contains("佣兵") and chat_prompt.contains(str(Game.character.get("name", ""))) and chat_prompt.contains("罗格营地") and not GameUI.PANEL_SCRIPTS.has("chat")
+	print("AUTOTEST merc_chat hud_box=", chat_open, " context=", chat_ok, " framework=", chat_framework, " provider_conv=", conv_ok)
 	# aura merc: might raises hero dmg_pct (30 + 8*lvl = 100 at lvl 10)
 	var before_em: Dictionary = Game.equip_mods()
 	Game.character["mercenary"] = {"type": "desert_might", "name": "测试", "level": 10, "alive": true, "hired": true, "hp": 0.0, "equip": {"helm": null, "armor": null, "weapon": null}}

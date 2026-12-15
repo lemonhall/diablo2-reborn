@@ -549,6 +549,7 @@ func _build_merc() -> void:
 		info += " 正在与你并肩作战。" if alive else " 他已经倒下了，需要复活。"
 		content_vb.add_child(UITheme.label(info, 16, UITheme.DIM))
 		_opt_btn("打开佣兵装备面板（O 键）", func(): ui.open_merc(), UITheme.YELLOW)
+		_opt_btn("和佣兵聊聊天", func(): ui.focus_chat(), UITheme.YELLOW)
 		if alive:
 			content_vb.add_child(UITheme.divider())
 			content_vb.add_child(UITheme.label("佣兵装备（头盔 / 护甲 / 武器，只能使用非职业专属装备）：", 16, UITheme.BONE))

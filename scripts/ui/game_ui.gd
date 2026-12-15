@@ -8,6 +8,7 @@ var root: Control
 var hud: GameHUD
 var panels: Dictionary = {}
 var open_stack: Array = []
+var chat_box: Control = null
 
 const PANEL_SCRIPTS := {
 	"inv": "res://scripts/ui/inv_panel.gd",
@@ -35,6 +36,10 @@ func setup(main_ref, world_ref: World3DGame) -> void:
 	hud.set_world(world)
 	root.add_child(hud)
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	chat_box = load("res://scripts/ui/merc_chat_box.gd").new()
+	chat_box.set("ui", self)
+	chat_box.set("world", world)
+	root.add_child(chat_box)
 	# signals
 	world.area_changed.connect(_on_area_changed)
 	world.message.connect(_on_message)
@@ -51,6 +56,8 @@ func setup(main_ref, world_ref: World3DGame) -> void:
 
 func on_enter_game() -> void:
 	close_all()
+	if chat_box != null:
+		chat_box.call("refresh")
 	hud.automap = false
 	if int(Game.character.get("level", 1)) <= 2 and int(Game.character.get("skill_points", 0)) > 0 and (Game.character.get("skills", {}) as Dictionary).is_empty():
 		hud.add_message("提示：按 T 打开技能面板，用初始技能点学习第一个技能；按 1-4 喝腰带上的药水。")
@@ -62,6 +69,8 @@ func _on_area_changed(title: String, sub: String) -> void:
 	hud.show_banner(title, sub)
 	hud.automap = false
 	close_all()
+	if chat_box != null:
+		chat_box.call("refresh")
 	if panels.has("inv") and panels["inv"].has_method("set_mode"):
 		panels["inv"].set_mode("inv")
 
@@ -138,6 +147,18 @@ func toggle_panel(id: String) -> void:
 		if panels.has("inv") and panels["inv"].has_method("set_mode"):
 			panels["inv"].set_mode("inv")
 	open_panel(id)
+
+
+func focus_chat() -> void:
+	if chat_box == null or not Game.has_character:
+		return
+	var merc = Game.character.get("mercenary")
+	if not (merc is Dictionary) or not bool(merc.get("hired", false)):
+		hud.add_message("先雇佣一位佣兵才能和她聊天")
+		return
+	if not open_stack.is_empty():
+		close_all()
+	chat_box.call("focus_input")
 
 
 func open_merc() -> void:
@@ -229,6 +250,11 @@ func use_belt(i: int) -> void:
 func _input(event: InputEvent) -> void:
 	if world == null or world.hero == null:
 		return
+	if event is InputEventKey and get_viewport().gui_get_focus_owner() is LineEdit:
+		if event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+			get_viewport().gui_get_focus_owner().release_focus()
+			get_viewport().set_input_as_handled()
+		return
 	if not (event is InputEventKey):
 		return
 	if not event.pressed or event.echo:
@@ -269,6 +295,10 @@ func _input(event: InputEvent) -> void:
 	elif kc == KEY_O:
 		toggle_merc()
 		get_viewport().set_input_as_handled()
+	elif kc == KEY_ENTER or kc == KEY_KP_ENTER:
+		if open_stack.is_empty():
+			focus_chat()
+			get_viewport().set_input_as_handled()
 	elif kc == KEY_L:
 		if open_stack.is_empty():
 			Game.settings["always_labels"] = not bool(Game.settings.get("always_labels", false))
