@@ -503,6 +503,8 @@ static func describe(item: Dictionary) -> Array:
 		type_line = "符文之语 · " + type_line
 	if type_line != "":
 		lines.append({"text": type_line, "color": Color(0.68, 0.64, 0.58)})
+	if kind == "charm":
+		lines.append({"text": "放在背包里即可生效，无需装备", "color": Color(0.72, 0.74, 0.85)})
 	var extra: Dictionary = {}
 	if rar == "set" and item.has("set"):
 		extra = set_bonus_mods(item)

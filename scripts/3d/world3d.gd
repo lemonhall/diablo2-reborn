@@ -2154,8 +2154,8 @@ func _kill_actor(dst: Actor, killer: Actor) -> void:
 			var old: Actor = corpses.pop_front()
 			if is_instance_valid(old) and old != hero:
 				old.queue_free()
-		if killer == hero or (killer != null and killer.team == 0):
-			# xp
+		if killer == null or killer.team == 0 or killer.team == 1:
+			# xp (hero, summons and mercenaries all count)
 			var xp_gain: int = int(dst.xp_value)
 			if xp_gain > 0:
 				Game.gain_xp(xp_gain)

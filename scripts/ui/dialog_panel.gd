@@ -453,6 +453,8 @@ func _sell(it: Dictionary) -> void:
 		return
 	var sp: int = ItemGen.sell_value(it)
 	Game.character["inv"].erase(it)
+	if str(ItemGen.base_of(it).get("kind", "")) == "charm":
+		Game.recalc_stats(false)
 	Game.gold_add(sp)
 	Game.inventory_changed.emit()
 	Audio.sfx("gold", 0.05, -8.0)

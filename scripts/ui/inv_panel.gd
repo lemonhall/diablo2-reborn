@@ -197,7 +197,7 @@ func _on_right(pos: Vector2) -> void:
 			elif bkind in ["rune", "gem", "jewel"]:
 				ui.hud.add_message("按住并拖到带孔的装备上镶嵌：" + ItemGen.display_name(item))
 			elif bkind == "charm":
-				ui.hud.add_message("护身符放在背包里即可生效：" + ItemGen.display_name(item))
+				ui.hud.add_message("护身符（小/大/超大）放在背包里即可生效，无需装备：" + ItemGen.display_name(item))
 			elif bkind == "essence":
 				ui.hud.add_message("五章 Boss 的精华可在赫拉迪克方块（B）中合成救赎令牌")
 			elif bkind == "token":
@@ -269,6 +269,8 @@ func _drop_held(h: Dictionary) -> void:
 			var match_slot: bool = bkind == slot or (bkind == "ring" and slot in ["ring1", "ring2"])
 			if match_slot:
 				ok = Game.equip_item(it)
+			elif bkind == "charm":
+				ui.hud.add_message("护身符放在背包里即可生效，无需装备")
 			else:
 				ui.hud.add_message("无法装备到该位置")
 	elif hkind == "inv":

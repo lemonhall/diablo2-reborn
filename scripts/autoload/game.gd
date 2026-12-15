@@ -757,13 +757,21 @@ func add_item(item: Dictionary, dest: String = "inv") -> bool:
 	item["ix"] = -1; item["iy"] = -1
 	if _find_free_and_set(dest, item):
 		character[dest].append(item)
+		if dest == "inv" and _is_charm(item):
+			recalc_stats(false)
 		inventory_changed.emit()
 		return true
 	return false
 
 
+func _is_charm(item) -> bool:
+	return item is Dictionary and str(ItemGen.base_of(item).get("kind", "")) == "charm"
+
+
 func remove_item(key: String, item: Dictionary) -> void:
 	character[key].erase(item)
+	if key == "inv" and _is_charm(item):
+		recalc_stats(false)
 	inventory_changed.emit()
 
 
@@ -877,6 +885,8 @@ func drop_item_to_world(item: Dictionary, from_key: String = "inv") -> void:
 		recalc_stats()
 	else:
 		character[from_key].erase(item)
+		if from_key == "inv" and _is_charm(item):
+			recalc_stats(false)
 	inventory_changed.emit()
 	var hero = world.hero
 	if hero:
@@ -932,6 +942,8 @@ func move_item(item: Dictionary, dest: String, ix: int = -1, iy: int = -1, src: 
 			if _find_free_and_set(dest, item):
 				if not character[dest].has(item):
 					character[dest].append(item)
+				if _is_charm(item) and (src == "inv" or dest == "inv"):
+					recalc_stats(false)
 				inventory_changed.emit()
 				return true
 			# put it back where it came from
@@ -959,6 +971,8 @@ func move_item(item: Dictionary, dest: String, ix: int = -1, iy: int = -1, src: 
 		item["iy"] = iy
 		if not character[dest].has(item):
 			character[dest].append(item)
+		if _is_charm(item) and (src == "inv" or dest == "inv"):
+			recalc_stats(false)
 		inventory_changed.emit()
 		return true
 	return false

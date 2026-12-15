@@ -893,6 +893,44 @@ func _run_autotest() -> void:
 	Game.character["inv"].append(mana_potion)
 	var mana_ok: bool = Game.use_potion(mana_potion) and world.hero.mana > pmana_before + 10.0
 	print("AUTOTEST potions heal=", pot_ok, " hp=", snappedf(world.hero.hp, 0.1), "/", snappedf(pmax, 0.1), " mana=", mana_ok)
+	# ---------- xp from summon / mercenary kills
+	Game.new_character("necromancer", "经验测试", false)
+	Game.current_slot = 9
+	world.enter_area("blood_moor")
+	await _wait_frames(2)
+	var skel_buddy: Actor = world._make_ally("skeleton", world.hero.position + Vector3(1.2, 0, 0.4), 1)
+	var mob_tile: Vector2i = world._nearest_free_tile(world.world_to_tile(world.hero.position) + Vector2i(2, 1), 4)
+	var mob1: Actor = world._spawn_monster("fallen", mob_tile)
+	var xp_a: int = int(Game.character["xp"])
+	var lvl_a: int = int(Game.character["level"])
+	world._kill_actor(mob1, skel_buddy)
+	var ally_xp_ok: bool = (int(Game.character["xp"]) > xp_a) or (int(Game.character["level"]) > lvl_a)
+	var xp_b: int = int(Game.character["xp"])
+	var lvl_b: int = int(Game.character["level"])
+	var mob2: Actor = world._spawn_monster("fallen", mob_tile)
+	world._kill_actor(mob2, world.hero)
+	var hero_xp_ok: bool = (int(Game.character["xp"]) > xp_b) or (int(Game.character["level"]) > lvl_b)
+	print("AUTOTEST xp ally_kill=", ally_xp_ok, " hero_kill=", hero_xp_ok, " xp=", int(Game.character["xp"]), " lvl=", int(Game.character["level"]))
+	# ---------- charm passive from inventory + amulet equip
+	Game.new_character("paladin", "护身符测试", false)
+	Game.current_slot = 9
+	Game.character["level"] = 10
+	Game.recalc_stats(true)
+	Game.character["life"] = float(Game.character["derived"]["life"])
+	var life0c: int = int(Game.character["derived"]["life"])
+	var charm_t: Dictionary = ItemGen.base_item("charm_small")
+	charm_t["rarity"] = "magic"
+	charm_t["custom_name"] = "生命的小护身符"
+	charm_t["mods"] = {"life": 30}
+	Game.add_item(charm_t, "inv")
+	var charm_life: bool = int(Game.character["derived"]["life"]) == life0c + 30
+	var charm_no_equip: bool = not Game.equip_item(charm_t)
+	Game.remove_item("inv", charm_t)
+	var charm_back: bool = int(Game.character["derived"]["life"]) == life0c
+	var amu_t: Dictionary = ItemGen.make_magic("amulet", 4, e_rng)
+	Game.add_item(amu_t, "inv")
+	var amu_ok: bool = Game.equip_item(amu_t) and str(Game.character["equip"].get("amulet", {}).get("base", "")) == "amulet"
+	print("AUTOTEST charm passive_life=", charm_life, " not_equippable=", charm_no_equip, " removed_restores=", charm_back, " amulet_equip=", amu_ok)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9
