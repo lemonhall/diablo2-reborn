@@ -969,6 +969,26 @@ func _run_autotest() -> void:
 	skel2.ally_expire = 33.0
 	var summon_ok: bool = skel2.ally_kind == "skeleton" and skel2.ally_expire > 30.0
 	print("AUTOTEST bone_armor_fx on=", fx_on, " bones_full=", bones_full, " bones_third=", bones_third, " off_at_zero=", fx_off, " summon_timer=", summon_ok)
+	# ---------- corpse list must drop freed actors (killing >24 monsters no longer crashes)
+	Game.new_character("necromancer", "尸体列表测试", false)
+	Game.current_slot = 9
+	world.enter_area("blood_moor")
+	await _wait_frames(2)
+	var corpse_tile: Vector2i = world._nearest_free_tile(world.world_to_tile(world.hero.position) + Vector2i(2, 2), 4)
+	var first_corpse: Actor = world._spawn_monster("fallen", corpse_tile)
+	if first_corpse != null:
+		world._kill_actor(first_corpse, world.hero)
+		first_corpse.queue_free()
+		await _wait_frames(2)
+	for ci in 27:
+		var cmob: Actor = world._spawn_monster("fallen", corpse_tile)
+		if cmob != null:
+			world._kill_actor(cmob, world.hero)
+	var corpses_bad := 0
+	for cc2 in world.corpses:
+		if cc2 == null or not is_instance_valid(cc2):
+			corpses_bad += 1
+	print("AUTOTEST corpses list_ok=", corpses_bad == 0, " count=", world.corpses.size(), " bad=", corpses_bad)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9

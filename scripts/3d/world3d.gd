@@ -1448,6 +1448,8 @@ func _hero_update(delta: float) -> void:
 
 
 func _hero_combat_tick(delta: float) -> void:
+	if hero.target != null and not is_instance_valid(hero.target):
+		hero.target = null
 	var t: Actor = hero.target
 	if t == null or t.is_dead or not actors.has(t):
 		hero.target = null
@@ -2151,10 +2153,16 @@ func _kill_actor(dst: Actor, killer: Actor) -> void:
 		kills_total += 1
 		Game.character["stats"]["kills"] = int(Game.character["stats"].get("kills", 0)) + 1
 		corpses.append(dst)
-		if corpses.size() > 24:
-			var old: Actor = corpses.pop_front()
-			if is_instance_valid(old) and old != hero:
-				old.queue_free()
+		# drop references to corpses that were already freed, then cap the list
+		var keep_c: Array = []
+		for cc in corpses:
+			if cc != null and is_instance_valid(cc) and cc.is_dead:
+				keep_c.append(cc)
+		corpses = keep_c
+		while corpses.size() > 24:
+			var old_c = corpses.pop_front()
+			if old_c != null and is_instance_valid(old_c) and old_c != hero:
+				old_c.queue_free()
 		if killer == null or killer.team == 0 or killer.team == 1:
 			# xp (hero, summons and mercenaries all count)
 			var xp_gain: int = int(dst.xp_value)
@@ -2342,7 +2350,10 @@ func cast_hero_skill(skill_id: String, at_point: Vector3, target_actor = null) -
 	else:
 		hero.model.play_action("attack", anim_dur, style)
 	# execute after short windup
-	_schedule_pending = {"t": 0.16, "cb": func(): _execute_hero_skill(skill_id, lvl, vals, at_point, target_actor)}
+	var tgt_id: int = 0
+	if target_actor != null and is_instance_valid(target_actor) and target_actor is Actor:
+		tgt_id = target_actor.get_instance_id()
+	_schedule_pending = {"t": 0.16, "cb": func(): _execute_hero_skill(skill_id, lvl, vals, at_point, _actor_by_id(tgt_id))}
 	delay_queue.append(_schedule_pending)
 	return true
 
@@ -2358,6 +2369,15 @@ func _message_throttled(text: String) -> void:
 	_last_msg = text
 	_last_msg_t = game_time
 	message.emit(text)
+
+
+func _actor_by_id(iid: int) -> Actor:
+	if iid == 0:
+		return null
+	var o = instance_from_id(iid)
+	if o != null and is_instance_valid(o) and o is Actor:
+		return o as Actor
+	return null
 
 
 func _execute_hero_skill(skill_id: String, lvl: int, vals: Dictionary, at_point: Vector3, target_actor) -> void:
@@ -2640,14 +2660,17 @@ func _update_projectiles(delta: float) -> void:
 			var dx: float = a.position.x - p["pos"].x; var dz: float = a.position.z - p["pos"].z
 			if dx * dx + dz * dz < (a.radius + 0.42) * (a.radius + 0.42):
 				p["hit_ids"][a.get_instance_id()] = true
-				_apply_damage(p["src"], a, p["dmg"], p["opts"])
+				var psrc: Actor = null
+				if p["src"] != null and is_instance_valid(p["src"]) and p["src"] is Actor:
+					psrc = p["src"]
+				_apply_damage(psrc, a, p["dmg"], p["opts"])
 				if float(p["explode"]) > 0.0 and not p.get("exploded", false):
 					p["exploded"] = true
 					var ex_opts: Dictionary = (p["opts"] as Dictionary).duplicate()
 					ex_opts["attack"] = false
 					ex_opts["crit"] = 0.0
 					ex_opts.erase("knockback")
-					_aoe_damage(p["src"], a.position, float(p["explode"]), p["dmg"], ex_opts)
+					_aoe_damage(psrc, a.position, float(p["explode"]), p["dmg"], ex_opts)
 					var col := Color(1.0, 0.5, 0.15)
 					var el := "fire"
 					if p["fx"].contains("ice") or p["fx"] == "ice_orb":
@@ -2699,7 +2722,9 @@ func _update_ground_fx(delta: float) -> void:
 func _ground_fx_tick(g: Dictionary) -> void:
 	var pos: Vector3 = g["pos"]
 	var radius: float = float(g["radius"])
-	var src: Actor = g["src"]
+	var src: Actor = null
+	if g.get("src", null) != null and is_instance_valid(g["src"]) and g["src"] is Actor:
+		src = g["src"]
 	var opts: Dictionary = (g.get("opts", {}) as Dictionary).duplicate()
 	opts["attack"] = false
 	opts["auto_hit"] = true
@@ -3117,6 +3142,7 @@ func _update_actors(delta: float) -> void:
 				if a.boss or a.unique:
 					continue
 				actors.erase(a)
+				corpses.erase(a)
 				a.queue_free()
 			elif a.team == 1 and a.dead_t > 2.0:
 				actors.erase(a)

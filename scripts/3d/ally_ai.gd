@@ -30,6 +30,8 @@ static func update(world: World3DGame, a: Actor, delta: float) -> void:
 				bd = d
 				best = e
 		a.target = best
+	if a.target != null and not is_instance_valid(a.target):
+		a.target = null
 	var tgt: Actor = a.target
 	if tgt != null and is_instance_valid(tgt) and not tgt.is_dead:
 		var dist: float = a.dist_to(tgt.position)

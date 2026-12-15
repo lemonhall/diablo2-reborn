@@ -12,7 +12,9 @@ static func execute(world: World3DGame, caster: Actor, skill_id: String, lvl: in
 	var hero: Actor = world.hero
 	if hero == null or hero.is_dead:
 		return
-	var target_actor: Actor = target if target is Actor else null
+	var target_actor: Actor = null
+	if target != null and is_instance_valid(target) and target is Actor:
+		target_actor = target as Actor
 	match str(sk["type"]):
 		"projectile":
 			_projectile(world, hero, skill_id, lvl, vals, at, target_actor)
