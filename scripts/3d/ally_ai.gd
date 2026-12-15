@@ -69,17 +69,48 @@ static func update(world: World3DGame, a: Actor, delta: float) -> void:
 
 
 static func _ally_attack(world: World3DGame, a: Actor, tgt: Actor) -> void:
+	var mtype: String = str(a.get_meta("merc_type", "")) if a.has_meta("merc_type") else ""
+	var md: Dictionary = MercsDB.TYPES.get(mtype, {})
+	var style: String = str(md.get("style", "")) if not md.is_empty() else ("bow" if a.is_ranged else "melee")
+	if style == "":
+		style = "bow" if a.is_ranged else "melee"
+	var el: String = str(md.get("element", ""))
+	var fx: String = str(md.get("proj", "arrow")) if style in ["bow", "caster"] else ""
+	var dmg: Dictionary = {}
+	if el != "" and style == "caster":
+		dmg[el] = [a.dmg[0], a.dmg[1]]
+	elif el != "" and style == "bow":
+		var pct: float = clampf(float(md.get("phys_pct", 0.6)), 0.0, 1.0)
+		dmg["phys"] = [a.dmg[0] * pct, a.dmg[1] * pct]
+		dmg[el] = [a.dmg[0] * (1.0 - pct), a.dmg[1] * (1.0 - pct)]
+	else:
+		dmg["phys"] = [a.dmg[0], a.dmg[1]]
 	a.attack_cd = a.attack_cd_base * a.attack_interval_mult() * randf_range(0.9, 1.1)
-	a.model.play_action("attack", minf(0.4, a.attack_cd_base * 0.7), "bow" if a.is_ranged else "melee")
-	var dmg: Dictionary = {"phys": [a.dmg[0], a.dmg[1]]}
+	var anim: String = "bow" if style == "bow" else ("cast" if style == "caster" else "melee")
+	a.model.play_action("attack", minf(0.4, a.attack_cd_base * 0.7), anim)
 	if a.is_ranged:
-		Audio.sfx("arrow", 0.1, -12.0)
 		var fromv: Vector3 = a.position + Vector3(0, a.height * 0.62, 0)
+		var opts: Dictionary = {"attack": style == "bow", "crit": 5.0}
+		if style == "caster":
+			opts["auto_hit"] = true
+		if el == "cold":
+			opts["chill"] = 30.0
+			opts["chill_dur"] = 2.0
+		if el == "poison":
+			opts["poison_dur"] = 2.5
+		var snd: String = "arrow"
+		if fx == "fireball":
+			snd = "cast_fire"
+		elif fx == "ice_orb":
+			snd = "cast_ice"
+		elif fx == "lightning_bolt":
+			snd = "cast_light"
+		Audio.sfx(snd, 0.1, -12.0)
 		world._schedule(0.12, func():
 			if a == null or not is_instance_valid(a) or a.is_dead:
 				return
 			if tgt != null and is_instance_valid(tgt) and not tgt.is_dead:
-				world._spawn_projectile(a, "arrow", fromv, tgt, dmg, {"attack": true, "crit": 5.0}, null, 0.0, 0, 0.0, false, a.proj_speed)
+				world._spawn_projectile(a, fx, fromv, tgt, dmg, opts, null, 0.0, 0, 0.0, false, a.proj_speed)
 		)
 	else:
 		Audio.sfx("swing%d" % randi_range(1, 3), 0.1, -12.0)
@@ -91,9 +122,9 @@ static func _ally_attack(world: World3DGame, a: Actor, tgt: Actor) -> void:
 				return
 			if a.dist_to(tgt.position) > 3.0:
 				return
-			var opts: Dictionary = {"attack": true, "crit": 5.0}
+			var opts2: Dictionary = {"attack": true, "crit": 5.0}
 			if slow > 0.0:
-				opts["slow"] = slow
-				opts["slow_dur"] = 2.5
-			world._apply_damage(a, tgt, dmg, opts)
+				opts2["slow"] = slow
+				opts2["slow_dur"] = 2.5
+			world._apply_damage(a, tgt, dmg, opts2)
 		)

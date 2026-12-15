@@ -370,6 +370,8 @@ const NPCS := {
 		"services": ["rescue_anya", "talk"], "greet": "……好冷……救救我……"},
 	"barbarian_prisoner": {"name": "被囚禁的野蛮人", "title": "哈洛加斯的战士", "sprite": "npc_guard", "tint": [0.95, 0.88, 0.75], "act": 5,
 		"services": ["rescue_barbarian", "talk"], "greet": "快……解开这些锁链……"},
+	"asheara": {"name": "艾西亚拉", "title": "铁狼佣兵首领", "sprite": "npc_rogue", "tint": [0.9, 1.0, 1.05], "act": 3,
+		"services": ["merc", "talk"], "greet": "铁狼需要一位值得托付的主人。你想雇佣一位吗？"},
 }
 
 const MERC_NAMES := ["艾琳", "卡辛", "薇拉", "罗莎", "莉娅", "菲奥娜", "米拉", "赛琳娜"]

@@ -111,6 +111,12 @@ func _run_scenario() -> void:
 		Game.add_item(ItemGen.make_jewel(20, drng), "inv")
 		Game.add_item(ItemGen.make_charm("charm_small", 20, drng), "inv")
 		Game.add_item(ItemGen.make_charm("charm_grand", 20, drng), "inv")
+	if args.has("unlock_merc"):
+		Game.character["unlocks"]["merc"] = true
+	if args.has("demo_merc"):
+		Game.character["unlocks"]["merc"] = true
+		Game.gold_add(6000)
+		Game.hire_mercenary(str(args["demo_merc"]))
 	if sc == "play":
 		_begin_game(area_id)
 	else:
@@ -163,10 +169,15 @@ func _open_scenario_panel(pname: String) -> void:
 	if pname == "dialog" or pname == "shop" or pname == "gamble" or pname == "merc":
 		var best: Actor = null
 		var bd := 1e9
+		var want_npc: String = str(args.get("npc", ""))
 		for a in world.actors:
 			if a != null and is_instance_valid(a) and a.team == 3:
+				if want_npc != "" and str(a.npc_id) == want_npc:
+					best = a
+					bd = -1.0
+					continue
 				var d: float = a.dist_to(world.hero.position)
-				if d < bd:
+				if want_npc == "" and d < bd:
 					bd = d
 					best = a
 		if best != null:
@@ -682,6 +693,82 @@ func _run_autotest() -> void:
 	fake_boss.free()
 	print("AUTOTEST equip boss_drop essence=", essence_found, " countess_runes=", rune_on_ground)
 	print("AUTOTEST equip data OK bad=", ebad, " bases=", ItemsDB.BASES.size(), " runes=", ItemsDB.RUNE_ORDER.size(), " gems=", ItemsDB.GEM_TYPES.size() * 4, " runewords=", ItemsDB.RUNEWORDS.size(), " uniques=", ItemsDB.UNIQUES.size())
+	# ---------- mercenary: types, equip, auras, revive, level sync, dismiss
+	var merc_bad := 0
+	for mt in MercsDB.TYPES:
+		var mdef: Dictionary = MercsDB.TYPES[mt]
+		if not CharBuilder.SPECS.has(str(mdef.get("sprite", ""))):
+			merc_bad += 1
+		if not (str(mdef.get("style", "")) in ["bow", "melee", "caster"]):
+			merc_bad += 1
+	var m_act1 := MercsDB.types_for_act(1).size()
+	var m_act2 := MercsDB.types_for_act(2).size()
+	var m_act3 := MercsDB.types_for_act(3).size()
+	var m_act5 := MercsDB.types_for_act(5).size()
+	print("AUTOTEST merc data OK bad=", merc_bad, " types=", MercsDB.TYPES.size(), " act1=", m_act1, " act2=", m_act2, " act3=", m_act3, " act5=", m_act5)
+	Game.new_character("paladin", "佣兵测试", false)
+	Game.current_slot = 9
+	Game.character["unlocks"]["merc"] = true
+	Game.character["level"] = 10
+	world.enter_area("rogue_encampment")
+	await _wait_frames(2)
+	var none_ok: bool = not (Game.character.get("mercenary") is Dictionary)
+	Game.gold_add(6000)
+	var gold0: int = int(Game.character["gold"])
+	var hire_ok: bool = Game.hire_mercenary("rogue_fire")
+	var merc1 = Game.character.get("mercenary")
+	var cost_ok: bool = (gold0 - int(Game.character["gold"])) == MercsDB.hire_cost("rogue_fire", 10)
+	var actor_ok := false
+	if merc1 is Dictionary:
+		for a in world.actors:
+			if a != null and is_instance_valid(a) and a.ally_kind == "merc" and not a.is_dead:
+				actor_ok = true
+	var bow: Dictionary = ItemGen.base_item("short_bow")
+	var m_sword: Dictionary = ItemGen.base_item("long_sword")
+	var armor_it2: Dictionary = ItemGen.base_item("leather_armor")
+	Game.add_item(bow, "inv")
+	Game.add_item(m_sword, "inv")
+	Game.add_item(armor_it2, "inv")
+	var eq_bow: bool = Game.merc_equip("weapon", bow) and str(merc1["equip"]["weapon"].get("base", "")) == "short_bow"
+	var eq_bad: bool = not Game.merc_equip("weapon", m_sword)
+	var eq_armor: bool = Game.merc_equip("armor", armor_it2) and merc1["equip"]["armor"] != null
+	var uneq: bool = Game.merc_unequip("armor") and merc1["equip"]["armor"] == null
+	print("AUTOTEST merc hire=", hire_ok and actor_ok and none_ok and cost_ok, " equip=", eq_bow and eq_bad and eq_armor and uneq, " name=", (str(merc1.get("name", "")) if merc1 is Dictionary else ""))
+	# aura merc: might raises hero dmg_pct (30 + 8*lvl = 100 at lvl 10)
+	var before_em: Dictionary = Game.equip_mods()
+	Game.character["mercenary"] = {"type": "desert_might", "name": "测试", "level": 10, "alive": true, "hired": true, "hp": 0.0, "equip": {"helm": null, "armor": null, "weapon": null}}
+	world._respawn_mercenary(false)
+	var after_em: Dictionary = Game.equip_mods()
+	var aura_ok: bool = float(after_em.get("dmg_pct", 0.0)) > float(before_em.get("dmg_pct", 0.0)) and float(after_em.get("dmg_pct", 0.0)) >= 99.0
+	var revive_ok: bool = Game.revive_mercenary(0) == false
+	Game.character["mercenary"]["alive"] = false
+	var revive_cost: int = MercsDB.revive_cost("desert_might", 10)
+	var revive_ok2: bool = Game.revive_mercenary(revive_cost) and bool(Game.character["mercenary"]["alive"])
+	# level sync
+	Game.character["level"] = 12
+	Game.character["xp"] = 0
+	Game.gain_xp(Game.xp_to_next(12) + 10)
+	var sync_ok: bool = int(Game.character["mercenary"]["level"]) == int(Game.character["level"]) and int(Game.character["level"]) == 13
+	# other act styles spawn with right flags
+	var styles_ok := true
+	for t2 in ["rogue_cold", "desert_freeze", "ironwolf_fire", "barbarian"]:
+		Game.gold_add(6000)
+		var ok2: bool = Game.hire_mercenary(str(t2))
+		var a2: Actor = null
+		for a in world.actors:
+			if a != null and is_instance_valid(a) and a.ally_kind == "merc" and not a.is_dead:
+				a2 = a
+				break
+		var ranged2: bool = str(MercsDB.TYPES[t2].get("style", "")) in ["bow", "caster"]
+		if not ok2 or a2 == null or a2.is_ranged != ranged2 or str(a2.get_meta("merc_type", "")) != str(t2):
+			styles_ok = false
+	# dismiss returns equipment to inventory
+	Game.character["inv"].clear()
+	var cap_it: Dictionary = ItemGen.base_item("cap")
+	Game.add_item(cap_it, "inv")
+	var cap_eq: bool = Game.merc_equip("helm", cap_it)
+	var dismiss_ok: bool = Game.dismiss_mercenary() and Game.character.get("mercenary") == null and Game.character["inv"].has(cap_it)
+	print("AUTOTEST merc aura=", aura_ok, " revive=", revive_ok and revive_ok2, " level_sync=", sync_ok, " styles=", styles_ok, " dismiss=", cap_eq and dismiss_ok)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9

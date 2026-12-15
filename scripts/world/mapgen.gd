@@ -1186,7 +1186,7 @@ static func _gen_town(area: Dictionary, rng: RandomNumberGenerator) -> Dictionar
 		elif npc_kind in ["gheed", "lysander", "alkor", "meshif"]:
 			_town_prop_near(map, "crate2", px + 2, py + 1, 2, rng)
 			_town_prop_near(map, "barrel2", px - 2, py - 1, 2, rng)
-		elif npc_kind in ["kashya", "greiz", "qual_kehq"]:
+		elif npc_kind in ["kashya", "greiz", "qual_kehq", "asheara"]:
 			_town_prop_near(map, "banner" if style != "camp" else "wagon1", px - 2, py, 2, rng)
 		else:
 			_town_prop_near(map, "barrel1" if rng.randf() < 0.5 else "crate1", px + 2, py + 1, 2, rng)

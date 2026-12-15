@@ -226,6 +226,26 @@ func _load_char_dict(c: Dictionary) -> void:
 	for b in character["belt"]:
 		if b != null:
 			all_items.append(b)
+	var merc_save = character.get("mercenary")
+	if merc_save is Dictionary:
+		if not merc_save.has("type"):
+			merc_save["type"] = "rogue_fire"
+		if not merc_save.has("hired"):
+			merc_save["hired"] = true
+		if not merc_save.has("alive"):
+			merc_save["alive"] = true
+		if not merc_save.has("level"):
+			merc_save["level"] = int(character.get("level", 1))
+		if not (merc_save.get("equip") is Dictionary):
+			merc_save["equip"] = {"helm": null, "armor": null, "weapon": null}
+		for mslot in ["helm", "armor", "weapon"]:
+			var me = merc_save["equip"].get(mslot, null)
+			if me is Dictionary:
+				_normalize_item(me)
+				me["ix"] = -1
+				me["iy"] = -1
+				all_items.append(me)
+		character["mercenary"] = merc_save
 	ItemGen.ensure_uid_counter(all_items)
 	for qid in QuestDB.QUESTS:
 		if not character["quests"].has(qid):
@@ -321,6 +341,9 @@ func equip_mods() -> Dictionary:
 				var cm := ItemGen.item_mods(it3)
 				for k in cm:
 					out[k] = float(out.get(k, 0.0)) + float(cm[k])
+	var ma := merc_aura_mods()
+	for k in ma:
+		out[k] = float(out.get(k, 0.0)) + float(ma[k])
 	# non-weapon armor set pieces defense flat is in mods.def; base_def handled separately
 	return out
 
@@ -626,6 +649,14 @@ func gain_xp(amount: int) -> void:
 		leveled = true
 		level_up.emit(int(c["level"]))
 	if leveled:
+		var merc_l = character.get("mercenary")
+		if merc_l is Dictionary and bool(merc_l.get("hired", false)):
+			if int(c["level"]) > int(merc_l.get("level", 1)):
+				merc_l["level"] = int(c["level"])
+				merc_l.erase("hp")
+				if world != null and world.has_method("_respawn_mercenary"):
+					world._respawn_mercenary(false)
+				message.emit("佣兵升级了！")
 		recalc_stats(true)
 		message.emit("等级提升！")
 	else:
@@ -1498,3 +1529,194 @@ func cube_upgrade_base(item: Dictionary) -> bool:
 
 func it_has_runeword(item: Dictionary) -> bool:
 	return item.has("runeword") or not ItemGen.runeword_of(item).is_empty()
+
+
+# ===========================================================================
+# mercenaries (act 1 rogues, act 2 desert auras, act 3 iron wolves, act 5 barbarians)
+# ===========================================================================
+func merc_aura_mods() -> Dictionary:
+	var out: Dictionary = {}
+	var merc = character.get("mercenary")
+	if not (merc is Dictionary) or not bool(merc.get("hired", false)) or not bool(merc.get("alive", true)):
+		return out
+	var md: Dictionary = MercsDB.TYPES.get(str(merc.get("type", "")), {})
+	var aura: String = str(md.get("aura", ""))
+	var lvl: int = maxi(1, int(merc.get("level", character.get("level", 1))))
+	match aura:
+		"might":
+			out["dmg_pct"] = 20.0 + 8.0 * lvl
+		"blessed_aim":
+			out["ar_pct"] = 30.0 + 10.0 * lvl
+		"defiance":
+			out["def_pct"] = 50.0 + 10.0 * lvl
+	return out
+
+
+func hire_mercenary(mtype: String) -> bool:
+	var md: Dictionary = MercsDB.TYPES.get(mtype, {})
+	if md.is_empty():
+		return false
+	var lvl: int = maxi(1, int(character.get("level", 1)))
+	var cost: int = MercsDB.hire_cost(mtype, lvl)
+	if not gold_spend(cost):
+		message.emit("金币不足（需要 %d）" % cost)
+		return false
+	var old = character.get("mercenary")
+	if old is Dictionary:
+		var old_eq: Dictionary = old.get("equip", {})
+		var moved: Array = []
+		for sl in MercsDB.EQUIP_SLOTS:
+			var oi = old_eq.get(sl, null)
+			if oi is Dictionary:
+				oi["ix"] = -1
+				oi["iy"] = -1
+				if not _find_free_and_set("inv", oi):
+					for mvit in moved:
+						character["inv"].erase(mvit)
+					gold_add(cost)
+					message.emit("背包已满，无法换下旧佣兵的装备")
+					return false
+				character["inv"].append(oi)
+				moved.append(oi)
+				old_eq[sl] = null
+	var names: Array = md.get("names", ["佣兵"])
+	var nm: String = str(names[randi() % names.size()])
+	character["mercenary"] = {"type": mtype, "name": nm, "level": lvl, "alive": true, "hired": true, "hp": 0.0,
+		"equip": {"helm": null, "armor": null, "weapon": null}}
+	recalc_stats()
+	if world != null and world.has_method("_respawn_mercenary"):
+		world._respawn_mercenary(false)
+	message.emit("雇佣了 %s（%s）" % [nm, str(md.get("name", mtype))])
+	Audio.sfx("quest", 0.03, -8.0)
+	inventory_changed.emit()
+	return true
+
+
+func dismiss_mercenary() -> bool:
+	var old = character.get("mercenary")
+	if not (old is Dictionary):
+		return false
+	var old_eq: Dictionary = old.get("equip", {})
+	var moved: Array = []
+	for sl in MercsDB.EQUIP_SLOTS:
+		var oi = old_eq.get(sl, null)
+		if oi is Dictionary:
+			oi["ix"] = -1
+			oi["iy"] = -1
+			if not _find_free_and_set("inv", oi):
+				for mvit in moved:
+					character["inv"].erase(mvit)
+				message.emit("背包已满，无法解雇佣兵")
+				return false
+			character["inv"].append(oi)
+			moved.append(oi)
+			old_eq[sl] = null
+	character["mercenary"] = null
+	recalc_stats()
+	if world != null and world.has_method("_remove_merc_actors"):
+		world._remove_merc_actors()
+	message.emit("已解雇佣兵")
+	inventory_changed.emit()
+	return true
+
+
+func revive_mercenary(cost: int) -> bool:
+	var merc = character.get("mercenary")
+	if not (merc is Dictionary) or bool(merc.get("alive", true)):
+		return false
+	if not gold_spend(cost):
+		message.emit("金币不足（需要 %d）" % cost)
+		return false
+	merc["alive"] = true
+	merc.erase("hp")
+	recalc_stats()
+	if world != null and world.has_method("_respawn_mercenary"):
+		world._respawn_mercenary(false)
+	message.emit("佣兵复活了")
+	Audio.sfx("quest", 0.03, -8.0)
+	return true
+
+
+func merc_equip_candidates(slot: String, mtype: String) -> Array:
+	var md: Dictionary = MercsDB.TYPES.get(mtype, {})
+	var wk: Array = md.get("weapon_kinds", [])
+	var out: Array = []
+	for it in character["inv"]:
+		if not (it is Dictionary):
+			continue
+		var b: Dictionary = ItemGen.base_of(it)
+		if str(b.get("class", "")) != "":
+			continue
+		var k: String = str(b.get("kind", ""))
+		if slot == "helm" and k == "helm":
+			out.append(it)
+		elif slot == "armor" and k == "armor":
+			out.append(it)
+		elif slot == "weapon" and k == "weapon" and wk.has(str(b.get("cls", ""))):
+			out.append(it)
+	return out
+
+
+func merc_equip(slot: String, item: Dictionary) -> bool:
+	var merc = character.get("mercenary")
+	if not (merc is Dictionary) or not bool(merc.get("alive", true)):
+		return false
+	if not character["inv"].has(item):
+		return false
+	var mtype: String = str(merc.get("type", "rogue_fire"))
+	var md: Dictionary = MercsDB.TYPES.get(mtype, {})
+	var b: Dictionary = ItemGen.base_of(item)
+	var k: String = str(b.get("kind", ""))
+	if str(b.get("class", "")) != "":
+		message.emit("佣兵无法使用职业专属装备")
+		return false
+	if slot == "helm" and k != "helm":
+		return false
+	if slot == "armor" and k != "armor":
+		return false
+	if slot == "weapon" and not (k == "weapon" and (md.get("weapon_kinds", []) as Array).has(str(b.get("cls", "")))):
+		message.emit("佣兵无法使用这种武器")
+		return false
+	if not (merc.get("equip") is Dictionary):
+		merc["equip"] = {"helm": null, "armor": null, "weapon": null}
+	var eq: Dictionary = merc["equip"]
+	var prev = eq.get(slot, null)
+	character["inv"].erase(item)
+	item["ix"] = -1
+	item["iy"] = -1
+	eq[slot] = item
+	if prev is Dictionary:
+		prev["ix"] = -1
+		prev["iy"] = -1
+		if not _find_free_and_set("inv", prev):
+			eq[slot] = prev
+			character["inv"].append(item)
+			message.emit("背包已满，无法换下佣兵装备")
+			return false
+		character["inv"].append(prev)
+	if world != null and world.has_method("_respawn_mercenary"):
+		world._respawn_mercenary(true)
+	message.emit("已为佣兵装备：%s" % ItemGen.display_name(item))
+	inventory_changed.emit()
+	return true
+
+
+func merc_unequip(slot: String) -> bool:
+	var merc = character.get("mercenary")
+	if not (merc is Dictionary):
+		return false
+	var eq: Dictionary = merc.get("equip", {})
+	var it = eq.get(slot, null)
+	if not (it is Dictionary):
+		return false
+	it["ix"] = -1
+	it["iy"] = -1
+	if not _find_free_and_set("inv", it):
+		message.emit("背包已满")
+		return false
+	character["inv"].append(it)
+	eq[slot] = null
+	if world != null and world.has_method("_respawn_mercenary"):
+		world._respawn_mercenary(true)
+	inventory_changed.emit()
+	return true

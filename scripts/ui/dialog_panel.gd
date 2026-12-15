@@ -517,43 +517,102 @@ func _make_accessory(kind: String, lvl: int, rarity: String) -> Dictionary:
 # mercenary
 # ===========================================================================
 func _build_merc() -> void:
-	var merc = Game.character.get("mercenary")
+	var nd: Dictionary = QuestDB.NPCS.get(npc_id, {})
+	var act: int = int(nd.get("act", 1))
 	var unlocked: bool = bool(Game.character["unlocks"].get("merc", false))
 	if not unlocked:
 		content_vb.add_child(UITheme.label("先证明你的实力吧。等你帮我们解决了血鸦，再来谈佣兵的事。", 18, UITheme.DIM))
 		_back_row()
 		return
-	if not (merc is Dictionary):
-		content_vb.add_child(UITheme.label("我们的罗格弓箭手愿意追随一位值得信赖的战士。要雇佣一位吗？", 18, UITheme.BONE))
-		_opt_btn("雇佣罗格弓箭手（免费）", func(): _hire_merc())
-	elif bool(merc.get("alive", true)):
-		content_vb.add_child(UITheme.label("%s 正在与你并肩作战。好好待她。" % str(merc.get("name", "罗格弓箭手")), 18, UITheme.BONE))
-	else:
-		var cost: int = 120 + int(merc.get("level", 1)) * 40
-		content_vb.add_child(UITheme.label("%s 倒下了……想要她重新站起来，需要 %d 金币。" % [str(merc.get("name", "罗格弓箭手")), cost], 18, UITheme.BONE))
-		_opt_btn("复活佣兵（%d 金币）" % cost, func(): _revive_merc(cost))
+	var merc = Game.character.get("mercenary")
+	var has_merc: bool = merc is Dictionary and bool(merc.get("hired", false))
+	if has_merc:
+		var md: Dictionary = MercsDB.TYPES.get(str(merc.get("type", "rogue_fire")), {})
+		var lvl: int = int(merc.get("level", Game.character["level"]))
+		var alive: bool = bool(merc.get("alive", true))
+		content_vb.add_child(UITheme.label("%s · %s（%d 级）" % [str(merc.get("name", "佣兵")), str(md.get("name", "佣兵")), lvl], 19, UITheme.GOLD_HI))
+		var info: String = ""
+		var aura: String = str(md.get("aura", ""))
+		if aura != "":
+			info = str(MercsDB.AURA_TEXT.get(aura, "")) + "。"
+		info += " 正在与你并肩作战。" if alive else " 他已经倒下了，需要复活。"
+		content_vb.add_child(UITheme.label(info, 16, UITheme.DIM))
+		if alive:
+			content_vb.add_child(UITheme.divider())
+			content_vb.add_child(UITheme.label("佣兵装备（头盔 / 护甲 / 武器，只能使用非职业专属装备）：", 16, UITheme.BONE))
+			if not (merc.get("equip") is Dictionary):
+				merc["equip"] = {"helm": null, "armor": null, "weapon": null}
+			var mtype: String = str(merc.get("type", "rogue_fire"))
+			for slot in MercsDB.EQUIP_SLOTS:
+				var cur = merc["equip"].get(slot, null)
+				var srow := HBoxContainer.new()
+				content_vb.add_child(srow)
+				var slbl := UITheme.label("%s：%s" % [str(MercsDB.SLOT_TEXT.get(slot, slot)), ("（空）" if not (cur is Dictionary) else ItemGen.display_name(cur))], 15, (UITheme.BONE if not (cur is Dictionary) else ItemGen.rarity_color(cur)))
+				slbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				srow.add_child(slbl)
+				if cur is Dictionary:
+					var ub := UITheme.small_button("卸下", 13, 64, 26)
+					ub.focus_mode = Control.FOCUS_NONE
+					var slot_u: String = str(slot)
+					ub.pressed.connect(func():
+						Game.merc_unequip(slot_u)
+						refresh()
+					)
+					srow.add_child(ub)
+				for it in Game.merc_equip_candidates(str(slot), mtype):
+					var irow := HBoxContainer.new()
+					content_vb.add_child(irow)
+					var il := UITheme.label("    + " + ItemGen.display_name(it), 14, ItemGen.rarity_color(it))
+					il.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+					irow.add_child(il)
+					var eb := UITheme.small_button("装备", 13, 56, 24)
+					eb.focus_mode = Control.FOCUS_NONE
+					var target: Dictionary = it
+					var slot_s: String = str(slot)
+					eb.pressed.connect(func():
+						if Game.merc_equip(slot_s, target):
+							refresh()
+					)
+					irow.add_child(eb)
+		else:
+			var rcost: int = MercsDB.revive_cost(str(merc.get("type", "rogue_fire")), lvl)
+			_opt_btn("复活佣兵（%d 金币）" % rcost, func(): _revive_merc(rcost))
+		_opt_btn("解雇佣兵", func():
+			Game.dismiss_mercenary()
+			refresh()
+		)
+		content_vb.add_child(UITheme.divider())
+	# hire list (act 5 requires the rescue quest)
+	var can_hire: bool = true
+	if act == 5 and int(Game.character["quests"].get("q22_rescue", {}).get("state", 0)) < 3:
+		can_hire = false
+		content_vb.add_child(UITheme.label("先完成“营救山中的野蛮人”，我才好把战士们交给你。", 16, UITheme.DIM))
+	if can_hire:
+		content_vb.add_child(UITheme.label(("替换并雇佣新佣兵（旧佣兵的装备会放回背包）：" if has_merc else "雇佣一位佣兵："), 17, UITheme.BONE))
+		var lvl_c: int = int(Game.character["level"])
+		for t in MercsDB.types_for_act(act):
+			var md2: Dictionary = MercsDB.TYPES[t]
+			var cost: int = MercsDB.hire_cost(str(t), lvl_c)
+			var desc: String = str(md2.get("name", t))
+			var aura2: String = str(md2.get("aura", ""))
+			if aura2 != "":
+				desc += " — " + str(MercsDB.AURA_TEXT.get(aura2, ""))
+			var tt: String = str(t)
+			_opt_btn("雇佣 %s（%d 金币）" % [desc, cost], func():
+				if Game.hire_mercenary(tt):
+					refresh()
+				else:
+					_set_line("金币不足，或者背包没有空间放下旧佣兵的装备。", Color(0.9, 0.5, 0.4))
+			)
 	_back_row()
 
 
-func _hire_merc() -> void:
-	var lvl: int = int(Game.character["level"])
-	Game.character["mercenary"] = {"name": "艾琳", "level": max(1, lvl), "alive": true, "hp": 0.0}
-	var merc: Dictionary = Game.character["mercenary"]
-	merc["hp"] = 140.0 + 28.0 * lvl * 1.6
-	world._spawn_mercenary()
-	_set_line("艾琳会跟你走的。别让她白白送命。", Color(0.8, 0.88, 1.0))
-
-
 func _revive_merc(cost: int) -> void:
-	if not Game.gold_spend(cost):
-		ui.hud.add_message("金币不足")
-		return
-	var merc: Dictionary = Game.character["mercenary"]
-	merc["alive"] = true
-	var lvl: int = int(merc.get("level", Game.character["level"]))
-	merc["hp"] = 140.0 + 28.0 * lvl * 1.6
-	world._spawn_mercenary()
-	_set_line("她又能站起来了。带她去吧，这一次可别再让她倒下。", Color(0.8, 0.88, 1.0))
+	if Game.revive_mercenary(cost):
+		_set_line("他/她又能站起来了。这一次可别再让佣兵倒下。", Color(0.8, 0.88, 1.0))
+	else:
+		_set_line("金币不足（需要 %d）。" % cost, Color(0.9, 0.5, 0.4))
+	refresh()
 
 
 # ===========================================================================

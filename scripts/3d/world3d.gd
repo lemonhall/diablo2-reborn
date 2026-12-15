@@ -1144,29 +1144,163 @@ func _make_ally(kind: String, pos: Vector3, lvl: int) -> Actor:
 
 func _spawn_mercenary() -> void:
 	var merc = Game.character.get("mercenary")
-	if not (merc is Dictionary) or not bool(merc.get("alive", true)):
+	if not (merc is Dictionary) or not bool(merc.get("alive", true)) or not bool(merc.get("hired", true)):
 		return
 	if int(Game.character.get("unlocks", {}).get("merc", 0)) == 0 and not bool(merc.get("hired", false)):
 		return
+	var mtype: String = str(merc.get("type", "rogue_fire"))
+	if not MercsDB.TYPES.has(mtype):
+		mtype = "rogue_fire"
+		merc["type"] = mtype
 	var lvl: int = int(merc.get("level", Game.character["level"]))
 	var actor := _make_ally("merc", Vector3.ZERO, lvl)
-	if actor:
-		actor.display_name = str(merc.get("name", "艾琳"))
-		actor.position = hero.position + Vector3(1.4, 0, 1.2)
-		actor.max_hp = 140.0 + 28.0 * lvl * 1.6
-		actor.hp = clampf(float(merc.get("hp", actor.max_hp)), 1.0, actor.max_hp)
-		actor.dmg = [8.0 + lvl * 2.2, 16.0 + lvl * 3.2]
-		actor.ar = 60.0 + lvl * 22.0
-		actor.defense = 30.0 + lvl * 8.0
-		actor.is_ranged = true
-		actor.proj_fx = "arrow"
-		actor.proj_speed = 560.0 / 17.0
-		actor.attack_range = 9.0
-		actor.attack_cd_base = 1.3
-		actor.follow_dist = 3.0
-		actor.xp_value = 0
-		actor.ally_expire = 0.0
-		actor.bar_t = 0.0
+	if actor == null:
+		return
+	actor.set_meta("merc_type", mtype)
+	actor.display_name = str(merc.get("name", "佣兵"))
+	actor.position = hero.position + Vector3(1.4, 0, 1.2)
+	_apply_merc_stats(actor, merc)
+	var saved_hp: float = float(merc.get("hp", 0.0))
+	actor.hp = clampf(saved_hp, 0.0, actor.max_hp)
+	if actor.hp <= 0.0:
+		actor.hp = actor.max_hp
+	if actor.name_label:
+		actor.name_label.text = actor.display_name
+		actor.name_label.position.y = actor.height + 0.5
+	actor.ally_expire = 0.0
+	actor.xp_value = 0
+	actor.bar_t = 0.0
+
+
+func _apply_merc_stats(actor: Actor, merc: Dictionary) -> void:
+	var mtype: String = str(merc.get("type", "rogue_fire"))
+	var md: Dictionary = MercsDB.TYPES.get(mtype, {})
+	if md.is_empty():
+		return
+	var lvl: int = maxi(1, int(merc.get("level", 1)))
+	var style: String = str(md.get("style", "melee"))
+	var mods: Dictionary = {}
+	var weapon: Dictionary = {}
+	var equip = merc.get("equip", {})
+	if equip is Dictionary:
+		for sl in ["helm", "armor", "weapon"]:
+			var ei = equip.get(sl, null)
+			if ei is Dictionary:
+				var em := ItemGen.item_mods(ei)
+				for k in em:
+					mods[k] = float(mods.get(k, 0.0)) + float(em[k])
+				if sl == "weapon":
+					weapon = ei
+	var hp_arr: Array = md.get("hp", [110.0, 20.0])
+	actor.max_hp = float(hp_arr[0]) + float(hp_arr[1]) * lvl + float(mods.get("life", 0.0))
+	var dmg_arr: Array = md.get("dmg", [7.0, 15.0, 1.6, 2.2])
+	var dmin: float = float(dmg_arr[0]) + float(dmg_arr[2]) * lvl
+	var dmax: float = float(dmg_arr[1]) + float(dmg_arr[3]) * lvl
+	if not weapon.is_empty():
+		var wm := ItemGen.item_mods(weapon)
+		var wd := ItemGen.weapon_damage(weapon, 0.0, 0.0, wm)
+		dmin += float(wd[0]) * 1.4
+		dmax += float(wd[1]) * 1.4
+	dmin += float(mods.get("dmg_min", 0.0))
+	dmax += float(mods.get("dmg_max", 0.0))
+	var ed_mult: float = 1.0 + float(mods.get("ed", 0.0)) / 100.0
+	actor.dmg = [dmin * ed_mult, dmax * ed_mult]
+	var ar_arr: Array = md.get("ar", [50.0, 18.0])
+	actor.ar = (float(ar_arr[0]) + float(ar_arr[1]) * lvl + float(mods.get("ar", 0.0))) * (1.0 + float(mods.get("ar_pct", 0.0)) / 100.0)
+	var def_arr: Array = md.get("def", [20.0, 6.0])
+	actor.defense = (float(def_arr[0]) + float(def_arr[1]) * lvl + float(mods.get("def", 0.0))) * (1.0 + float(mods.get("def_pct", 0.0)) / 100.0)
+	actor.is_ranged = style in ["bow", "caster"]
+	actor.proj_fx = str(md.get("proj", "arrow"))
+	actor.proj_speed = 560.0 / 17.0 if style == "bow" else 460.0 / 17.0
+	actor.attack_range = float(md.get("range", 1.9))
+	actor.follow_dist = float(md.get("follow", 2.8))
+	actor.base_speed = float(md.get("speed", 4.2))
+	actor.speed = actor.base_speed
+	actor.attack_cd_base = float(md.get("cd", 1.2))
+	var ias: float = float(mods.get("ias", 0.0))
+	if ias > 0.0:
+		actor.attack_cd_base *= 1.0 - clampf(ias / 250.0, 0.0, 0.35)
+	actor.attack_cd_base = maxf(0.45, actor.attack_cd_base)
+	actor.aggro_range = 0.0
+	actor.ally_expire = 0.0
+	# visual by mercenary type
+	var spec_name: String = str(md.get("sprite", "rogue_archer"))
+	var tint := Color.WHITE
+	if md.has("tint"):
+		var tt = md["tint"]
+		if tt is Array and tt.size() >= 3:
+			tint = Color(float(tt[0]), float(tt[1]), float(tt[2]))
+	if actor.model != null and is_instance_valid(actor.model):
+		actor.model.queue_free()
+	actor.sprite_name = spec_name
+	actor.model = CharBuilder.build(spec_name, tint, 1.0)
+	actor.add_child(actor.model)
+	actor.height = maxf(1.3, actor.model.scale.y * 1.85)
+	actor.set_meta("merc_style", style)
+	actor.set_meta("merc_aura", str(md.get("aura", "")))
+	var aura: String = str(md.get("aura", ""))
+	if aura != "":
+		var acol := Color(1.0, 0.8, 0.4)
+		if aura == "blessed_aim":
+			acol = Color(1.0, 0.95, 0.55)
+		elif aura == "defiance":
+			acol = Color(0.75, 0.85, 1.0)
+		elif aura == "holy_freeze":
+			acol = Color(0.5, 0.8, 1.0)
+		FX3D.add_light(actor, acol, 0.9, 4.5, Vector3(0, 1.4, 0), 0.25)
+
+
+func _remove_merc_actors() -> void:
+	for a in actors.duplicate():
+		if a != null and is_instance_valid(a) and a.ally_kind == "merc":
+			actors.erase(a)
+			a.queue_free()
+
+
+func _respawn_mercenary(keep_hp: bool = true) -> void:
+	var merc = Game.character.get("mercenary")
+	if not (merc is Dictionary):
+		_remove_merc_actors()
+		return
+	if keep_hp:
+		for a in actors:
+			if a != null and is_instance_valid(a) and a.ally_kind == "merc" and not a.is_dead:
+				merc["hp"] = a.hp
+				break
+	_remove_merc_actors()
+	_spawn_mercenary()
+
+
+func _update_mercenary_aura(delta: float) -> void:
+	var merc = Game.character.get("mercenary")
+	if not (merc is Dictionary) or not bool(merc.get("alive", true)) or not bool(merc.get("hired", true)):
+		return
+	var md: Dictionary = MercsDB.TYPES.get(str(merc.get("type", "")), {})
+	if str(md.get("aura", "")) != "holy_freeze":
+		_merc_aura_t = 0.0
+		return
+	var merc_actor: Actor = null
+	for a in actors:
+		if a != null and is_instance_valid(a) and a.ally_kind == "merc" and not a.is_dead:
+			merc_actor = a
+			break
+	if merc_actor == null:
+		return
+	_merc_aura_t -= delta
+	if _merc_aura_t > 0.0:
+		return
+	_merc_aura_t = 1.0
+	var lvl: int = maxi(1, int(merc.get("level", 1)))
+	var slow: float = minf(60.0, 25.0 + float(lvl))
+	var radius_m: float = 4.5
+	var dmg := {"cold": [4.0 + lvl * 1.2, 8.0 + lvl * 2.0]}
+	for a in actors:
+		if a.team == 2 and not a.is_dead and Vector2(a.position.x - merc_actor.position.x, a.position.z - merc_actor.position.z).length() <= radius_m + a.radius:
+			_apply_damage(merc_actor, a, dmg, {"attack": false, "auto_hit": true, "chill": slow, "chill_dur": 1.6})
+	_fx_aura_visual(merc_actor.position, radius_m, Color(0.5, 0.8, 1.0))
+
+
+var _merc_aura_t: float = 0.0
 
 
 # ===========================================================================
@@ -1250,6 +1384,7 @@ func _hero_update(delta: float) -> void:
 		Game.clear_runtime_mods("buff:" + src)
 	# aura pulse / persistence
 	_update_hero_aura(delta)
+	_update_mercenary_aura(delta)
 	# movement along path
 	if not hero.is_dead:
 		_follow_path(hero, delta)
@@ -2006,6 +2141,7 @@ func _kill_actor(dst: Actor, killer: Actor) -> void:
 			if merc is Dictionary:
 				merc["alive"] = false
 				merc["hp"] = 0.0
+			Game.recalc_stats()
 			message.emit("佣兵倒下了！回到城镇找佣兵队长复活。")
 		Audio.sfx("death2", 0.1, -8.0)
 		actors.erase(dst)

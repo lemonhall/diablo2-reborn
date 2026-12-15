@@ -64,6 +64,13 @@
   - **掉落**：MF 对稀有/套装/暗金有递减（600/500/250 常数，魔法不递减）；怪物额外掉落符文（随区域等级）、宝石、珠宝、魔法护身符，不受 MF 影响；**女伯爵**每次必掉 2–3 个随难度提升的符文；五章 Boss 每难度首次击杀掉落对应精华；Boss 还有概率掉暗金护身符。掉落池 110+ 区域不变。
   - **任务服务**：恰西的注入（白色/超强装备 → 稀有，每难度一次，D2 风格）、拉扎鲁克的打孔（白/超强打满孔，魔法/稀有/套装/暗金 1 孔，每难度一次）、安亚的命名（物品名加上角色名，每难度一次）；任务奖励已接入这些解锁。
   - 简化说明：单个符文/宝石的镶嵌效果按“一套统一属性”处理（原版分武器/护甲），未实现耐久修理与装备打孔数受底材限制的完整表，符文之语数值为简化版；无独立方块界面布局（配方集中在方块面板）；护身符词缀为通用池。**玩家双持、佣兵装备等保持原样**。
+- **佣兵系统 v5**：`MercsDB` 定义 **10 种佣兵**：
+  - 第一幕（卡夏）：罗格弓箭手（火焰箭 / 冰箭，弓/弩）；
+  - 第二幕（格雷兹）：沙漠佣兵 4 种光环——力量（友军伤害 +20%+8%/级）、祝福瞄准（命中 +30%+10%/级）、反抗（防御 +50%+10%/级）、神圣冰冻（每 1 秒对周围敌人造成寒冷脉冲并冻缓 25%+等级%）；
+  - 第三幕（新增 NPC 艾西亚拉）：铁狼法师火/冰/闪电三系（火球/寒冰弹/闪电弹，剑）；
+  - 第五幕（夸尔凯克）：野蛮人战士（剑/斧/锤，需完成“营救山中的野蛮人”解锁）。
+  - 雇佣/替换/复活按类型与等级收费；佣兵随角色升级（升级时回满生命，角色每次升级同步）；可装备**头盔 / 护甲 / 武器**（按佣兵类型限制武器种类，不能用职业专属装备，装备属性计入佣兵生命、伤害、命中、防御与攻速），可解雇或替换（装备都会退回背包）；佣兵死亡后回城找任意佣兵队长复活；佣兵页显示装备槽与可装备的背包物品、可用雇佣列表。佣兵有独立模型/配色与光环提示光。
+  - 简化：佣兵没有独立技能树；沙漠佣兵四种光环不分难度全部可雇；光环只作用于英雄（单机）；佣兵升级跟随角色等级而不是独立经验。
 - **程序化树木 v2**：树皮换成纵向沟壑贴图；橡树/秋叶橡树=弯曲树干 + 5 根板根 + 4-5 条主枝（各有 2 条副枝）+ 每枝一簇随机朝向的叶卡；松树/雪松=11 层下垂松枝（每层 4 主枝 + 3 短内枝，不再用叠锥）；枯树/雪枯树=递归三级弯曲枝杈；棕榈=12-15 片弓形羽叶（含枯叶）；沼泽树=板根 + 深色叶冠 + 垂挂苔藓卡；灌木=叶簇+花。新增 `card_leaves/card_leaves_gold/card_leaves_dark/card_pine_bough(_snow)/card_palm_frond(_dry)/card_moss` 贴图（生成脚本 `tools/gen_cards2.py`，含新 bark 贴图）；每棵树按材质合并成约 5 个 MeshInstance，每类树保留 8 个缓存变体，进图耗时仍约 0.5-0.7 秒。
 - **环境塑造 v2（五批升级）**：
   1. **光照/氛围**：重调雪地（不过曝）、地狱（去全红、熔岩自发光边缘）、洞穴/地牢（可读性、更亮的英雄灯）；接入 `WorldDB` 里定义多年的 `biome.particles`（雪 / 落叶 / 飘尘 / 火星 / 沼泽萤光，跟随英雄的 GPU 粒子）；`biome.modulate` 参与地面着色；地牢/洞穴沿墙自动挂火把（每区最多 16 支，带真实光源）并在出生点保底 2 支；城镇灯柱 / 房屋门窗光源。
@@ -110,7 +117,7 @@ python tools/gen_audio.py
 # 重建 Godot 全局类缓存
 "E:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe" --headless --path E:\development\diablo2-reborn --import
 
-# 无头自测：标题/面板 UI、125 张地图生成、出口图双向连通、39 张野外/地牢小站落点、27 条任务数据校验与支线物品流程（法杖合成/被污染的太阳/金鸟/冰之囚/恰西的锤子）、104 条怪物数据与 32 套模型校验/44 个具名超独特刷新、装备系统（216 底材 / 33 符文 / 28 宝石 / 37 符文之语：潜行镶出、宝石镶嵌、护身符生效、无形、职业限制、方块符文与宝石升级、橙色合成、洗词缀、打孔配方、底材升级、救赎令牌与洗点、注入/打孔/命名服务、Boss 精华与女伯爵符文掉落）、战斗、掉落、任务、传送门、全部 92 个技能、存档
+# 无头自测：标题/面板 UI、125 张地图生成、出口图双向连通、39 张野外/地牢小站落点、27 条任务数据校验与支线物品流程（法杖合成/被污染的太阳/金鸟/冰之囚/恰西的锤子）、104 条怪物数据与 32 套模型校验/44 个具名超独特刷新、装备系统（216 底材 / 33 符文 / 28 宝石 / 37 符文之语：潜行镶出、宝石镶嵌、护身符生效、无形、职业限制、方块符文与宝石升级、橙色合成、洗词缀、打孔配方、底材升级、救赎令牌与洗点、注入/打孔/命名服务、Boss 精华与女伯爵符文掉落）、佣兵系统（10 种类型 / 雇佣扣费 / 装备与武器限制 / 光环加成 / 复活 / 升级同步 / 解雇退装备）、战斗、掉落、任务、传送门、全部 92 个技能、存档
 ...console.exe --headless --fixed-fps 60 --path E:\development\diablo2-reborn -- --scenario=autotest
 
 # 截图（自动退出；建议用带超时的包装脚本）
@@ -121,7 +128,7 @@ powershell -File tools\run_godot.ps1 -GodotArgs "--resolution 1600x900 --quit-af
 
 环境升级验证图：`shots/env2_den_of_evil.png`（洞穴提亮 + 壁挂火把）、`env3_bloody_foothills.png`（雪地修正 + 雪草/贴花）、`env3_great_marsh.png`（沼泽草丛/蕨/粒子）、`env_final_rogue_town.png`、`env_final_lut.png`（城镇广场+房屋/摊/灯柱/栅栏）、`env_final_forest.png`（落叶/落叶贴花/草簇/地形起伏）、`showcase_vignettes1.png`（断墙/石拱/营地/倒木/石阵/墓群）、`showcase_vignettes2.png`（方尖碑/墙幡/骷髅壁饰/房屋/摊/栅栏）；改版前对照见 `env_den_of_evil.png`、`env_river_of_flame.png`、`env_bloody_foothills.png`、`env_lut_gholein.png`、`env_rocky_waste.png`、`env_spider_forest.png`。
 
-补齐区域验证图（`--scenario=play --area=<id>`）：`shots/areas_canyon_of_the_magi.png`（术士的峡谷 + 小站）、`areas_tal_rashas_tomb_1.png`、`areas_sewers_3.png`、`areas_cathedral.png`、`areas_lower_kurast.png`、`areas_tower_cellar_5.png`、`areas_frozen_river.png`、`areas_arreat_summit.png`（山顶 + 小站）、`areas_worldstone_chamber.png`、`areas_halls_of_vaught.png`。支线任务物品截图：`shots/quest_halls_of_the_dead_3.png`（赫拉迪克方块）、`quest_claw_viper_temple_2.png`（蝮蛇护符）、`quest_spider_cavern.png`（卡利姆之眼），均带金色光柱与常显名称。怪物图鉴 v3 模型特写：`shots/bestiary_new1.png`（利爪蝮蛇/洞穴蝙蝠/墓穴猎犬/腐化罗格战士/骷髅法师/幽光）、`bestiary_new2.png`（怨灵/石像鬼/沼泽潜伏者/骸骨领主/死亡领主/地狱领主/熔岩魔像/毁灭仆从）。装备系统截图：`shots/equip_inv_v4.png`（背包里的符文/宝石/护身符/珠宝/潜行符文之语护甲）、`equip_cube_v4.png`（赫拉迪克方块面板）、`preview_icons.png`（新增的符文、宝石、护身符、珠宝、宝珠、头颅图标）。
+补齐区域验证图（`--scenario=play --area=<id>`）：`shots/areas_canyon_of_the_magi.png`（术士的峡谷 + 小站）、`areas_tal_rashas_tomb_1.png`、`areas_sewers_3.png`、`areas_cathedral.png`、`areas_lower_kurast.png`、`areas_tower_cellar_5.png`、`areas_frozen_river.png`、`areas_arreat_summit.png`（山顶 + 小站）、`areas_worldstone_chamber.png`、`areas_halls_of_vaught.png`。支线任务物品截图：`shots/quest_halls_of_the_dead_3.png`（赫拉迪克方块）、`quest_claw_viper_temple_2.png`（蝮蛇护符）、`quest_spider_cavern.png`（卡利姆之眼），均带金色光柱与常显名称。怪物图鉴 v3 模型特写：`shots/bestiary_new1.png`（利爪蝮蛇/洞穴蝙蝠/墓穴猎犬/腐化罗格战士/骷髅法师/幽光）、`bestiary_new2.png`（怨灵/石像鬼/沼泽潜伏者/骸骨领主/死亡领主/地狱领主/熔岩魔像/毁灭仆从）。装备系统截图：`shots/equip_inv_v4.png`（背包里的符文/宝石/护身符/珠宝/潜行符文之语护甲）、`equip_cube_v4.png`（赫拉迪克方块面板）、`preview_icons.png`（新增的符文、宝石、护身符、珠宝、宝珠、头颅图标）。佣兵系统截图：`shots/merc_rogue_v5.png`（卡夏的佣兵页：已雇罗格、装备槽、可装备物品、雇佣/解雇）、`merc_desert_v5.png`（格雷兹：四种沙漠佣兵光环与价格）。
 
 角色设计对比与动画姿态表见 `shots/showcase_before.png`（旧版）、`shots/showcase_v2_heroes.png`、`shots/showcase_v2_monsters1.png`、`shots/showcase_v2_monsters2.png`、`shots/showcase_v2_poses.png`；非类人怪物 v2 见 `shots/showcase_v2_creatures1.png`（硬毛老鼠/蜘蛛/圣甲虫）、`shots/showcase_v2_creatures2.png`（血鹰/魔虫）、`shots/showcase_v2_spider.png`、`shots/showcase_v2_maggot.png`。
 

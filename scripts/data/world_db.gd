@@ -61,7 +61,7 @@ static func _build() -> void:
 	_a("kurast_docks", "库拉斯特海港", 3, "town", 1, [50, 50],
 		_b("wood", {"plaza": "wood", "path": "jungle", "second": "jungle_cobble", "trees": ["tree_palm", "tree_swamp", "bush1"],
 			"props": ["crate1", "barrel1", "barrel2", "cart1", "banner"], "modulate": Color(0.82, 0.9, 0.86)}),
-		{"npcs": ["ormus", "hratli", "alkor", "natalya", "meshif"], "waypoint": true, "music": "music_wild",
+		{"npcs": ["ormus", "hratli", "alkor", "natalya", "meshif", "asheara"], "waypoint": true, "music": "music_wild",
 		"exits": [{"to": "spider_forest", "dir": "east"}], "town_style": "docks", "count": 0})
 	_a("pandemonium_fortress", "群魔堡垒", 4, "town", 1, [46, 46],
 		_b("hell_stone", {"second": "hell_stone", "plaza": "hell_stone", "path": "stone", "props": ["banner", "pillar1", "pillar2", "torch", "torch"], "modulate": Color(0.86, 0.78, 0.78)}),
