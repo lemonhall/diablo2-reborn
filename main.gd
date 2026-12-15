@@ -11,6 +11,10 @@ var title_ui = null
 var game_ui = null
 var fader: ColorRect = null
 var game_layer: CanvasLayer = null
+const AUTOSAVE_INTERVAL := 60.0
+var autosave_t := 0.0
+var _last_autosave_area := ""
+var _area_autosave_delay := -1.0
 
 
 func _ready() -> void:
@@ -225,11 +229,17 @@ func _open_scenario_panel(pname: String) -> void:
 				game_ui.panels["dialog"].call("refresh")
 	elif pname == "stash":
 		game_ui.open_inv("stash")
+	elif pname == "save":
+		game_ui.open_panel("pause")
+		await get_tree().create_timer(0.1).timeout
+		if game_ui.panels.has("pause"):
+			game_ui.panels["pause"].call("_show_save_page")
 	else:
 		game_ui.open_panel(pname)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_tick_autosave(delta)
 	if shot_path != "" and not _shot_done:
 		frame_count += 1
 		if frame_count >= shot_frames:
@@ -239,6 +249,44 @@ func _process(_delta: float) -> void:
 			img.save_png(shot_path)
 			print("screenshot saved: ", shot_path)
 			get_tree().quit()
+
+
+func _tick_autosave(delta: float) -> void:
+	if args.has("scenario") or args.has("shot"):
+		return
+	if not bool(Game.settings.get("autosave", true)):
+		return
+	if world == null or game_ui == null or not Game.has_character:
+		return
+	if Game.current_slot < 0 or Game.current_slot >= 8:
+		return
+	if world.hero == null or world.hero.is_dead:
+		return
+	var area_now: String = str(world.area_id)
+	if area_now != _last_autosave_area:
+		_last_autosave_area = area_now
+		_area_autosave_delay = 2.0
+	elif _area_autosave_delay > 0.0:
+		_area_autosave_delay -= delta
+		if _area_autosave_delay <= 0.0:
+			_do_autosave("切换区域", true)
+			autosave_t = 0.0
+	autosave_t += delta
+	if autosave_t >= AUTOSAVE_INTERVAL:
+		autosave_t = 0.0
+		_do_autosave("定时", true)
+
+
+func _do_autosave(reason: String, notify: bool = false) -> bool:
+	if not Game.has_character:
+		return false
+	var stats: Dictionary = Game.character.get("stats", {})
+	stats["autosaves"] = int(stats.get("autosaves", 0)) + 1
+	Game.character["stats"] = stats
+	var ok: bool = Game.save_game(Game.current_slot)
+	if ok and notify and game_ui != null and game_ui.hud != null:
+		game_ui.hud.add_message("已自动保存（%s）" % reason)
+	return ok
 
 
 # ===========================================================================
@@ -282,6 +330,9 @@ func _begin_game(area_id: String) -> void:
 		add_child(gui)
 		gui.setup(self, world)
 	world.enter_area(area_id)
+	autosave_t = 0.0
+	_last_autosave_area = ""
+	_area_autosave_delay = -1.0
 	if game_ui:
 		game_ui.on_enter_game()
 
@@ -1076,6 +1127,36 @@ func _run_autotest() -> void:
 	for si4 in Game.character["stash"]:
 		stash_cells[int(si4.get("iy", 0)) * 40 + int(si4.get("ix", 0))] = true
 	print("AUTOTEST stash_big cols=", Game.STASH_COLS, " rows=", Game.STASH_ROWS, " count=", Game.character["stash"].size(), " fits_800=", stash_full_ok, " sort_ok=", stash_sorted_ok, " unique_cells=", stash_cells.size())
+	# ---------- save slot picker + autosave
+	Game.delete_slot(8)
+	Game.delete_slot(9)
+	Game.new_character("amazon", "存档测试", false)
+	Game.current_slot = 9
+	Game.recalc_stats(true)
+	game_ui.open_panel("pause")
+	await _wait_frames(2)
+	var pause_p: Control = game_ui.panels.get("pause", null)
+	var save_ui_ok := false
+	var confirm_ok := false
+	if pause_p != null:
+		pause_p.call("_show_save_page")
+		await _wait_frames(1)
+		var spv = pause_p.get("save_page")
+		var mpv = pause_p.get("main_page")
+		save_ui_ok = spv != null and mpv != null and bool(spv.visible) and not bool(mpv.visible)
+		pause_p.call("_on_save_slot_pressed", 8)
+		save_ui_ok = save_ui_ok and not Game.slot_info(8).is_empty() and Game.current_slot == 8
+		pause_p.call("_on_save_slot_pressed", 9)
+		pause_p.call("_on_save_slot_pressed", 8)
+		confirm_ok = int(pause_p.get("_confirm_slot")) == 8 and Game.current_slot == 9
+		pause_p.call("_on_save_slot_pressed", 8)
+		confirm_ok = confirm_ok and Game.current_slot == 8 and int(pause_p.get("_confirm_slot")) == -1
+	game_ui.close_panel("pause")
+	var auto_ok: bool = _do_autosave("测试", false) and not Game.slot_info(8).is_empty() and int(Game.character.get("stats", {}).get("autosaves", 0)) > 0
+	Game.delete_slot(8)
+	Game.delete_slot(9)
+	Game.current_slot = 9
+	print("AUTOTEST save_ui picker=", save_ui_ok, " overwrite_confirm=", confirm_ok, " autosave=", auto_ok)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9
