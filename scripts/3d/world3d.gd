@@ -1699,25 +1699,44 @@ func _open_chest(ch: Dictionary) -> void:
 	var lvl: int = int(area.level) + diff * 35
 	var mf: float = float(Game.character["derived"].get("mf", 0.0))
 	var gf: float = 1.0 + float(Game.character["derived"].get("gf", 0.0)) / 100.0
-	Audio.sfx("chest", 0.04, -4.0)
-	_fx_nova_visual(pos + Vector3(0, 0.45, 0), 1.1, Color(1.0, 0.82, 0.4), "holy")
-	var gold_amt: int = int((rng.randi_range(10, 28) + lvl * rng.randi_range(2, 5)) * gf * 1.35)
-	_drop_item_at({"gold": gold_amt, "uid": -1}, pos + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(0.4, 0.9)))
-	var n_items: int = 1 + (1 if rng.randf() < 0.35 else 0)
-	for _ci in n_items:
-		var it := ItemGen.make_random(lvl + rng.randi_range(-1, 2), [], rng, mf + 40.0)
-		if not it.is_empty():
-			_drop_item_at(it, pos + Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(0.4, 1.1)))
-	if rng.randf() < 0.45:
-		_drop_item_at(ItemGen.make_consumable("potion_heal" if lvl >= 8 else "potion_minor_heal"), pos + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(0.5, 1.1)))
-	if rng.randf() < 0.35:
+	Audio.sfx("chest", 0.05, -2.0)
+	_fx_nova_visual(pos + Vector3(0, 0.45, 0), 1.4, Color(1.0, 0.82, 0.4), "holy")
+	FX3D.burst(fx_root, pos + Vector3(0, 0.65, 0), Color(1.0, 0.86, 0.45), 34, 5.6, 0.85, 0.3, "p_spark.png", Vector3(0, 1.6, 0), true)
+	# gold: 2-3 piles bursting out around the chest
+	var gold_piles: int = rng.randi_range(2, 3)
+	for gi in gold_piles:
+		var g_ang: float = float(gi) / float(gold_piles) * TAU + rng.randf_range(-0.4, 0.4)
+		var g_amt: int = int((rng.randi_range(14, 36) + lvl * rng.randi_range(2, 5)) * gf * 1.4)
+		_drop_item_at({"gold": g_amt, "uid": -1}, pos + Vector3(cos(g_ang) * rng.randf_range(0.8, 1.7), 0, sin(g_ang) * rng.randf_range(0.8, 1.7) + 0.7))
+	# gear: 3-5 pieces with a strong magic-find boost, plus a bonus high-MF roll
+	var n_items: int = rng.randi_range(3, 5)
+	for ni in n_items:
+		var a2: float = float(ni) / float(n_items) * TAU + rng.randf_range(-0.5, 0.5)
+		var rr2: float = rng.randf_range(0.7, 1.9)
+		var it2 := ItemGen.make_random(lvl + rng.randi_range(-2, 3), [], rng, mf + 130.0)
+		if not it2.is_empty():
+			_drop_item_at(it2, pos + Vector3(cos(a2) * rr2, 0, sin(a2) * rr2 + 0.8))
+	if rng.randf() < 0.55:
+		var bonus_it := ItemGen.make_random(lvl + rng.randi_range(0, 3), [], rng, mf + 260.0)
+		if not bonus_it.is_empty():
+			_drop_item_at(bonus_it, pos + Vector3(rng.randf_range(-1.4, 1.4), 0, rng.randf_range(1.1, 2.0)))
+	# consumables: 1-2 potions
+	var n_pots: int = 1 + (1 if rng.randf() < 0.45 else 0)
+	for _pi in n_pots:
+		_drop_item_at(ItemGen.make_consumable("potion_heal" if lvl >= 8 else "potion_minor_heal"), pos + Vector3(rng.randf_range(-1.2, 1.2), 0, rng.randf_range(0.8, 1.8)))
+	# socketables / charms: 1-2 rolls
+	var n_extra: int = 1 + (1 if rng.randf() < 0.45 else 0)
+	for _ei in n_extra:
 		var r3: float = rng.randf()
-		if r3 < 0.35:
+		var epos2: Vector3 = pos + Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(0.9, 2.0))
+		if r3 < 0.32:
 			var gtype: String = str(ItemsDB.GEM_TYPES[rng.randi_range(0, ItemsDB.GEM_TYPES.size() - 1)])
-			_drop_item_at(ItemGen.make_gem(gtype, rng.randi_range(0, 1)), pos + Vector3(rng.randf_range(-0.7, 0.7), 0, rng.randf_range(0.5, 1.1)))
-		elif r3 < 0.6:
+			_drop_item_at(ItemGen.make_gem(gtype, rng.randi_range(0, 2)), epos2)
+		elif r3 < 0.58:
 			var ridx: int = clampi(int(float(lvl) / 4.0) + rng.randi_range(0, 3), 0, ItemsDB.RUNE_ORDER.size() - 1)
-			_drop_item_at(ItemGen.make_rune(str(ItemsDB.RUNE_ORDER[ridx]).replace("rune_", "")), pos + Vector3(rng.randf_range(-0.7, 0.7), 0, rng.randf_range(0.5, 1.1)))
+			_drop_item_at(ItemGen.make_rune(str(ItemsDB.RUNE_ORDER[ridx]).replace("rune_", "")), epos2)
+		elif r3 < 0.78:
+			_drop_item_at(ItemGen.make_jewel(lvl, rng), epos2)
 		else:
 			var cbase: String = "charm_small"
 			var cr: float = rng.randf()
@@ -1727,8 +1746,8 @@ func _open_chest(ch: Dictionary) -> void:
 				cbase = "charm_large"
 			var chm: Dictionary = ItemGen.make_charm(cbase, lvl, rng)
 			if not chm.is_empty():
-				_drop_item_at(chm, pos + Vector3(rng.randf_range(-0.7, 0.7), 0, rng.randf_range(0.5, 1.1)))
-	_message_throttled("打开了宝箱")
+				_drop_item_at(chm, epos2)
+	_message_throttled("打开了宝箱，宝藏散落一地！")
 
 
 func _ground_item_at(p: Vector3) -> Dictionary:
@@ -3012,8 +3031,10 @@ func spawn_ground_item(item: Dictionary, pos: Vector3, scatter: bool = true) -> 
 	if scatter:
 		var dirv := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized() * rng.randf_range(0.4, 1.4)
 		pos += dirv
+	var t0 := world_to_tile(pos)
 	var t := _reachable_free_tile_near(pos)
-	pos = tile_center(t.x, t.y)
+	if t != t0:
+		pos = tile_center(t.x, t.y)
 	var node := Node3D.new()
 	fx_root.add_child(node)
 	node.position = pos

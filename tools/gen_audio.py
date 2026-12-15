@@ -412,6 +412,72 @@ def sfx_chain(seed=0):
     out += np.sin(2 * np.pi * (160 + 80 * np.sin(2 * np.pi * 30 * t)) * t) * env_ad(n, 0.01, 0.12, 1.0) * 0.4
     return out
 
+def sfx_chest():
+    """Layered chest opening: iron latch click, wooden hinge creak, lid stop thud,
+    coin spill tinkles and a soft treasure sparkle."""
+    dur = 1.5
+    n = int(SR * dur)
+    out = np.zeros(n)
+    rng = np.random.default_rng(77)
+    # 1) iron latch click + key turn
+    cn = int(SR * 0.05)
+    ct = np.arange(cn) / SR
+    click = fft_filter(noise(cn, 71), 1800, 6500, 1.5) * np.exp(-ct * 95)
+    click += np.sin(2 * np.pi * 2100 * ct) * np.exp(-ct * 160) * 0.5
+    place(out, 0.0, click, 0.9)
+    cn2 = int(SR * 0.035)
+    ct2 = np.arange(cn2) / SR
+    place(out, 0.09, fft_filter(noise(cn2, 72), 900, 4000, 1.4) * np.exp(-ct2 * 130), 0.45)
+    # 2) hinge creak: woody saw with stick-slip tremolo, pitch rises as the lid swings
+    creak_d = 0.72
+    kn = int(SR * creak_d)
+    kt = np.arange(kn) / SR
+    f0 = 150 + 190 * (kt / creak_d) ** 1.4
+    wob = 1.0 + 0.06 * np.sin(2 * np.pi * 2.7 * kt) + 0.035 * np.sin(2 * np.pi * 5.9 * kt)
+    ph = 2 * np.pi * np.cumsum(f0 * wob) / SR
+    saw = 2 * (ph % 1.0) - 1
+    saw2 = 2 * ((ph * 2.01) % 1.0) - 1
+    creak = fft_filter(saw * 0.8 + saw2 * 0.25, 140, 1400, 1.6)
+    stick = 0.55 + 0.45 * np.abs(np.sin(2 * np.pi * 16.0 * kt + 0.6) * np.sin(2 * np.pi * 3.1 * kt)) ** 1.5
+    creak *= stick * env_ad(kn, 0.06, 0.34, 1.2)
+    creak += fft_filter(noise(kn, 73), 500, 3200, 1.2) * 0.22 * stick * env_ad(kn, 0.05, 0.3, 1.3)
+    place(out, 0.14, creak, 0.62)
+    # 3) airflow / wood groan as the lid opens wide
+    place(out, 0.36, sweep_noise(0.32, 240, 900, 74, 1.5, 0.4, 0.03, 0.12), 0.32)
+    # 4) lid hits the back stop: low wooden thud + body resonance + plank knock
+    tn = int(SR * 0.22)
+    tt = np.arange(tn) / SR
+    thud = np.sin(2 * np.pi * (74 * tt + 16 * np.exp(-tt * 20) * tt)) * np.exp(-tt * 20) * 0.9
+    thud += fft_filter(noise(tn, 75), 80, 520, 1.2) * np.exp(-tt * 34) * 0.55
+    thud += fft_filter(noise(tn, 76), 700, 2600, 1.3) * np.exp(-tt * 55) * 0.25
+    place(out, 0.80, thud, 0.55)
+    # 5) coins spilling out: bright random metallic tinkles
+    for k in range(16):
+        st = 0.82 + rng.uniform(0.0, 0.42)
+        ln = int(SR * rng.uniform(0.035, 0.075))
+        bt = np.arange(ln) / SR
+        fr = rng.uniform(2300, 5200)
+        tick = np.sin(2 * np.pi * fr * bt + rng.uniform(0, 6)) * np.exp(-bt * rng.uniform(60, 110))
+        tick += np.sin(2 * np.pi * fr * 1.52 * bt) * np.exp(-bt * 80) * 0.4
+        tick *= rng.uniform(0.35, 0.8)
+        i2 = int(st * SR)
+        j2 = min(n, i2 + ln)
+        if j2 > i2:
+            out[i2:j2] += tick[:j2 - i2] * 0.2
+    # 6) treasure sparkle + soft settle
+    place(out, 0.88, sfx_pickup(78), 0.3)
+    place(out, 0.97, bell(mf(86), 0.6, 0.10, 79, 0.7), 0.5)
+    place(out, 1.06, bell(mf(93), 0.55, 0.08, 80, 0.7), 0.4)
+    sn = int(SR * 0.12)
+    place(out, 1.08, fft_filter(noise(sn, 81), 100, 600, 1.3) * np.exp(-np.arange(sn) / SR * 40), 0.16)
+    out = fft_filter(out, 55, 9000, 1.0)
+    out = reverb(out, decay=0.55, wet=0.18, seed=82, damp=4200, predelay=0.015)
+    fade_n = int(SR * 0.15)
+    if len(out) > fade_n:
+        out[-fade_n:] *= np.linspace(1.0, 0.0, fade_n)
+    return out
+
+
 def addmix(*sigs):
     n = max(len(s) for s in sigs)
     out = np.zeros(n)
@@ -442,7 +508,7 @@ def build_sfx():
     sounds["gold"] = sfx_pickup(16) * 0.8
     sounds["ui_click"] = sfx_ui(17, 820)
     sounds["ui_deny"] = sfx_ui(18, 220)
-    sounds["chest"] = sfx_hit(19, 140, 0.35, 0.5) + sfx_pickup(20)
+    sounds["chest"] = sfx_chest()
     sounds["death1"] = sfx_growl(0.8, 1, 90, 26)
     sounds["death2"] = sfx_growl(1.0, 2, 70, 22)
     sounds["growl1"] = sfx_growl(0.7, 3, 96, 30)

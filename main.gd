@@ -1219,7 +1219,8 @@ func _run_autotest() -> void:
 	var drops_now: int = world.world_items.size()
 	world._open_chest(ch_ref)
 	var double_open_ok: bool = world.world_items.size() == drops_now
-	print("AUTOTEST chest detect=", chest_detect, " opened=", chest_opened, " loot=", drops_after - drops_before, " lid_open=", lid_rot < -0.5, " no_double=", double_open_ok)
+	var chest_rich: bool = (drops_after - drops_before) >= 5
+	print("AUTOTEST chest detect=", chest_detect, " opened=", chest_opened, " loot=", drops_after - drops_before, " rich=", chest_rich, " lid_open=", lid_rot < -0.5, " no_double=", double_open_ok)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9
