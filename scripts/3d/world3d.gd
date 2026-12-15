@@ -231,7 +231,7 @@ func enter_area(id: String, from_area: String = "", dest_pos = null) -> void:
 	hero_light.light_energy = float(hl["energy"])
 	hero_light.omni_range = float(hl["range"])
 	hero_light.shadow_enabled = in_town == false
-	rng.seed = hash(str(Game.character["seed"]) + area_id + str(diff) + str(int(Time.get_ticks_msec()) / 100000))
+	rng.seed = hash(str(Game.character["seed"]) + area_id + str(diff) + str(int(Time.get_ticks_msec() / 100000.0)))
 	# ---- generate map & render
 	map = MapGen.generate(area, int(Game.character["seed"]), diff)
 	TerrainBuilder.compute_heights(map, area)
@@ -368,13 +368,13 @@ func _place_area_props() -> void:
 		if bool(p.get("remove", false)):
 			continue
 		var tx: int = p.tx; var ty: int = p.ty
-		var name: String = str(p.prop)
+		var prop_name: String = str(p.prop)
 		var node: Node3D
 		match str(p.get("kind", "scatter")):
 			"exit":
-				node = PropFactory.make(str(p.get("prop_visual", name)), tx * 31 + ty * 7)
+				node = PropFactory.make(str(p.get("prop_visual", prop_name)), tx * 31 + ty * 7)
 			_:
-				node = PropFactory.make(name, tx * 31 + ty * 7 + i)
+				node = PropFactory.make(prop_name, tx * 31 + ty * 7 + i)
 		node.position = tile_center(tx, ty) + Vector3(float(p.get("offx", 0.0)), 0.0, float(p.get("offz", 0.0)))
 		if p.has("yaw"):
 			node.rotation.y = float(p["yaw"])
@@ -3111,7 +3111,10 @@ func _use_town_portal(ex: Dictionary) -> void:
 	# when going through the town-side portal back: we want the town portal to persist
 	Game.character["area"] = area_id
 	Game.save_game(Game.current_slot)
-	enter_area(str(ex["to"]), "", ret_pos if ret_area != "" else null)
+	if ret_area != "":
+		enter_area(str(ex["to"]), "", ret_pos)
+	else:
+		enter_area(str(ex["to"]), "", null)
 
 
 func resurrect_hero() -> void:

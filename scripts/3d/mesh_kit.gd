@@ -1,9 +1,9 @@
 class_name MeshKit
 ## Primitive & procedural mesh helpers for the 3D renderer.
 
-static func attach(parent: Node3D, mi: MeshInstance3D) -> MeshInstance3D:
-	parent.add_child(mi)
-	return mi
+static func attach(parent: Node3D, child: MeshInstance3D) -> MeshInstance3D:
+	parent.add_child(child)
+	return child
 
 
 static func mi(mesh: Mesh, mat: Material, pos: Vector3 = Vector3.ZERO, rot: Vector3 = Vector3.ZERO, scl: Vector3 = Vector3.ONE) -> MeshInstance3D:
@@ -130,7 +130,6 @@ static func loft_mesh(rings: Array, segs: int = 14, cap_top: bool = true, cap_bo
 			st.add_index(i1); st.add_index(i3); st.add_index(i2)
 	if cap_bottom:
 		var r0: Dictionary = rings[0]
-		var _ci: int = st.get_aabb().size.x
 		var base_idx: int = n * cols
 		st.set_uv(Vector2(0.5, 0.5))
 		st.add_vertex(Vector3(r0.get("cx", 0.0), r0.get("y", 0.0), r0.get("cz", 0.0)))
@@ -159,9 +158,9 @@ static func loft(rings: Array, mat: Material, pos: Vector3 = Vector3.ZERO, rot: 
 
 
 ## Displaced sphere rock (smooth, lumpy).
-static func rock_mesh(seed: int, lon: int = 14, lat: int = 9, roughness: float = 0.22, flatten: float = 0.45) -> ArrayMesh:
+static func rock_mesh(rseed: int, lon: int = 14, lat: int = 9, roughness: float = 0.22, flatten: float = 0.45) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
+	rng.seed = rseed
 	var freqs: Array[Vector3] = []
 	var phases: Array[float] = []
 	var amps: Array[float] = []
@@ -202,8 +201,8 @@ static func rock_mesh(seed: int, lon: int = 14, lat: int = 9, roughness: float =
 	return st.commit()
 
 
-static func rock(seed: int, size: Vector3, mat: Material, pos: Vector3 = Vector3.ZERO, rot_y: float = 0.0, roughness: float = 0.22) -> MeshInstance3D:
-	var mesh := rock_mesh(seed, 14, 9, roughness)
+static func rock(rseed: int, size: Vector3, mat: Material, pos: Vector3 = Vector3.ZERO, rot_y: float = 0.0, roughness: float = 0.22) -> MeshInstance3D:
+	var mesh := rock_mesh(rseed, 14, 9, roughness)
 	var node := mi(mesh, mat, pos, Vector3(0, rot_y, 0), size)
 	return node
 

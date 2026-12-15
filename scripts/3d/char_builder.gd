@@ -140,11 +140,11 @@ static func _build_humanoid(spec: Dictionary, tint: Color, scale_override: float
 		var thigh_m: Material = leather_m
 		var shin_m: Material = leather_m
 		var boot_m: Material = leather_m
-		var tr: float = 0.085 * bw
+		var tr_w: float = 0.085 * bw
 		if is_skel:
-			thigh_m = bone_m; shin_m = bone_m; boot_m = bone_m; tr = 0.036
-			leg.add_child(MeshKit.capsule(tr, 0.46, bone_m, Vector3(0, -0.22, 0)))
-			leg.add_child(MeshKit.sphere(tr * 1.35, bone_m, Vector3(0, -0.45, 0)))
+			thigh_m = bone_m; shin_m = bone_m; boot_m = bone_m; tr_w = 0.036
+			leg.add_child(MeshKit.capsule(tr_w, 0.46, bone_m, Vector3(0, -0.22, 0)))
+			leg.add_child(MeshKit.sphere(tr_w * 1.35, bone_m, Vector3(0, -0.45, 0)))
 			shin.add_child(MeshKit.capsule(0.032, 0.46, bone_m, Vector3(0, -0.22, 0)))
 			shin.add_child(MeshKit.sphere(0.045, bone_m, Vector3(0, -0.45, 0)))
 			foot.add_child(MeshKit.box(Vector3(0.1, 0.06, 0.24), bone_m, Vector3(0, 0.0, 0.07)))
@@ -159,14 +159,14 @@ static func _build_humanoid(spec: Dictionary, tint: Color, scale_override: float
 			thigh_m = skin_m; shin_m = skin_m; boot_m = leather_m
 		elif outfit == "robe":
 			thigh_m = cloth_dark_m; shin_m = leather_m; boot_m = leather_m
-		leg.add_child(MeshKit.capsule(tr * 1.1, 0.48, thigh_m, Vector3(0, -0.22, 0)))
-		shin.add_child(MeshKit.capsule(tr * 0.92, 0.46, shin_m, Vector3(0, -0.22, 0)))
+		leg.add_child(MeshKit.capsule(tr_w * 1.1, 0.48, thigh_m, Vector3(0, -0.22, 0)))
+		shin.add_child(MeshKit.capsule(tr_w * 0.92, 0.46, shin_m, Vector3(0, -0.22, 0)))
 		if outfit == "plate":
-			shin.add_child(MeshKit.torus(tr * 0.95, tr * 1.25, trim_m, Vector3(0, -0.05, 0)))
-			shin.add_child(MeshKit.sphere(tr * 1.15, metal_m, Vector3(0, -0.32, 0.05), Vector3.ZERO, Vector3(1, 0.9, 1.3)))
+			shin.add_child(MeshKit.torus(tr_w * 0.95, tr_w * 1.25, trim_m, Vector3(0, -0.05, 0)))
+			shin.add_child(MeshKit.sphere(tr_w * 1.15, metal_m, Vector3(0, -0.32, 0.05), Vector3.ZERO, Vector3(1, 0.9, 1.3)))
 		foot.add_child(MeshKit.box(Vector3(0.145 * (0.8 + 0.3 * bw), 0.09, 0.28), boot_m, Vector3(0, 0.0, 0.06)))
 		if outfit == "bare" or outfit == "furs" or outfit == "demon":
-			shin.add_child(MeshKit.cylinder(tr * 1.15, tr * 1.25, 0.2, leather_m, Vector3(0, -0.3, 0), Vector3.ZERO, 10))
+			shin.add_child(MeshKit.cylinder(tr_w * 1.15, tr_w * 1.25, 0.2, leather_m, Vector3(0, -0.3, 0), Vector3.ZERO, 10))
 	# ---------------- hips/pelvis
 	if is_skel:
 		hips.add_child(MeshKit.box(Vector3(0.26, 0.1, 0.15), bone_m, Vector3(0, 0.0, 0)))
@@ -257,7 +257,7 @@ static func _build_humanoid(spec: Dictionary, tint: Color, scale_override: float
 			torso.add_child(MeshKit.torus(rr_chest + 0.0, rr_chest + 0.03, trim_m, Vector3(0, 0.34, 0), Vector3.ZERO, Vector3(1.0, 1.0, 0.68)))
 	# ---------------- arms
 	for sideinfo in [[arm_l, fore_l, hand_l, -1], [arm_r, fore_r, hand_r, 1]]:
-		var arm: Node3D = sideinfo[0]; var fore: Node3D = sideinfo[1]; var hand: Node3D = sideinfo[2]; var side: int = sideinfo[3]
+		var arm: Node3D = sideinfo[0]; var fore: Node3D = sideinfo[1]; var hand: Node3D = sideinfo[2]; var _side: int = sideinfo[3]
 		if is_skel:
 			arm.add_child(MeshKit.capsule(0.032, 0.32, bone_m, Vector3(0, -0.15, 0)))
 			arm.add_child(MeshKit.sphere(0.045, bone_m, Vector3(0, -0.3, 0)))
@@ -558,7 +558,7 @@ static func _build_quad(spec: Dictionary, tint: Color, scale_override: float) ->
 		head.add_child(MeshKit.sphere(0.04, MatLib.solid(Color(0.05, 0.03, 0.03), 0.4), Vector3(side * 0.04, 0.0, 0.3)))
 	for k in 8:
 		var fx := (k % 2 - 0.5) * 0.32
-		var fz := -0.45 + (k / 2) * 0.3
+		var fz := -0.45 + (float(k) / 2.0) * 0.3
 		body.add_child(MeshKit.cone(0.055, 0.36, spike_m, Vector3(fx, 0.3, fz), Vector3(fz * -35, 0, fx * -50), 6))
 	var tail := _register_joint(body, "tail", Vector3(0, 0.05, -0.5), rig)
 	tail.add_child(MeshKit.cylinder(0.02, 0.07, 0.5, dark_m, Vector3(0, 0.05, -0.25), Vector3(70, 0, 0), 6))

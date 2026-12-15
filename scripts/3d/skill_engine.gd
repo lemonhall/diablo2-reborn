@@ -82,9 +82,6 @@ static func _projectile(world: World3DGame, hero: Actor, skill_id: String, _lvl:
 	var dmin: float = float(vals.get("dmg_min", 0.0))
 	var dmax: float = float(vals.get("dmg_max", 0.0))
 	var mult: float = float(vals.get("mult", 0.0))
-	var ed_bonus: float = 0.0
-	if element == "fire":
-		ed_bonus = 0.0
 	# casters don't use weapon damage: mult == 0.0
 	var count: int = int(round(vals.get("count", 1.0)))
 	if vals.has("max_count"):

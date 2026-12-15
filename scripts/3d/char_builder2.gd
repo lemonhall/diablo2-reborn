@@ -224,19 +224,19 @@ static func build_humanoid(spec: Dictionary, tint: Color, scale_override: float,
 		sp["is_hero_amz"] = true
 	var key: String = actor_kind + "|" + tint.to_html() + "|" + str(scale_override)
 	if _templates.has(key):
-		var tmpl = _templates[key]
-		if is_instance_valid(tmpl):
-			var m: ActorModel = tmpl.duplicate()
+		var cached_tmpl = _templates[key]
+		if is_instance_valid(cached_tmpl):
+			var m: ActorModel = cached_tmpl.duplicate()
 			var rg: Dictionary = {}
-			for k in (tmpl as ActorModel).rig.keys():
+			for k in (cached_tmpl as ActorModel).rig.keys():
 				var n: Node = m.find_child(str(k), true, false)
 				if n != null:
 					rg[k] = n
 			m.rig = rg
-			m.base = (tmpl as ActorModel).base.duplicate(true)
+			m.base = (cached_tmpl as ActorModel).base.duplicate(true)
 			m.extra = {}
 			m.kind = "humanoid"
-			m.weapon_type = (tmpl as ActorModel).weapon_type
+			m.weapon_type = (cached_tmpl as ActorModel).weapon_type
 			m.action = ""
 			m.action_t = 0.0
 			m.action_style = ""

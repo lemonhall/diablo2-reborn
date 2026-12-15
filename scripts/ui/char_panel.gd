@@ -113,7 +113,7 @@ func refresh() -> void:
 		portrait.texture = Assets.tex(str(cd.get("portrait", "portrait_hero_paladin.png")))
 	var pt: float = float(c.get("stats", {}).get("playtime", 0.0))
 	var secs: int = int(pt)
-	info_label.text = "%s\n%s · 等级 %d\n金币 %d · 击杀 %d\n游戏时间 %d:%02d" % [str(c["name"]), str(cd["name"]), int(c["level"]), int(c["gold"]), int(c.get("stats", {}).get("kills", 0)), secs / 3600, (secs / 60) % 60]
+	info_label.text = "%s\n%s · 等级 %d\n金币 %d · 击杀 %d\n游戏时间 %d:%02d" % [str(c["name"]), str(cd["name"]), int(c["level"]), int(c["gold"]), int(c.get("stats", {}).get("kills", 0)), int(secs / 3600.0), int(secs / 60.0) % 60]
 	points_label.text = "剩余属性点：%d\n剩余技能点：%d" % [int(c["stat_points"]), int(c["skill_points"])]
 	for k in attr_labels:
 		(attr_labels[k] as Label).text = str(int(d.get(k, c.get(k, 0))))

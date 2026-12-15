@@ -145,7 +145,6 @@ static func flash_light(parent: Node3D, pos: Vector3, color: Color, energy: floa
 	tw.tween_callback(l.queue_free)
 
 
-static var _label_mat: StandardMaterial3D
 static func damage_text(parent: Node3D, pos: Vector3, text: String, color: Color = Color(1, 0.9, 0.8), size: float = 1.0, big: bool = false) -> void:
 	if parent == null or not is_instance_valid(parent):
 		return

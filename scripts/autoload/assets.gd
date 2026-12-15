@@ -41,14 +41,14 @@ func tex(file: String) -> Texture2D:
 	return t
 
 
-func sprite_info(name: String) -> Dictionary:
+func sprite_info(key: String) -> Dictionary:
 	var s: Dictionary = manifest.get("sprites", {})
-	return s.get(name, {})
+	return s.get(key, {})
 
 
-func fx_info(name: String) -> Dictionary:
+func fx_info(key: String) -> Dictionary:
 	var s: Dictionary = manifest.get("fx", {})
-	return s.get(name, {})
+	return s.get(key, {})
 
 
 func char_meta(char_name: String) -> Dictionary:
@@ -56,18 +56,18 @@ func char_meta(char_name: String) -> Dictionary:
 	return c.get(char_name, {})
 
 
-func icon(name: String) -> AtlasTexture:
-	if _icons.has(name):
-		return _icons[name]
+func icon(key: String) -> AtlasTexture:
+	if _icons.has(key):
+		return _icons[key]
 	var icons: Dictionary = manifest.get("icons", {})
 	var at := AtlasTexture.new()
 	at.atlas = tex("icons.png")
-	if icons.has(name):
-		var r: Array = icons[name]
+	if icons.has(key):
+		var r: Array = icons[key]
 		at.region = Rect2(float(r[0]), float(r[1]), icon_size, icon_size)
 	else:
 		at.region = Rect2(0, 0, icon_size, icon_size)
-	_icons[name] = at
+	_icons[key] = at
 	return at
 
 
@@ -98,16 +98,16 @@ func make_sprite(info: Dictionary, anim_frame: int = 0) -> Sprite2D:
 	return sp
 
 
-func terrain_tex(name: String) -> Texture2D:
+func terrain_tex(key: String) -> Texture2D:
 	var t: Dictionary = manifest.get("terrains", {})
-	if not t.has(name):
+	if not t.has(key):
 		return null
-	return tex(t[name]["file"])
+	return tex(t[key]["file"])
 
 
-func terrain_info(name: String) -> Dictionary:
+func terrain_info(key: String) -> Dictionary:
 	var t: Dictionary = manifest.get("terrains", {})
-	return t.get(name, {})
+	return t.get(key, {})
 
 
 func wall_info(style: String) -> Dictionary:

@@ -165,13 +165,13 @@ static func small_button(text: String, size: int = 16, min_w: float = 0.0, min_h
 
 
 static func icon_rect(icon_name: String, size: float = 48.0) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.texture = Assets.icon(icon_name)
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tr.custom_minimum_size = Vector2(size, size)
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return tr
+	var rect := TextureRect.new()
+	rect.texture = Assets.icon(icon_name)
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.custom_minimum_size = Vector2(size, size)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect
 
 
 static func spacer(h: float = 8.0) -> Control:

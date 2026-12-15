@@ -4,7 +4,6 @@ class_name MatLib
 const TEX_DIR := "res://assets/gen3d/tex/"
 static var _tex_cache: Dictionary = {}
 static var _mat_cache: Dictionary = {}
-static var _shader_cache: Dictionary = {}
 
 
 static func tex(path: String) -> Texture2D:

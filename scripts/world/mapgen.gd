@@ -39,7 +39,7 @@ static func _new_map(area: Dictionary, w: int, h: int, ground: String) -> Dictio
 		"w": w, "h": h, "id": area["id"], "kind": area["kind"], "act": int(area["act"]), "level": int(area["level"]),
 		"terrain_names": [ground], "terrain": t, "blocked": bl, "second": flags2, "path": flags_path, "water": water,
 		"props": [], "exits": [], "walls": [], "waypoint": Vector2i(-1, -1), "stash": Vector2i(-1, -1), "npcs": [],
-		"boss_tile": Vector2i(-1, -1), "spawn": Vector2i(w / 2, h / 2), "spawn_tiles": [], "is_town": false,
+		"boss_tile": Vector2i(-1, -1), "spawn": Vector2i(int(w / 2.0), int(h / 2.0)), "spawn_tiles": [], "is_town": false,
 		"used": {}, "water_type": "",
 	}
 
@@ -79,7 +79,6 @@ static func _prop(map: Dictionary, prop: String, tx: int, ty: int, block: bool, 
 
 static func _noise_field(rng: RandomNumberGenerator, w: int, h: int, scale: float, oct: int = 3, _seed_off: int = 0) -> PackedFloat32Array:
 	var out := PackedFloat32Array(); out.resize(w * h)
-	var total := 0.0
 	var _norm := 0.0
 	var amp := 1.0
 	var sc := maxf(1.0, scale)
@@ -104,7 +103,6 @@ static func _noise_field(rng: RandomNumberGenerator, w: int, h: int, scale: floa
 				var d2: float = grid[(y0 + 1) * gw + x0 + 1]
 				var v: float = lerpf(lerpf(a, b, fxx), lerpf(c, d2, fxx), fyy)
 				out[ty * w + tx] += v * amp
-		total += amp
 		amp *= 0.5
 		sc = maxf(1.0, sc * 0.5)
 	# normalise
@@ -176,7 +174,7 @@ static func _exit_spots(w: int, h: int, n: int) -> Array:
 	var out: Array = []
 	if n <= 0:
 		return out
-	var pts: Array = [Vector2i(w / 2, h - 6), Vector2i(w - 6, h / 2), Vector2i(w / 2, 5), Vector2i(5, h / 2)]
+	var pts: Array = [Vector2i(int(w / 2.0), h - 6), Vector2i(w - 6, int(h / 2.0)), Vector2i(int(w / 2.0), 5), Vector2i(5, int(h / 2.0))]
 	if n <= pts.size():
 		for i in n:
 			out.append(pts[i])
@@ -295,7 +293,7 @@ static func _gen_wild(area: Dictionary, rng: RandomNumberGenerator) -> Dictionar
 	var w: int = int(area.size[0]); var h: int = int(area.size[1])
 	var b: Dictionary = area.biome
 	var map := _new_map(area, w, h, b.ground)
-	var center := Vector2i(w / 2, h / 2)
+	var center := Vector2i(int(w / 2.0), int(h / 2.0))
 	var exits_in: Array = area.get("exits", [])
 	var spots := _exit_spots(w, h, exits_in.size())
 	var exits: Array = []
@@ -309,7 +307,7 @@ static func _gen_wild(area: Dictionary, rng: RandomNumberGenerator) -> Dictionar
 	var special: String = str(area.get("special", ""))
 	var zone := Vector2i(-1, -1)
 	if bool(b.get("graveyard", false)):
-		var cands := [Vector2i(w - 10, h - 10), Vector2i(10, 10), Vector2i(w - 10, 10), Vector2i(10, h - 10), Vector2i(w - 12, h / 2)]
+		var cands := [Vector2i(w - 10, h - 10), Vector2i(10, 10), Vector2i(w - 10, 10), Vector2i(10, h - 10), Vector2i(w - 12, int(h / 2.0))]
 		var best := -1.0
 		for c in cands:
 			var dmin := 1e9
@@ -404,11 +402,11 @@ static func _gen_wild(area: Dictionary, rng: RandomNumberGenerator) -> Dictionar
 				continue
 			var n := nf[i] * 0.6 + nf2[i] * 0.4
 			if not trees.is_empty() and rng.randf() < td * (0.45 + n * 1.4):
-				var tr: String = trees[rng.randi_range(0, trees.size() - 1)]
+				var tree_id: String = trees[rng.randi_range(0, trees.size() - 1)]
 				if bool(b.get("ruins", false)) and map.second[i] == 1 and rng.randf() < 0.45:
 					var rp: Array = ["pillar1", "pillar2", "rubble1", "rubble2", "tombstone2", "signpost"]
-					tr = rp[rng.randi_range(0, rp.size() - 1)]
-				_prop(map, tr, tx, ty, blocks_tile(tr))
+					tree_id = rp[rng.randi_range(0, rp.size() - 1)]
+				_prop(map, tree_id, tx, ty, blocks_tile(tree_id))
 			elif not deco.is_empty() and rng.randf() < dd * 0.22:
 				var dp: String = deco[rng.randi_range(0, deco.size() - 1)]
 				_prop(map, dp, tx, ty, blocks_tile(dp), "decor")
@@ -578,7 +576,7 @@ static func _gen_dungeon(area: Dictionary, rng: RandomNumberGenerator) -> Dictio
 		if near_wall:
 			candidate_tiles.append(c)
 	_shuffle(candidate_tiles, rng)
-	var torch_n := mini(candidate_tiles.size(), maxi(3, floor_cells.size() / 140))
+	var torch_n := mini(candidate_tiles.size(), maxi(3, int(float(floor_cells.size()) / 140.0)))
 	for k in torch_n:
 		var c: Vector2i = candidate_tiles[k]
 		if map.used.has(str(c.x) + "," + str(c.y)):
@@ -672,7 +670,7 @@ static func _cave_layout(map: Dictionary, rng: RandomNumberGenerator) -> Array:
 				while not stack.is_empty():
 					var cur: int = stack.pop_back()
 					size += 1
-					var cx: int = cur % int(w); var cy: int = int(cur / int(w))
+					var cx: int = cur % int(w); var cy: int = int(float(cur) / float(w))
 					for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 						var nx: int = cx + int(d.x); var ny: int = cy + int(d.y)
 						if nx < 0 or ny < 0 or nx >= int(w) or ny >= int(h):
@@ -700,7 +698,7 @@ static func _cave_layout(map: Dictionary, rng: RandomNumberGenerator) -> Array:
 				else:
 					map.blocked[i] = 1
 		# spawn: the floor cell closest to bottom-center
-		cells.sort_custom(func(a, c): return Vector2(a.x - w / 2, a.y - (h - 8)).length() < Vector2(c.x - w / 2, c.y - (h - 8)).length())
+		cells.sort_custom(func(a, c): return Vector2(a.x - int(w / 2.0), a.y - (h - 8)).length() < Vector2(c.x - int(w / 2.0), c.y - (h - 8)).length())
 		var ordered: Array = []
 		ordered.append(cells[0])
 		for k in range(1, cells.size()):
@@ -742,7 +740,7 @@ static func _rooms_layout(map: Dictionary, rng: RandomNumberGenerator, area: Dic
 		if not best_r.is_empty():
 			rooms.append(best_r)
 	# normal rooms
-	var target := 6 + (w * h) / 600
+	var target := 6 + int(float(w * h) / 600.0)
 	for _attempt in 400:
 		if rooms.size() >= target:
 			break
@@ -754,8 +752,8 @@ static func _rooms_layout(map: Dictionary, rng: RandomNumberGenerator, area: Dic
 		rooms.append(rr2)
 	# carve rooms
 	for r in rooms:
-		r["cx"] = r.x + r.w / 2
-		r["cy"] = r.y + r.h / 2
+		r["cx"] = r.x + int(r.w / 2.0)
+		r["cy"] = r.y + int(r.h / 2.0)
 		_carve_room(map, r)
 	# connect: every room to nearest previously connected room + extra loops
 	var connected := [0]
@@ -1086,7 +1084,7 @@ static func _gen_town(area: Dictionary, rng: RandomNumberGenerator) -> Dictionar
 	var b: Dictionary = area.biome
 	var map := _new_map(area, w, h, b.ground)
 	map.is_town = true
-	var center := Vector2i(w / 2, h / 2)
+	var center := Vector2i(int(w / 2.0), int(h / 2.0))
 	var style: String = str(area.get("town_style", "camp"))
 	var plaza_r := 9.5
 	# terrain: plaza, second patches
@@ -1104,10 +1102,10 @@ static func _gen_town(area: Dictionary, rng: RandomNumberGenerator) -> Dictionar
 	# exits
 	var exits_in: Array = area.get("exits", [])
 	var exits: Array = []
-	var dirs := {"south": Vector2i(w / 2, h - 8), "north": Vector2i(w / 2, 8), "east": Vector2i(w - 8, h / 2), "west": Vector2i(8, h / 2)}
+	var dirs := {"south": Vector2i(int(w / 2.0), h - 8), "north": Vector2i(int(w / 2.0), 8), "east": Vector2i(w - 8, int(h / 2.0)), "west": Vector2i(8, int(h / 2.0))}
 	for e0 in exits_in:
 		var e: Dictionary = e0.duplicate()
-		var p: Vector2i = dirs.get(str(e.get("dir", "south")), Vector2i(w / 2, h - 8))
+		var p: Vector2i = dirs.get(str(e.get("dir", "south")), Vector2i(int(w / 2.0), h - 8))
 		e["tx"] = p.x; e["ty"] = p.y
 		e["prop"] = _exit_prop(e, area)
 		exits.append(e)

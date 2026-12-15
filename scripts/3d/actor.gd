@@ -139,13 +139,13 @@ func refresh_bars(dt: float, show_always: bool = false) -> void:
 		return
 	if bar_t > 0.0:
 		bar_t -= dt
-	var show: bool = show_always or bar_t > 0.0
+	var show_bar: bool = show_always or bar_t > 0.0
 	if is_dead:
-		show = false
-	hp_bar_bg.visible = show
-	hp_bar_fill.visible = show
-	name_label.visible = show and display_name != ""
-	if show:
+		show_bar = false
+	hp_bar_bg.visible = show_bar
+	hp_bar_fill.visible = show_bar
+	name_label.visible = show_bar and display_name != ""
+	if show_bar:
 		var frac: float = clampf(hp / maxf(1.0, max_hp), 0.0, 1.0)
 		hp_bar_bg.scale = Vector3(hp_bar_width, 0.085, 1.0)
 		hp_bar_fill.scale = Vector3(hp_bar_width * 0.96 * frac, 0.058, 1.0)

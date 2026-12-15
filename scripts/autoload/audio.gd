@@ -46,11 +46,11 @@ func _ready() -> void:
 	update_volumes()
 
 
-func _stream(name: String, looping: bool) -> AudioStream:
-	var key := name + ("_loop" if looping else "")
+func _stream(stream_name: String, looping: bool) -> AudioStream:
+	var key := stream_name + ("_loop" if looping else "")
 	if _cache.has(key):
 		return _cache[key]
-	var path := AUDIO_DIR + name + ".wav"
+	var path := AUDIO_DIR + stream_name + ".wav"
 	if not ResourceLoader.exists(path):
 		_cache[key] = null
 		return null
@@ -129,8 +129,8 @@ func _process(delta: float) -> void:
 				amb_b.stop()
 
 
-func sfx(name: String, pitch_var: float = 0.06, vol_db: float = 0.0) -> void:
-	var s := _stream("sfx_" + name, false)
+func sfx(sfx_name: String, pitch_var: float = 0.06, vol_db: float = 0.0) -> void:
+	var s := _stream("sfx_" + sfx_name, false)
 	if s == null:
 		return
 	var p := _pool[_pool_idx]

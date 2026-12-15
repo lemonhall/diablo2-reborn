@@ -735,7 +735,7 @@ static func make_jewel(ilvl: int, rng: RandomNumberGenerator) -> Dictionary:
 		it["rarity"] = "magic"
 		var pre := _roll_candy_mods(it, ilvl, rng, rng.randi_range(1, 2), scale)
 		it["custom_name"] = ((str(pre[0]) + "珠宝") if not pre.is_empty() else "珠宝")
-	it["lvl"] = max(1, int(ilvl / 2))
+	it["lvl"] = max(1, int(ilvl / 2.0))
 	return it
 
 

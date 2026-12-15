@@ -1000,7 +1000,7 @@ func _run_autotest() -> void:
 	# ---------- inventory footprints + auto-pack when pickup won't fit the layout
 	Game.new_character("sorceress", "背包测试", false)
 	Game.current_slot = 9
-	for pi2 in 10:
+	for _pi2 in 10:
 		Game.add_item(ItemGen.make_consumable("potion_minor_heal"), "inv")
 	var staff_t2: Dictionary = ItemGen.base_item("long_staff")
 	var staff_blocked0: bool = not Game.add_item(staff_t2, "inv")
@@ -1031,7 +1031,7 @@ func _run_autotest() -> void:
 	Game.new_character("necromancer", "容量测试", false)
 	Game.current_slot = 9
 	var fill_n := 0
-	for fi2 in 200:
+	for _fi2 in 200:
 		if Game.add_item(ItemGen.make_consumable("potion_minor_heal"), "inv"):
 			fill_n += 1
 		else:

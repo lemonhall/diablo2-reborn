@@ -186,8 +186,6 @@ func _load_char_dict(c: Dictionary) -> void:
 			_normalize_item(character["belt"][i])
 	# migration: if items have no grid pos, assign sequentially
 	for arr_key in ["inv", "stash"]:
-		var _cols := INV_COLS if arr_key == "inv" else STASH_COLS
-		var _rows := INV_ROWS if arr_key == "inv" else STASH_ROWS
 		for it in character[arr_key]:
 			if not _fits(arr_key, it, int(it["ix"]), int(it["iy"]), it) or _overlaps_existing(arr_key, it):
 				it["ix"] = -1
@@ -479,7 +477,7 @@ func recalc_stats(fill: bool = false) -> void:
 		var it = c["equip"].get(slot)
 		if it is Dictionary:
 			piece_def += float(it.get("base_def", 0))
-	var total_def: float = (piece_def + float(mods.get("def", 0.0)) + float(int(s_dex / 4))) * (1.0 + (float(mods.get("def_pct", 0.0)) + float(pas["def_pct"])) / 100.0)
+	var total_def: float = (piece_def + float(mods.get("def", 0.0)) + float(int(s_dex / 4.0))) * (1.0 + (float(mods.get("def_pct", 0.0)) + float(pas["def_pct"])) / 100.0)
 	# weapon & block
 	var wp = c["equip"].get("weapon")
 	var weapon_cls := ""

@@ -67,7 +67,6 @@ const PRESETS := {
 	},
 }
 
-static var _env_cache: Dictionary = {}
 
 
 static func make_environment() -> Environment:
