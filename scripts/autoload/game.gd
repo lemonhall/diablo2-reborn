@@ -8,7 +8,7 @@ signal message(text: String)
 
 const SAVE_DIR := "user://saves/"
 const SETTINGS_PATH := "user://settings.json"
-const INV_COLS := 10
+const INV_COLS := 40
 const INV_ROWS := 20
 const STASH_COLS := 6
 const STASH_ROWS := 8
@@ -728,20 +728,8 @@ func _find_free_and_set(key: String, item: Dictionary) -> bool:
 	return false
 
 
-func _pack_scan(key: String, item: Dictionary) -> bool:
-	var sz := _item_size(item)
-	for iy in range(0, _rows(key) - sz.y + 1):
-		for ix in _cols(key):
-			if _fits(key, item, ix, iy, item):
-				item["ix"] = ix
-				item["iy"] = iy
-				return true
-	return false
-
-
 func sort_inventory(extra_item: Dictionary = {}) -> bool:
-	# repack the whole inventory: big/multi-cell items first, column-major from the bottom,
-	# so tall items (staves 1x4, armors 2x3...) always get a full column and 1x1 fill the rest
+	# repack the whole inventory: big/multi-cell items first, row-major from the top-left
 	var old_list: Array = character["inv"].duplicate()
 	var old_pos: Array = []
 	for it0 in old_list:
@@ -759,18 +747,52 @@ func sort_inventory(extra_item: Dictionary = {}) -> bool:
 		if sa.y != sb.y:
 			return sa.y > sb.y
 		return sa.x > sb.x)
-	character["inv"] = []
+	var cols: int = _cols("inv")
+	var rows: int = _rows("inv")
+	var total_area := 0
+	for it_a in items:
+		var sza: Vector2i = _item_size(it_a)
+		total_area += sza.x * sza.y
+	if total_area > cols * rows:
+		if not extra_item.is_empty() and not old_list.has(extra_item):
+			extra_item["ix"] = -1
+			extra_item["iy"] = -1
+		return false
+	var occ := PackedByteArray()
+	occ.resize(cols * rows)
+	occ.fill(0)
+	var placed: Array = []
 	var all_ok := true
 	for it1 in items:
-		it1["ix"] = -1
-		it1["iy"] = -1
-		if _pack_scan("inv", it1):
-			character["inv"].append(it1)
-		else:
+		var sz: Vector2i = _item_size(it1)
+		var found := Vector2i(-1, -1)
+		for iy in range(0, rows - sz.y + 1):
+			if found.x >= 0:
+				break
+			for ix in range(0, cols - sz.x + 1):
+				var fits_here := true
+				for yy in sz.y:
+					var base_i: int = (iy + yy) * cols + ix
+					for xx in sz.x:
+						if occ[base_i + xx] == 1:
+							fits_here = false
+							break
+					if not fits_here:
+						break
+				if fits_here:
+					found = Vector2i(ix, iy)
+					break
+		if found.x < 0:
 			all_ok = false
 			break
+		for yy2 in sz.y:
+			var base_i2: int = (found.y + yy2) * cols + found.x
+			for xx2 in sz.x:
+				occ[base_i2 + xx2] = 1
+		it1["ix"] = found.x
+		it1["iy"] = found.y
+		placed.append(it1)
 	if not all_ok:
-		character["inv"] = old_list
 		for op in old_pos:
 			op[0]["ix"] = op[1]
 			op[0]["iy"] = op[2]
@@ -779,6 +801,7 @@ func sort_inventory(extra_item: Dictionary = {}) -> bool:
 			extra_item["iy"] = -1
 		inventory_changed.emit()
 		return false
+	character["inv"] = placed
 	inventory_changed.emit()
 	return true
 

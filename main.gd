@@ -1031,13 +1031,13 @@ func _run_autotest() -> void:
 	Game.new_character("necromancer", "容量测试", false)
 	Game.current_slot = 9
 	var fill_n := 0
-	for _fi2 in 200:
+	for _fi2 in 800:
 		if Game.add_item(ItemGen.make_consumable("potion_minor_heal"), "inv"):
 			fill_n += 1
 		else:
 			break
 	var over_fail: bool = not Game.add_item(ItemGen.make_consumable("potion_minor_heal"), "inv")
-	print("AUTOTEST inventory20 rows=", Game.INV_ROWS, " filled=", fill_n, " overflow_rejected=", over_fail)
+	print("AUTOTEST inventory_big cols=", Game.INV_COLS, " rows=", Game.INV_ROWS, " filled=", fill_n, " overflow_rejected=", over_fail)
 	Game.new_character("necromancer", "野外拾取测试", false)
 	Game.current_slot = 9
 	world.enter_area("blood_moor")

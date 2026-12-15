@@ -2,7 +2,7 @@ extends Control
 ## Inventory / equipment / stash panel with click-move and tooltips.
 
 const CELL := 54.0
-const INV_CELL := 34.0
+const INV_CELL := 29.0
 const EQUIP_ORDER := ["helm", "amulet", "armor", "weapon", "shield", "gloves", "belt", "boots", "ring1", "ring2"]
 const EQUIP_LABEL := {"helm": "头盔", "amulet": "护身符", "armor": "护甲", "weapon": "武器", "shield": "盾牌", "gloves": "手套", "belt": "腰带", "boots": "靴子", "ring1": "戒指", "ring2": "戒指"}
 const EQUIP_POS := {"helm": Vector2(122, 0), "amulet": Vector2(188, 0), "weapon": Vector2(40, 62), "armor": Vector2(122, 62), "shield": Vector2(188, 62), "gloves": Vector2(40, 124), "belt": Vector2(122, 124), "boots": Vector2(188, 124), "ring1": Vector2(76, 190), "ring2": Vector2(152, 190)}
@@ -74,16 +74,16 @@ func _layout() -> void:
 	var h := size.y
 	_equip_slots.clear()
 	if mode == "inv":
-		_panel_rect = Rect2((w - 1040.0) * 0.5, (h - 830.0) * 0.5, 1040.0, 830.0)
-		_equip_origin = _panel_rect.position + Vector2(36, 96)
-		_inv_origin = _panel_rect.position + Vector2(366, 100)
-		_belt_origin = _panel_rect.position + Vector2(740, 100)
+		_panel_rect = Rect2((w - 1540.0) * 0.5, (h - 780.0) * 0.5, 1540.0, 780.0)
+		_equip_origin = _panel_rect.position + Vector2(30, 96)
+		_inv_origin = _panel_rect.position + Vector2(300, 100)
+		_belt_origin = _panel_rect.position + Vector2(30, 470)
 		for sl in EQUIP_ORDER:
 			_equip_slots.append({"slot": sl, "rect": Rect2(_equip_origin + EQUIP_POS[sl], Vector2(CELL, CELL))})
 	else:
-		_panel_rect = Rect2((w - 1040.0) * 0.5, (h - 830.0) * 0.5, 1040.0, 830.0)
-		_inv_origin = _panel_rect.position + Vector2(34, 100)
-		_stash_origin = _panel_rect.position + Vector2(424, 100)
+		_panel_rect = Rect2((w - 1540.0) * 0.5, (h - 780.0) * 0.5, 1540.0, 780.0)
+		_inv_origin = _panel_rect.position + Vector2(20, 100)
+		_stash_origin = _panel_rect.position + Vector2(1200, 100)
 	close_btn.position = Vector2(_panel_rect.end.x - 124, _panel_rect.position.y + 18)
 	close_btn.size = Vector2(104, 30)
 	sort_btn.position = Vector2(_panel_rect.end.x - 124 - 104, _panel_rect.position.y + 18)
@@ -120,7 +120,7 @@ func _hit_test(pos: Vector2) -> Dictionary:
 				var it2 = Game.character["belt"][i]
 				return {"kind": "belt", "belt_idx": i, "item": it2 if it2 is Dictionary else null}
 	# inventory grid
-	if Rect2(_inv_origin, Vector2(10 * INV_CELL, 20 * INV_CELL)).has_point(pos):
+	if Rect2(_inv_origin, Vector2(Game.INV_COLS * INV_CELL, Game.INV_ROWS * INV_CELL)).has_point(pos):
 		for it in Game.character["inv"]:
 			if it is Dictionary:
 				if not held.is_empty() and held.get("item") == it and held.get("src", "") == "inv":
@@ -354,9 +354,9 @@ func _draw() -> void:
 		for i in lines.size():
 			draw_string(f_small, Vector2(sx, sy + i * 24), str(lines[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.84, 0.8, 0.7))
 		# ---- inventory grid (10 x 20)
-		draw_string(f_mid, Vector2(_inv_origin.x, _inv_origin.y - 14), "背包 (10×20)", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UITheme.GOLD)
-		for cy in 20:
-			for cx in 10:
+		draw_string(f_mid, Vector2(_inv_origin.x, _inv_origin.y - 14), "背包 (%d×%d)" % [Game.INV_COLS, Game.INV_ROWS], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UITheme.GOLD)
+		for cy in Game.INV_ROWS:
+			for cx in Game.INV_COLS:
 				draw_texture_rect(Assets.tex("ui_slot.png"), Rect2(_inv_origin.x + cx * INV_CELL, _inv_origin.y + cy * INV_CELL, INV_CELL, INV_CELL), false)
 		for it in Game.character["inv"]:
 			if it is Dictionary:
@@ -373,12 +373,12 @@ func _draw() -> void:
 			if bit is Dictionary and not (not held.is_empty() and held.get("item") == bit and held.get("src", "") == "belt"):
 				_draw_item(bit, br, false)
 		# hint
-		draw_string(f_small, Vector2(_inv_origin.x, _inv_origin.y + 20 * INV_CELL + 24), "左键拖动 · 右键使用/装备 · Shift+左键快速装备 · 拖出面板取消", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UITheme.DIM)
+		draw_string(f_small, Vector2(_inv_origin.x, _inv_origin.y + Game.INV_ROWS * INV_CELL + 24), "左键拖动 · 右键使用/装备 · Shift+左键快速装备 · 拖出面板取消", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UITheme.DIM)
 	else:
 		# ---- stash mode: inventory left, stash right
-		draw_string(f_mid, Vector2(_inv_origin.x, _inv_origin.y - 14), "背包 (10×20)", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UITheme.GOLD)
-		for cy in 20:
-			for cx in 10:
+		draw_string(f_mid, Vector2(_inv_origin.x, _inv_origin.y - 14), "背包 (%d×%d)" % [Game.INV_COLS, Game.INV_ROWS], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UITheme.GOLD)
+		for cy in Game.INV_ROWS:
+			for cx in Game.INV_COLS:
 				draw_texture_rect(Assets.tex("ui_slot.png"), Rect2(_inv_origin.x + cx * INV_CELL, _inv_origin.y + cy * INV_CELL, INV_CELL, INV_CELL), false)
 		for it in Game.character["inv"]:
 			if it is Dictionary:
@@ -396,7 +396,7 @@ func _draw() -> void:
 				var isz4: Vector2i = Game._item_size(it)
 				var r4 := _grid_rect(_stash_origin, int(it.get("ix", 0)), int(it.get("iy", 0)), isz4.x, isz4.y)
 				_draw_item(it, r4, true)
-		draw_string(f_small, Vector2(_inv_origin.x, _inv_origin.y + 20 * INV_CELL + 24), "Shift+左键 在背包与储物箱之间快速移动", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UITheme.DIM)
+		draw_string(f_small, Vector2(_inv_origin.x, _inv_origin.y + Game.INV_ROWS * INV_CELL + 24), "Shift+左键 在背包与储物箱之间快速移动", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UITheme.DIM)
 	# held item at cursor
 	if not held.is_empty():
 		var m: Vector2 = get_local_mouse_position()
