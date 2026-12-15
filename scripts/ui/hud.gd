@@ -77,7 +77,7 @@ func _build_buttons() -> void:
 		q.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		b.add_child(q)
 		belt_labels.append(q)
-	var defs := [["inv", "背包 I"], ["char", "属性 C"], ["skill", "技能 T"], ["quest", "任务 J"], ["map", "地图 Tab"]]
+	var defs := [["inv", "背包 I"], ["char", "属性 C"], ["skill", "技能 T"], ["quest", "任务 J"], ["merc", "佣兵 O"], ["map", "地图 Tab"]]
 	for d in defs:
 		var b2 := UITheme.small_button(str(d[1]), 14, 68, 26)
 		b2.focus_mode = Control.FOCUS_NONE
@@ -109,6 +109,8 @@ func _on_menu(id: String) -> void:
 	if ui:
 		if id == "map":
 			automap = not automap
+		elif id == "merc":
+			ui.toggle_merc()
 		else:
 			ui.toggle_panel(id)
 

@@ -140,6 +140,29 @@ func toggle_panel(id: String) -> void:
 	open_panel(id)
 
 
+func open_merc() -> void:
+	if not Game.has_character:
+		return
+	var merc = Game.character.get("mercenary")
+	if not (merc is Dictionary) or not bool(merc.get("hired", false)):
+		hud.add_message("还没有雇佣佣兵：完成卡夏的「姐妹们的墓地」后可在她那里雇佣")
+		return
+	for k in open_stack.duplicate():
+		close_panel(k)
+	var p := _load_panel("inv")
+	if p.has_method("set_mode"):
+		p.set_mode("merc")
+	open_panel("inv")
+	Audio.sfx("ui_open", 0.05, -8.0)
+
+
+func toggle_merc() -> void:
+	if open_stack.has("inv") and panels.has("inv") and str(panels["inv"].get("mode")) == "merc":
+		close_panel("inv")
+		return
+	open_merc()
+
+
 func open_inv(mode: String) -> void:
 	for k in open_stack.duplicate():
 		close_panel(k)
@@ -242,6 +265,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif kc == KEY_B:
 		toggle_panel("craft")
+		get_viewport().set_input_as_handled()
+	elif kc == KEY_O:
+		toggle_merc()
 		get_viewport().set_input_as_handled()
 	elif kc == KEY_L:
 		if open_stack.is_empty():

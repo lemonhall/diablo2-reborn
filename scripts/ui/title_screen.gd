@@ -67,7 +67,7 @@ func _build() -> void:
 	root.add_child(sub)
 	# bottom hints
 	var hint := Label.new()
-	hint.text = "左键 移动/攻击   ·   右键 技能   ·   Q W E R 技能   ·   1-4 药水   ·   Tab 地图   ·   I 背包   ·   C 属性   ·   T 技能   ·   J 任务   ·   Esc 菜单   ·   按住 Alt 显示名称   ·   L 常显\n全部美术、模型、音乐与音效均由代码程序化生成 · Godot 4.7 Forward+"
+	hint.text = "左键 移动/攻击   ·   右键 技能   ·   Q W E R 技能   ·   1-4 药水   ·   Tab 地图   ·   I 背包   ·   C 属性   ·   T 技能   ·   J 任务   ·   O 佣兵   ·   Esc 菜单   ·   按住 Alt 显示名称   ·   L 常显\n全部美术、模型、音乐与音效均由代码程序化生成 · Godot 4.7 Forward+"
 	hint.add_theme_font_override("font", UITheme.font(16, "ui"))
 	hint.add_theme_font_size_override("font_size", 16)
 	hint.add_theme_color_override("font_color", Color(0.62, 0.58, 0.5))

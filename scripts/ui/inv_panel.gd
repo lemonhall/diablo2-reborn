@@ -102,6 +102,13 @@ func _layout() -> void:
 		_belt_origin = _panel_rect.position + Vector2(30, 470)
 		for sl in EQUIP_ORDER:
 			_equip_slots.append({"slot": sl, "rect": Rect2(_equip_origin + EQUIP_POS[sl], Vector2(CELL, CELL))})
+	elif mode == "merc":
+		_panel_rect = Rect2((w - 1540.0) * 0.5, (h - 780.0) * 0.5, 1540.0, 780.0)
+		_equip_origin = _panel_rect.position + Vector2(40, 200)
+		_inv_origin = _panel_rect.position + Vector2(300, 100)
+		var mslot_pos := {"helm": Vector2(0, 0), "armor": Vector2(0, 68), "weapon": Vector2(0, 136)}
+		for slm in ["helm", "armor", "weapon"]:
+			_equip_slots.append({"slot": slm, "rect": Rect2(_equip_origin + mslot_pos[slm], Vector2(CELL, CELL))})
 	else:
 		_panel_rect = Rect2((w - 1540.0) * 0.5, (h - 780.0) * 0.5, 1540.0, 780.0)
 		_inv_origin = _panel_rect.position + Vector2(30, 100)
@@ -137,6 +144,32 @@ func _inv_rect(item: Dictionary) -> Rect2:
 	return Rect2(_inv_origin.x + int(item.get("ix", 0)) * INV_CELL, _inv_origin.y + int(item.get("iy", 0)) * INV_CELL, float(sz.x) * INV_CELL, float(sz.y) * INV_CELL)
 
 
+func _merc_equip_item(slot: String):
+	var merc = Game.character.get("mercenary")
+	if merc is Dictionary and merc.get("equip") is Dictionary:
+		return merc["equip"].get(slot, null)
+	return null
+
+
+func _merc_auto_equip(item: Dictionary) -> void:
+	var merc = Game.character.get("mercenary")
+	if not (merc is Dictionary) or not bool(merc.get("hired", false)) or not bool(merc.get("alive", true)):
+		ui.hud.add_message("现在没有可装备的佣兵")
+		return
+	var bkind: String = str(ItemGen.base_of(item).get("kind", ""))
+	var slot := ""
+	if bkind == "helm":
+		slot = "helm"
+	elif bkind == "armor":
+		slot = "armor"
+	elif bkind == "weapon":
+		slot = "weapon"
+	if slot == "":
+		ui.hud.add_message("佣兵只能装备头盔 / 护甲 / 武器")
+		return
+	Game.merc_equip(slot, item)
+
+
 func _hit_test(pos: Vector2) -> Dictionary:
 	if mode == "inv":
 		for es in _equip_slots:
@@ -151,9 +184,17 @@ func _hit_test(pos: Vector2) -> Dictionary:
 			if r.has_point(pos):
 				var it2 = Game.character["belt"][i]
 				return {"kind": "belt", "belt_idx": i, "item": it2 if it2 is Dictionary else null}
-	# big 40x20 grid (inventory in inv mode, or the active tab in stash mode)
-	if mode == "inv" or mode == "stash":
-		var gkey: String = "inv" if mode == "inv" else stash_view
+	elif mode == "merc":
+		for es in _equip_slots:
+			if (es["rect"] as Rect2).has_point(pos):
+				var msl: String = str(es["slot"])
+				var mit = _merc_equip_item(msl)
+				if not held.is_empty() and held.get("item") == mit and str(held.get("src", "")) == "merc_equip":
+					continue
+				return {"kind": "merc_equip", "slot": msl, "item": mit if mit is Dictionary else null}
+	# big 40x20 grid (inventory in inv/stash/merc mode)
+	if mode == "inv" or mode == "stash" or mode == "merc":
+		var gkey: String = stash_view if mode == "stash" else "inv"
 		if Rect2(_inv_origin, Vector2(Game.INV_COLS * INV_CELL, Game.INV_ROWS * INV_CELL)).has_point(pos):
 			for it in Game.character[gkey]:
 				if it is Dictionary:
@@ -222,6 +263,11 @@ func _on_right(pos: Vector2) -> void:
 	var bkind: String = str(base.get("kind", ""))
 	match kind:
 		"inv":
+			if mode == "merc":
+				_merc_auto_equip(item)
+				_clear_tooltip()
+				queue_redraw()
+				return
 			if not item.get("identified", true):
 				var sc: Dictionary = Game.has_consumable("scroll_id")
 				if not sc.is_empty():
@@ -255,6 +301,8 @@ func _on_right(pos: Vector2) -> void:
 				Game.quick_use_potion_index(int(h.get("belt_idx", 0)))
 		"stash":
 			Game.move_item(item, "inv", -1, -1, "stash")
+		"merc_equip":
+			Game.merc_unequip(str(h.get("slot", "")))
 	_clear_tooltip()
 	queue_redraw()
 
@@ -266,6 +314,11 @@ func _quick_move(h: Dictionary) -> void:
 	var bkind: String = str(base.get("kind", ""))
 	match kind:
 		"inv":
+			if mode == "merc":
+				_merc_auto_equip(item)
+				_clear_tooltip()
+				queue_redraw()
+				return
 			if mode == "stash":
 				Game.move_item(item, "stash", -1, -1, "inv")
 			elif bkind in ["weapon", "armor", "helm", "shield", "gloves", "boots", "belt", "ring", "amulet"]:
@@ -284,6 +337,8 @@ func _quick_move(h: Dictionary) -> void:
 			Game.unequip_item(str(h.get("slot", "")))
 		"belt":
 			Game.move_item(item, "inv", -1, -1, "belt")
+		"merc_equip":
+			Game.merc_unequip(str(h.get("slot", "")))
 	_clear_tooltip()
 	queue_redraw()
 
@@ -297,6 +352,15 @@ func _drop_held(h: Dictionary) -> void:
 	var ok := false
 	var hkind: String = str(h.get("kind", ""))
 	var held_bkind: String = str(ItemGen.base_of(it).get("kind", ""))
+	if src == "merc_equip":
+		if hkind == "inv":
+			var mslot_d: String = str(held.get("slot", ""))
+			if Game.merc_unequip(mslot_d):
+				Game.move_item(it, "inv", int(h.get("ix", -1)), int(h.get("iy", -1)), "inv", -1)
+				Audio.sfx("pickup", 0.04, -10.0)
+		held = {}
+		queue_redraw()
+		return
 	if src == "inv" and held_bkind in ["rune", "gem", "jewel"] and (hkind == "inv" or hkind == "equip") and h.get("item") is Dictionary:
 		var tgt: Dictionary = h["item"]
 		if tgt != it:
@@ -324,6 +388,14 @@ func _drop_held(h: Dictionary) -> void:
 			ok = Game.move_item(it, "stash", int(h.get("ix", 0)), int(h.get("iy", 0)), src, -1)
 	elif hkind == "belt":
 		ok = Game.move_item(it, "belt", -1, -1, src, int(h.get("belt_idx", 0)))
+	elif hkind == "merc_equip":
+		if src == "inv":
+			var mslot_t: String = str(h.get("slot", ""))
+			var want: String = "helm" if mslot_t == "helm" else ("armor" if mslot_t == "armor" else ("weapon" if mslot_t == "weapon" else ""))
+			if want != "" and held_bkind == want:
+				ok = Game.merc_equip(mslot_t, it)
+			elif want != "":
+				ui.hud.add_message("佣兵装备栏只能放：头盔 / 护甲 / 武器")
 	if ok:
 		if src == "equip":
 			Game.recalc_stats()
@@ -347,7 +419,7 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, vs), Color(0, 0, 0, 0.52))
 	draw_style_box(UITheme.panel_box(), _panel_rect)
 	draw_style_box(UITheme.dark_box(), _panel_rect.grow(-14))
-	var title := "背包" if mode == "inv" else "储物箱"
+	var title := "背包" if mode == "inv" else ("佣兵装备" if mode == "merc" else "储物箱")
 	draw_string(f_big, _panel_rect.position + Vector2(34, 54), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, UITheme.GOLD_HI)
 	var gold_txt := "金币：%d" % int(Game.character["gold"])
 	var gt_w: float = f_mid.get_string_size(gold_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
@@ -398,6 +470,54 @@ func _draw() -> void:
 				_draw_item(bit, br, false)
 		# hint
 		draw_string(f_small, Vector2(_inv_origin.x, _inv_origin.y + Game.INV_ROWS * INV_CELL + 24), "左键拖动 · 右键使用/装备 · Shift+左键快速装备 · 拖出面板取消", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UITheme.DIM)
+	elif mode == "merc":
+		# ---- mercenary panel: overview + 3 equipment slots + hero inventory grid
+		var mpx: float = _panel_rect.position.x
+		var mpy: float = _panel_rect.position.y
+		var merc_cur = Game.character.get("mercenary")
+		if merc_cur is Dictionary and bool(merc_cur.get("hired", false)):
+			var mdef: Dictionary = MercsDB.TYPES.get(str(merc_cur.get("type", "")), {})
+			var mlvl: int = int(merc_cur.get("level", int(Game.character.get("level", 1))))
+			var malive: bool = bool(merc_cur.get("alive", true))
+			draw_string(f_mid, Vector2(mpx + 36, mpy + 102), "%s · %s" % [str(merc_cur.get("name", "佣兵")), str(mdef.get("name", "佣兵"))], HORIZONTAL_ALIGNMENT_LEFT, -1, 17, UITheme.GOLD_HI)
+			draw_string(f_small, Vector2(mpx + 36, mpy + 126), "等级 %d · %s" % [mlvl, "并肩作战中" if malive else "已倒下，回城找佣兵队长复活"], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, (UITheme.BONE if malive else Color(0.9, 0.5, 0.4)))
+			var mhp_txt := "生命：—"
+			if world != null and malive:
+				for mao in world.actors:
+					if mao != null and is_instance_valid(mao) and mao.team == 1 and mao.ally_kind == "merc":
+						mhp_txt = "生命 %d/%d · 攻击 %d-%d · 防御 %d" % [int(maxf(0.0, mao.hp)), int(mao.max_hp), int(mao.dmg[0]), int(mao.dmg[1]), int(mao.defense)]
+						break
+			draw_string(f_tiny, Vector2(mpx + 36, mpy + 148), mhp_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.84, 0.8, 0.7))
+		else:
+			draw_string(f_mid, Vector2(mpx + 36, mpy + 102), "尚未雇佣佣兵", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UITheme.DIM)
+		draw_string(f_mid, Vector2(_equip_origin.x, _equip_origin.y - 14), "佣兵装备", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UITheme.GOLD)
+		for es in _equip_slots:
+			var mr: Rect2 = es["rect"]
+			draw_texture_rect(Assets.tex("ui_slot.png"), mr, false)
+			var msl2: String = str(es["slot"])
+			var mit2 = _merc_equip_item(msl2)
+			if mit2 is Dictionary:
+				if held.is_empty() or not (held.get("item") == mit2 and str(held.get("src", "")) == "merc_equip"):
+					_draw_item(mit2, mr, false)
+			else:
+				var mlbl: String = EQUIP_LABEL.get(msl2, msl2)
+				var mtw: float = f_tiny.get_string_size(mlbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+				draw_string(f_tiny, Vector2(mr.position.x + mr.size.x * 0.5 - mtw * 0.5, mr.position.y + mr.size.y * 0.5 + 5), mlbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.55, 0.5, 0.42))
+			draw_string(f_small, Vector2(mr.position.x + CELL + 14, mr.position.y + 34), EQUIP_LABEL.get(msl2, msl2), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.86, 0.8, 0.66))
+		draw_string(f_tiny, Vector2(_equip_origin.x, _equip_origin.y + 136 + CELL + 22), "佣兵只能使用非职业专属装备", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UITheme.DIM)
+		draw_string(f_tiny, Vector2(_equip_origin.x, _equip_origin.y + 136 + CELL + 40), "武器受佣兵类型限制（罗格：弓/十字弓）", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UITheme.DIM)
+		draw_string(f_tiny, Vector2(_equip_origin.x, _equip_origin.y + 136 + CELL + 58), "等级随角色等级同步提升", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, UITheme.DIM)
+		# hero inventory grid for drag & drop
+		draw_string(f_mid, Vector2(_inv_origin.x, _inv_origin.y - 14), "背包 (%d×%d)" % [Game.INV_COLS, Game.INV_ROWS], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UITheme.GOLD)
+		for cy in Game.INV_ROWS:
+			for cx in Game.INV_COLS:
+				draw_texture_rect(Assets.tex("ui_slot.png"), Rect2(_inv_origin.x + cx * INV_CELL, _inv_origin.y + cy * INV_CELL, INV_CELL, INV_CELL), false)
+		for it in Game.character["inv"]:
+			if it is Dictionary:
+				if not held.is_empty() and held.get("item") == it and held.get("src", "") == "inv":
+					continue
+				_draw_item(it, _inv_rect(it), true, 1.0, INV_CELL)
+		draw_string(f_small, Vector2(_inv_origin.x, _inv_origin.y + Game.INV_ROWS * INV_CELL + 24), "拖到左侧装备栏给佣兵穿上 · 右键快速装备 · 右键/拖回背包卸下", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UITheme.DIM)
 	else:
 		# ---- stash mode: one big 40x20 grid; switch between 背包 / 储物箱 with the tabs
 		var panel_title: String = "背包 (%d×%d)" if stash_view == "inv" else "储物箱 (%d×%d)"
@@ -415,7 +535,7 @@ func _draw() -> void:
 	if not held.is_empty():
 		var m: Vector2 = get_local_mouse_position()
 		var hsrc: String = str(held.get("src", "inv"))
-		var hcell: float = CELL if (hsrc == "belt" or hsrc == "equip") else INV_CELL
+		var hcell: float = CELL if (hsrc == "belt" or hsrc == "equip" or hsrc == "merc_equip") else INV_CELL
 		var hsz: Vector2i = Game._item_size(held["item"])
 		var hrect := Rect2(m - Vector2(float(hsz.x) * hcell * 0.5, float(hsz.y) * hcell * 0.5), Vector2(float(hsz.x) * hcell, float(hsz.y) * hcell))
 		draw_rect(hrect.grow(2), Color(1, 1, 1, 0.2))

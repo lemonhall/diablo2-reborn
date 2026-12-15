@@ -146,6 +146,17 @@ func _run_scenario() -> void:
 		var go_a: Actor = world._make_ally("golem", world.hero.position + Vector3(-1.2, 0, 0.8), int(Game.character["level"]))
 		if go_a != null:
 			go_a.ally_expire = 60.0
+	if args.has("demo_merc"):
+		Game.character["unlocks"]["merc"] = true
+		Game.gold_add(6000)
+		Game.hire_mercenary("rogue_fire")
+		for mb in ["short_bow", "leather_armor", "cap"]:
+			var mit: Dictionary = ItemGen.base_item(str(mb))
+			Game.add_item(mit, "inv")
+			if str(mb) == "short_bow":
+				Game.merc_equip("weapon", mit)
+			elif str(mb) == "leather_armor":
+				Game.merc_equip("armor", mit)
 	if args.has("demo_chest") and world != null and world.hero != null:
 		var dc_node: Node3D = PropFactory.make("chest1", 42)
 		dc_node.position = world.hero.position + Vector3(2.4, 0, 1.3)
@@ -236,6 +247,8 @@ func _open_scenario_panel(pname: String) -> void:
 				game_ui.panels["dialog"].call("refresh")
 	elif pname == "stash":
 		game_ui.open_inv("stash")
+	elif pname == "mercpanel":
+		game_ui.open_merc()
 	elif pname == "save":
 		game_ui.open_panel("pause")
 		await get_tree().create_timer(0.1).timeout
@@ -830,6 +843,32 @@ func _run_autotest() -> void:
 	var eq_armor: bool = Game.merc_equip("armor", armor_it2) and merc1["equip"]["armor"] != null
 	var uneq: bool = Game.merc_unequip("armor") and merc1["equip"]["armor"] == null
 	print("AUTOTEST merc hire=", hire_ok and actor_ok and none_ok and cost_ok, " equip=", eq_bow and eq_bad and eq_armor and uneq, " name=", (str(merc1.get("name", "")) if merc1 is Dictionary else ""))
+	# mercenary panel (O): open, drag helm from inventory onto slot, right-click to unequip
+	var mp_cap_it: Dictionary = ItemGen.base_item("cap")
+	Game.add_item(mp_cap_it, "inv")
+	game_ui.open_merc()
+	await _wait_frames(2)
+	var mp_invp = game_ui.panels.get("inv", null)
+	var mp_panel_open: bool = mp_invp != null and str(mp_invp.get("mode")) == "merc" and bool(mp_invp.visible)
+	var mp_drag_ok := false
+	var mp_unequip_ok := false
+	if mp_panel_open:
+		var mp_helm_rect := Rect2(0, 0, 0, 0)
+		for es in mp_invp.get("_equip_slots"):
+			if str(es["slot"]) == "helm":
+				mp_helm_rect = es["rect"]
+		var mp_cap_rect: Rect2 = mp_invp.call("_inv_rect", mp_cap_it)
+		mp_invp.call("_on_left", mp_cap_rect.position + Vector2(5, 5), false)
+		var mp_held: Dictionary = mp_invp.get("held")
+		mp_invp.call("_on_left", mp_helm_rect.position + Vector2(8, 8), false)
+		var mp_merc = Game.character.get("mercenary")
+		mp_drag_ok = not mp_held.is_empty() and mp_merc is Dictionary and mp_merc["equip"]["helm"] == mp_cap_it
+		if mp_drag_ok:
+			mp_invp.call("_on_right", mp_helm_rect.position + Vector2(8, 8))
+			var mp_merc2 = Game.character.get("mercenary")
+			mp_unequip_ok = mp_merc2 is Dictionary and mp_merc2["equip"]["helm"] == null and Game.character["inv"].has(mp_cap_it)
+	game_ui.close_panel("inv")
+	print("AUTOTEST merc_panel open=", mp_panel_open, " drag_equip=", mp_drag_ok, " right_unequip=", mp_unequip_ok)
 	# aura merc: might raises hero dmg_pct (30 + 8*lvl = 100 at lvl 10)
 	var before_em: Dictionary = Game.equip_mods()
 	Game.character["mercenary"] = {"type": "desert_might", "name": "测试", "level": 10, "alive": true, "hired": true, "hp": 0.0, "equip": {"helm": null, "armor": null, "weapon": null}}
