@@ -763,7 +763,10 @@ func _spawn_area_npcs() -> void:
 		a.setup_bars()
 		a.name_label.text = a.display_name
 		a.name_label.modulate = Color(0.75, 0.85, 1.0)
-		a.name_label.position.y = a.height + 0.55
+		a.name_label.font_size = 48
+		a.name_label.pixel_size = 0.0052
+		a.name_label.outline_size = 16
+		a.name_label.position.y = a.height + 0.68
 		a.name_label.visible = true
 		a.max_hp = 1.0
 		a.hp = 1.0
@@ -833,6 +836,9 @@ func _spawn_training_dummy() -> void:
 	a.setup_bars()
 	a.name_label.text = a.display_name
 	a.name_label.modulate = Color(0.9, 0.82, 0.58)
+	a.name_label.font_size = 44
+	a.name_label.pixel_size = 0.0046
+	a.name_label.outline_size = 14
 	a.name_label.position.y = a.height + 0.75
 	a.bar_t = 0.0
 	actors.append(a)
@@ -1166,6 +1172,9 @@ func _spawn_mercenary() -> void:
 		actor.hp = actor.max_hp
 	if actor.name_label:
 		actor.name_label.text = actor.display_name
+		actor.name_label.font_size = 44
+		actor.name_label.pixel_size = 0.0042
+		actor.name_label.outline_size = 14
 		actor.name_label.position.y = actor.height + 0.5
 	actor.ally_expire = 0.0
 	actor.xp_value = 0

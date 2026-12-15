@@ -51,6 +51,9 @@ func _run_scenario() -> void:
 		return
 	if sc == "title":
 		_show_title()
+		if args.has("page"):
+			await get_tree().create_timer(0.3).timeout
+			title_ui.call("_show", str(args["page"]))
 		shot_path = str(args.get("shot", ""))
 		shot_frames = int(args.get("frames", "26"))
 		return

@@ -280,9 +280,12 @@ func _build_new() -> void:
 	rmargin.add_theme_constant_override("margin_top", 12)
 	rmargin.add_theme_constant_override("margin_bottom", 12)
 	right.add_child(rmargin)
+	var detail_vb := VBoxContainer.new()
+	detail_vb.add_theme_constant_override("separation", 8)
+	rmargin.add_child(detail_vb)
 	var dname := UITheme.label("", 30, UITheme.GOLD_HI, "serif_bold")
 	dname.name = "dname"
-	rmargin.add_child(dname)
+	detail_vb.add_child(dname)
 	var ddesc := Label.new()
 	ddesc.name = "ddesc"
 	ddesc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -290,7 +293,7 @@ func _build_new() -> void:
 	ddesc.add_theme_font_size_override("font_size", 18)
 	ddesc.add_theme_color_override("font_color", UITheme.BONE)
 	ddesc.custom_minimum_size = Vector2(420, 0)
-	rmargin.add_child(ddesc)
+	detail_vb.add_child(ddesc)
 	var dstat := Label.new()
 	dstat.name = "dstat"
 	dstat.add_theme_font_override("font", UITheme.font(17, "ui"))
@@ -298,7 +301,7 @@ func _build_new() -> void:
 	dstat.add_theme_color_override("font_color", Color(0.78, 0.8, 0.86))
 	dstat.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dstat.custom_minimum_size = Vector2(420, 0)
-	rmargin.add_child(dstat)
+	detail_vb.add_child(dstat)
 	var dtree := Label.new()
 	dtree.name = "dtree"
 	dtree.add_theme_font_override("font", UITheme.font(17, "ui"))
@@ -306,7 +309,7 @@ func _build_new() -> void:
 	dtree.add_theme_color_override("font_color", Color(0.75, 0.7, 0.6))
 	dtree.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dtree.custom_minimum_size = Vector2(420, 0)
-	rmargin.add_child(dtree)
+	detail_vb.add_child(dtree)
 	# bottom row: name, hardcore, start
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 12)
