@@ -77,13 +77,13 @@ static func _prop(map: Dictionary, prop: String, tx: int, ty: int, block: bool, 
 	return d
 
 
-static func _noise_field(rng: RandomNumberGenerator, w: int, h: int, scale: float, oct: int = 3, seed_off: int = 0) -> PackedFloat32Array:
+static func _noise_field(rng: RandomNumberGenerator, w: int, h: int, scale: float, oct: int = 3, _seed_off: int = 0) -> PackedFloat32Array:
 	var out := PackedFloat32Array(); out.resize(w * h)
 	var total := 0.0
-	var norm := 0.0
+	var _norm := 0.0
 	var amp := 1.0
 	var sc := maxf(1.0, scale)
-	for o in oct:
+	for _o in oct:
 		var gw: int = int(ceil(float(w) / sc)) + 2
 		var gh: int = int(ceil(float(h) / sc)) + 2
 		var grid := PackedFloat32Array(); grid.resize(gw * gh)
@@ -343,8 +343,8 @@ static func _gen_wild(area: Dictionary, rng: RandomNumberGenerator) -> Dictionar
 	if water_type != "":
 		map.water_type = water_type
 		var lakes := 2 + int(float(b.water_amount) * w * h / 260.0)
-		for k in lakes:
-			for attempt in 20:
+		for _k in lakes:
+			for _attempt in 20:
 				var lx := rng.randi_range(6, w - 7); var ly := rng.randi_range(6, h - 7)
 				var lc := Vector2i(lx, ly)
 				if Vector2(lc - center).length() < 9.0:
@@ -369,7 +369,7 @@ static func _gen_wild(area: Dictionary, rng: RandomNumberGenerator) -> Dictionar
 				break
 	# clear tree-free spots near exits & spawn zone
 	var spawn := center
-	for i in 3:
+	for _i in 3:
 		_brush(map, center.x, center.y, 2, b.ground if path_terr != b.ground else path_terr, 0)
 	for e in exits:
 		_brush(map, e.tx, e.ty, 2, path_terr, 1)
@@ -442,7 +442,7 @@ static func _gen_wild(area: Dictionary, rng: RandomNumberGenerator) -> Dictionar
 		map.waypoint = center + Vector2i(-4, 2)
 		map.npcs.append({"id": "cain_tristram", "tx": center.x + 2, "ty": center.y})
 		# town ruin props around center
-		for k in 9:
+		for _k in 9:
 			var ox := rng.randi_range(-6, 6); var oy := rng.randi_range(-6, 6)
 			if absi(ox) < 2 and absi(oy) < 2:
 				continue
@@ -565,8 +565,8 @@ static func _gen_dungeon(area: Dictionary, rng: RandomNumberGenerator) -> Dictio
 				map.props[k]["remove"] = true
 	# --- props & torches ----------------------------------------------------
 	var props_src: Array = b.props
-	var placed := 0
-	var torch_every := 7
+	var _placed := 0
+	var _torch_every := 7
 	var candidate_tiles: Array = []
 	for c in floor_cells:
 		var near_wall := false
@@ -630,7 +630,7 @@ static func _gen_dungeon(area: Dictionary, rng: RandomNumberGenerator) -> Dictio
 static func _cave_layout(map: Dictionary, rng: RandomNumberGenerator) -> Array:
 	var w: int = map.w; var h: int = map.h
 	var fl := PackedByteArray(); fl.resize(w * h)
-	for attempt in 12:
+	for _attempt in 12:
 		for ty in h:
 			for tx in w:
 				var i := ty * w + tx
@@ -638,7 +638,7 @@ static func _cave_layout(map: Dictionary, rng: RandomNumberGenerator) -> Array:
 					fl[i] = 1
 				else:
 					fl[i] = 1 if rng.randf() < 0.46 else 0
-		for it in 4:
+		for _it in 4:
 			var nf := PackedByteArray(); nf.resize(w * h)
 			for ty in h:
 				for tx in w:
@@ -721,7 +721,7 @@ static func _rooms_layout(map: Dictionary, rng: RandomNumberGenerator, area: Dic
 	for i in w * h:
 		map.blocked[i] = 1
 	var rooms: Array = []
-	var door_cells := {}
+	var _door_cells := {}
 	# entrance room
 	var r0 := _mk_room(rng, w, h, 8, 11, 6, 9, 4, 4, w - 12, h - 12)
 	rooms.append(r0)
@@ -730,7 +730,7 @@ static func _rooms_layout(map: Dictionary, rng: RandomNumberGenerator, area: Dic
 		# boss room far from entrance
 		var best_r: Dictionary = {}
 		var best_d := -1.0
-		for attempt in 80:
+		for _attempt in 80:
 			var rw := rng.randi_range(11, 14); var rh := rng.randi_range(10, 13)
 			var rx := rng.randi_range(4, w - rw - 4); var ry := rng.randi_range(4, h - rh - 4)
 			var rr := {"x": rx, "y": ry, "w": rw, "h": rh}
@@ -743,7 +743,7 @@ static func _rooms_layout(map: Dictionary, rng: RandomNumberGenerator, area: Dic
 			rooms.append(best_r)
 	# normal rooms
 	var target := 6 + (w * h) / 600
-	for attempt in 400:
+	for _attempt in 400:
 		if rooms.size() >= target:
 			break
 		var rw2 := rng.randi_range(7, 12); var rh2 := rng.randi_range(6, 10)
@@ -772,7 +772,7 @@ static func _rooms_layout(map: Dictionary, rng: RandomNumberGenerator, area: Dic
 		_corridor(map, Vector2i(rooms[best_i].cx, rooms[best_i].cy), Vector2i(rooms[best_c].cx, rooms[best_c].cy), 2, rng)
 		connected.append(best_i)
 		pending.erase(best_i)
-	for k in 3:
+	for _k in 3:
 		if rooms.size() < 4:
 			break
 		var a := rng.randi_range(0, rooms.size() - 1)
@@ -808,7 +808,7 @@ static func _rooms_layout(map: Dictionary, rng: RandomNumberGenerator, area: Dic
 	return ordered
 
 
-static func _mk_room(rng: RandomNumberGenerator, w: int, h: int, wmin: int, wmax: int, hmin: int, hmax: int, xmin: int, ymin: int, xmax: int, ymax: int) -> Dictionary:
+static func _mk_room(rng: RandomNumberGenerator, _w: int, _h: int, wmin: int, wmax: int, hmin: int, hmax: int, xmin: int, ymin: int, xmax: int, ymax: int) -> Dictionary:
 	var rw := rng.randi_range(wmin, wmax); var rh := rng.randi_range(hmin, hmax)
 	var rx := rng.randi_range(xmin, maxi(xmin, xmax - rw)); var ry := rng.randi_range(ymin, maxi(ymin, ymax - rh))
 	return {"x": rx, "y": ry, "w": rw, "h": rh}
@@ -902,7 +902,7 @@ static func _place_vignettes(map: Dictionary, area: Dictionary, rng: RandomNumbe
 		if placed >= want:
 			break
 		var prop: String = str(picks[k])
-		for attempt in 40:
+		for _attempt in 40:
 			var tx := rng.randi_range(7, w - 9)
 			var ty := rng.randi_range(7, h - 9)
 			if Vector2(tx - center.x, ty - center.y).length() < 9.0:
@@ -963,7 +963,7 @@ static func _town_reserve(map: Dictionary, reserved: Dictionary, cx: int, cy: in
 				map.blocked[ty * w + tx] = 1
 
 
-static func _decorate_town(map: Dictionary, area: Dictionary, rng: RandomNumberGenerator, b: Dictionary, center: Vector2i, plaza_r: float, style: String) -> void:
+static func _decorate_town(map: Dictionary, _area: Dictionary, rng: RandomNumberGenerator, _b: Dictionary, center: Vector2i, plaza_r: float, style: String) -> void:
 	var w: int = map.w; var h: int = map.h
 	# paved plaza uses the biome's second ground texture (cobble / sand_cobble / snow_stone ...)
 	for ty in h:
@@ -1027,7 +1027,7 @@ static func _decorate_town(map: Dictionary, area: Dictionary, rng: RandomNumberG
 		lamps += 1
 	# ---- supply piles & weapon racks (non-blocking clutter)
 	var supplies := 0
-	for k in 10:
+	for _k in 10:
 		if supplies >= 5:
 			break
 		var ang4: float = rng.randf_range(0.0, TAU)
@@ -1040,7 +1040,7 @@ static func _decorate_town(map: Dictionary, area: Dictionary, rng: RandomNumberG
 		map.used[str(px) + "," + str(py)] = true
 		_prop(map, "supply", px, py, false, "town", {"yaw": rng.randf_range(0.0, TAU)})
 		supplies += 1
-	for k in 2:
+	for _k in 2:
 		var ang5: float = rng.randf_range(0.0, TAU)
 		var rx: int = int(round(center.x + cos(ang5) * 8.3))
 		var ry: int = int(round(center.y + sin(ang5) * 8.3))
@@ -1215,7 +1215,7 @@ static func _gen_town(area: Dictionary, rng: RandomNumberGenerator) -> Dictionar
 	# some trees/rocks/patch decor inside bounds away from plaza
 	var trees2: Array = b.trees
 	if not trees2.is_empty():
-		for k in 26:
+		for _k in 26:
 			var tx := rng.randi_range(margin + 1, w - margin - 2); var ty := rng.randi_range(margin + 1, h - margin - 2)
 			var i := ty * w + tx
 			if map.blocked[i] == 1 or map.path[i] == 1 or map.used.has(str(tx) + "," + str(ty)):
@@ -1246,7 +1246,7 @@ static func _gen_town(area: Dictionary, rng: RandomNumberGenerator) -> Dictionar
 
 
 static func _town_prop_near(map: Dictionary, prop: String, tx: int, ty: int, tries: int, rng: RandomNumberGenerator, block: int = -1) -> void:
-	for k in tries + 3:
+	for _k in tries + 3:
 		var x: int = tx + int(rng.randi_range(-tries, tries))
 		var y: int = ty + int(rng.randi_range(-tries, tries))
 		if not _in(map, x, y):

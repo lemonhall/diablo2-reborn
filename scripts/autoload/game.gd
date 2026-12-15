@@ -20,7 +20,6 @@ var world = null
 var main = null
 var settings: Dictionary = {"music": 0.65, "sfx": 0.8, "damage_numbers": true, "screen_shake": true, "always_labels": false}
 var runtime_mods: Dictionary = {}     # source -> {stat: value}
-var _equip_cache: Dictionary = {}
 
 
 func _ready() -> void:
@@ -187,8 +186,8 @@ func _load_char_dict(c: Dictionary) -> void:
 			_normalize_item(character["belt"][i])
 	# migration: if items have no grid pos, assign sequentially
 	for arr_key in ["inv", "stash"]:
-		var cols := INV_COLS if arr_key == "inv" else STASH_COLS
-		var rows := INV_ROWS if arr_key == "inv" else STASH_ROWS
+		var _cols := INV_COLS if arr_key == "inv" else STASH_COLS
+		var _rows := INV_ROWS if arr_key == "inv" else STASH_ROWS
 		for it in character[arr_key]:
 			if not _fits(arr_key, it, int(it["ix"]), int(it["iy"]), it) or _overlaps_existing(arr_key, it):
 				it["ix"] = -1
@@ -1108,7 +1107,7 @@ func equipped_weapon_class() -> String:
 	return str(d.get("weapon_cls", ""))
 
 
-func kill_time_stats(monster_level: int) -> void:
+func kill_time_stats(_monster_level: int) -> void:
 	pass
 
 

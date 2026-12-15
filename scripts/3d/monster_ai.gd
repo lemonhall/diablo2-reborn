@@ -116,7 +116,7 @@ static func update(world: World3DGame, a: Actor, delta: float) -> void:
 
 
 static func _alert_pack(world: World3DGame, a: Actor) -> void:
-	var fam: String = str(a.type_def.get("family", a.id))
+	var _fam: String = str(a.type_def.get("family", a.id))
 	for o in world.actors:
 		if o == null or not is_instance_valid(o) or o.is_dead or o.team != 2 or o == a:
 			continue
@@ -212,7 +212,7 @@ static func _monster_melee_attack(world: World3DGame, a: Actor, hero: Actor) -> 
 			if opts.has("mana_burn") and world.hero != null:
 				world._hero_lose_mana(float(res["total"]) * 0.6)
 			if opts.has("curse_hit") and world.hero != null:
-				world._apply_status(world.hero, "weaken", 5.0, 20.0) if false else null
+				world._apply_status(world.hero, "weaken", 5.0, 20.0)
 	)
 
 
@@ -320,7 +320,7 @@ static func _try_special(world: World3DGame, a: Actor, hero: Actor) -> void:
 				return
 			world.monster_summon(a, "", 0)
 			for k in 5:
-				var kk: int = k
+				var _kk: int = k
 				world._schedule(0.08 * k, func():
 					if a == null or not is_instance_valid(a) or a.is_dead or hero == null or hero.is_dead:
 						return

@@ -61,7 +61,7 @@ func _run_scenario() -> void:
 	var area_id := str(args.get("area", "rogue_encampment"))
 	Game.new_character(cls, str(args.get("name", "测试者")), false)
 	var lvl: int = int(args.get("lvl", "1"))
-	for i in range(1, lvl):
+	for _i in range(1, lvl):
 		Game.character["level"] = int(Game.character["level"]) + 1
 		Game.character["stat_points"] = int(Game.character["stat_points"]) + 5
 		Game.character["skill_points"] = int(Game.character["skill_points"]) + 1
@@ -286,7 +286,7 @@ func return_to_title() -> void:
 
 
 func _wait_frames(n: int) -> void:
-	for i in n:
+	for _i in n:
 		await get_tree().process_frame
 
 
@@ -342,7 +342,7 @@ func _run_autotest() -> void:
 		dv.y = 0.0
 		if dv.length() > 0.01:
 			world.hero.position = dummy.position - dv.normalized() * 1.6
-		for attempt in 4:
+		for _attempt in 4:
 			world.hero.target = dummy
 			world.hero.attack_cd = 0.0
 			await _wait_frames(26)
@@ -413,7 +413,7 @@ func _run_autotest() -> void:
 				print("AUTOTEST bad super unique ", maid, " ", str(su.get("type", "")))
 				mbad += 1
 	var sprite_ok := {}
-	var sprite_bad := 0
+	var _sprite_bad := 0
 	for mtid in MonstersDB.TYPES:
 		var mtd: Dictionary = MonstersDB.TYPES[mtid]
 		var spn: String = str(mtd.get("sprite", ""))
@@ -620,10 +620,10 @@ func _run_autotest() -> void:
 	print("AUTOTEST equip class_restrict=", class_ok)
 	# cube: rune upgrade / gem upgrade / craft / reroll / socket recipe
 	Game.character["inv"].clear()
-	for i in 3:
+	for _i in 3:
 		Game.add_item(ItemGen.make_rune("el"), "inv")
 	var ur_ok: bool = Game.cube_upgrade_runes() and Game._inv_count("rune_eld") >= 1 and Game._inv_count("rune_el") == 0
-	for i2 in 3:
+	for _i2 in 3:
 		Game.add_item(ItemGen.make_gem("topaz", 0), "inv")
 	var ug_ok: bool = Game.cube_upgrade_gems() and Game._inv_count("gem_topaz_1") >= 1
 	var magic_it: Dictionary = ItemGen.make_magic("short_sword", 10, e_rng)
@@ -634,7 +634,7 @@ func _run_autotest() -> void:
 	var craft_ok: bool = Game.cube_craft(magic_it) and str(magic_it.get("rarity", "")) == "crafted"
 	var magic2: Dictionary = ItemGen.make_magic("quilted_armor", 10, e_rng)
 	Game.add_item(magic2, "inv")
-	for i3 in 3:
+	for _i3 in 3:
 		Game.add_item(ItemGen.make_gem("sapphire", 3), "inv")
 	var reroll_call: bool = Game.cube_reroll_magic(magic2)
 	var reroll_ok: bool = reroll_call and Game._inv_count("gem_sapphire_3") == 0
@@ -980,7 +980,7 @@ func _run_autotest() -> void:
 		world._kill_actor(first_corpse, world.hero)
 		first_corpse.queue_free()
 		await _wait_frames(2)
-	for ci in 27:
+	for _ci in 27:
 		var cmob: Actor = world._spawn_monster("fallen", corpse_tile)
 		if cmob != null:
 			world._kill_actor(cmob, world.hero)
@@ -1036,7 +1036,7 @@ func _run_autotest() -> void:
 		if Game.character["inv"].size() > before or it.get("kind", "") == "gold":
 			picked += 1
 	print("AUTOTEST pickup=", picked)
-	for i in 120:
+	for _i in 120:
 		await get_tree().process_frame
 	# ---------- quest smoke
 	world.enter_area("den_of_evil")

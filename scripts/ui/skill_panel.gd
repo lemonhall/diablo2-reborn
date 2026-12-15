@@ -25,7 +25,6 @@ var bind_current: Dictionary = {}
 var hint_label: Label
 var points_label: Label
 var _grid_sig := ""
-var _desc_tip_layer: Control
 
 
 func _ready() -> void:

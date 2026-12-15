@@ -38,7 +38,7 @@ func _ready() -> void:
 	amb_b.bus = "SFX"
 	add_child(amb_a)
 	add_child(amb_b)
-	for i in 14:
+	for _i in 14:
 		var p := AudioStreamPlayer.new()
 		p.bus = "SFX"
 		add_child(p)

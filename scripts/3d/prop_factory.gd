@@ -278,7 +278,7 @@ static func _leaf_quad(parent: Node3D, tex: String, tint: Color, sx: float, sy: 
 
 
 static func _leaf_cluster(parent: Node3D, tex: String, tints: Array, center: Vector3, radius: float, count: int, size_min: float, size_max: float, rng: RandomNumberGenerator) -> void:
-	for k in count:
+	for _k in count:
 		var a: float = rng.randf_range(0.0, TAU)
 		var rr: float = radius * pow(rng.randf(), 0.55)
 		var el: float = rng.randf_range(-0.55, 1.0)
@@ -601,7 +601,7 @@ static func _bush(rng: RandomNumberGenerator, flowers: bool) -> Node3D:
 	root.scale = Vector3(s, s, s)
 	var tints: Array = LEAF_TINTS if not flowers else GOLD_TINTS
 	_leaf_cluster(root, "card_leaves.png" if not flowers else "card_leaves_gold.png", tints, Vector3(0, 0.62, 0), 0.5, 7, 0.95, 1.45, rng)
-	for k in 3:
+	for _k in 3:
 		var a: float = rng.randf_range(0.0, TAU)
 		_leaf_cluster(root, "card_leaves.png", tints, Vector3(cos(a) * 0.35, 0.4, sin(a) * 0.35), 0.35, 2, 0.8, 1.15, rng)
 	if flowers:
@@ -639,7 +639,7 @@ static func _bones(rng: RandomNumberGenerator) -> Node3D:
 	return root
 
 
-static func _skull(rng: RandomNumberGenerator) -> Node3D:
+static func _skull(_rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	var bm := MatLib.detail("bone", Color(0.86, 0.82, 0.72), 0.8, 0.0, 1.5)
 	root.add_child(MeshKit.sphere(0.17, bm, Vector3(0, 0.17, 0), Vector3.ZERO, Vector3(0.95, 1.0, 1.05)))
@@ -679,7 +679,7 @@ static func _sarcophagus() -> Node3D:
 static func _rubble(rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	var sm := _stone(Color(0.78, 0.79, 0.84))
-	for k in 5:
+	for _k in 5:
 		var s := rng.randf_range(0.2, 0.55)
 		root.add_child(MeshKit.box(Vector3(s, s * 0.6, s * 0.8), sm, Vector3(rng.randf_range(-0.8, 0.8), s * 0.25, rng.randf_range(-0.6, 0.6)), Vector3(rng.randf_range(-30, 30), rng.randf_range(0, 360), rng.randf_range(-30, 30))))
 	return root
@@ -830,7 +830,7 @@ static func _campfire(rng: RandomNumberGenerator) -> Node3D:
 	return root
 
 
-static func _torch(rng: RandomNumberGenerator) -> Node3D:
+static func _torch(_rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	root.add_child(MeshKit.cylinder(0.045, 0.065, 1.7, _wood(), Vector3(0, 0.85, 0), Vector3.ZERO, 8))
 	root.add_child(MeshKit.cylinder(0.17, 0.1, 0.22, _iron(), Vector3(0, 1.78, 0), Vector3.ZERO, 10))
@@ -842,7 +842,7 @@ static func _torch(rng: RandomNumberGenerator) -> Node3D:
 
 
 
-static func _walltorch(rng: RandomNumberGenerator) -> Node3D:
+static func _walltorch(_rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	var iron := _iron()
 	# back plate on the wall (local -Z points into the wall)
@@ -1077,7 +1077,7 @@ static func _house(rng: RandomNumberGenerator, style: String) -> Node3D:
 	root.add_child(MeshKit.sphere(0.05, MatLib.detail("gold", Color(0.85, 0.68, 0.3), 0.35, 0.85, 2.0), Vector3(0.32, 0.32 + 1.0, dz + 0.08)))
 	root.add_child(MeshKit.box(Vector3(0.1, 0.1, 0.34), trim_m, Vector3(0.8, 0.32 + 2.28, dz + 0.16)))
 	root.add_child(MeshKit.sphere(0.11, glow_m, Vector3(0.8, 0.32 + 2.12, dz + 0.34)))
-	root.add_child(FX3D.add_light(root, Color(1.0, 0.72, 0.42), 1.0, 5.0, Vector3(0.8, 0.32 + 2.0, dz + 0.7), 0.15))
+	FX3D.add_light(root, Color(1.0, 0.72, 0.42), 1.0, 5.0, Vector3(0.8, 0.32 + 2.0, dz + 0.7), 0.15)
 	for sx2 in [-1.25, 1.25]:
 		root.add_child(MeshKit.box(Vector3(0.72, 0.82, 0.08), trim_m, Vector3(sx2, 0.32 + 1.8, dz)))
 		root.add_child(MeshKit.box(Vector3(0.56, 0.66, 0.1), glow_m if rng.randf() < 0.75 else dark_m, Vector3(sx2, 0.32 + 1.8, dz + 0.01)))
@@ -1162,7 +1162,7 @@ static func _stall(rng: RandomNumberGenerator, style: String) -> Node3D:
 	return root
 
 
-static func _lamp(rng: RandomNumberGenerator, style: String) -> Node3D:
+static func _lamp(_rng: RandomNumberGenerator, style: String) -> Node3D:
 	var root := Node3D.new()
 	var mm: Dictionary = _style_mats(style)
 	var trim_m: Material = mm["trim"]
@@ -1174,7 +1174,7 @@ static func _lamp(rng: RandomNumberGenerator, style: String) -> Node3D:
 	root.add_child(MeshKit.sphere(0.14, glow_m, Vector3(0, 2.82, 0)))
 	root.add_child(MeshKit.box(Vector3(0.42, 0.07, 0.42), iron, Vector3(0, 3.04, 0)))
 	root.add_child(MeshKit.cone(0.3, 0.24, iron, Vector3(0, 3.18, 0), Vector3.ZERO, 6))
-	root.add_child(FX3D.add_light(root, Color(1.0, 0.74, 0.45), 1.5, 8.0, Vector3(0, 2.7, 0), 0.12))
+	FX3D.add_light(root, Color(1.0, 0.74, 0.45), 1.5, 8.0, Vector3(0, 2.7, 0), 0.12)
 	_merge_prop(root)
 	return root
 
@@ -1215,7 +1215,7 @@ static func _fence(rng: RandomNumberGenerator, style: String) -> Node3D:
 	return root
 
 
-static func _supply_pile(rng: RandomNumberGenerator) -> Node3D:
+static func _supply_pile(_rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	var wood_m: Material = _wood()
 	var dark_m: Material = MatLib.pbr("wood", 0.75, Color(0.5, 0.4, 0.3), 0.9)
@@ -1320,7 +1320,7 @@ static func _abandoned_camp(rng: RandomNumberGenerator) -> Node3D:
 	for k in 2:
 		root.add_child(MeshKit.limb(Vector3(0.72 + k * 0.2, 0.1, 0.2), Vector3(1.02 + k * 0.12, 0.14, 0.5 - k * 0.1), 0.05, 0.06, dark_m, 6))
 	root.add_child(MeshKit.sphere(0.09, ember_m, Vector3(0.9, 0.12, 0.35), Vector3.ZERO, Vector3(1.2, 0.5, 1.2)))
-	root.add_child(FX3D.add_light(root, Color(1.0, 0.5, 0.22), 0.5, 3.0, Vector3(0.9, 0.4, 0.35), 0.2))
+	FX3D.add_light(root, Color(1.0, 0.5, 0.22), 0.5, 3.0, Vector3(0.9, 0.4, 0.35), 0.2)
 	root.add_child(MeshKit.box(Vector3(0.46, 0.44, 0.46), wood_m, Vector3(0.2, 0.22, 0.95), Vector3(0, 22, 0)))
 	root.add_child(MeshKit.sphere(0.16, dark_m, Vector3(1.05, 0.28, 0.2), Vector3.ZERO, Vector3(1.0, 0.7, 1.0)))
 	_merge_prop(root)
@@ -1340,10 +1340,10 @@ static func _fallen_log(rng: RandomNumberGenerator) -> Node3D:
 		root.add_child(MeshKit.cone(0.08, 0.42, wood_m, Vector3(0.05 + (float(k) - 1.0) * 0.14, 0.34, len1 + 0.2), Vector3(78 + rng.randf_range(-10.0, 10.0), 0, rng.randf_range(-20.0, 20.0)), 5))
 	root.add_child(MeshKit.cylinder(0.28, 0.36, 0.55, bark, Vector3(-0.5, 0.27, -len1 - 0.45), Vector3(0, 20, 4), 10))
 	root.add_child(MeshKit.cylinder(0.24, 0.26, 0.05, wood_m, Vector3(-0.5, 0.55, -len1 - 0.45), Vector3(4, 20, 0), 10))
-	for k in 4:
+	for _k in 4:
 		var z: float = rng.randf_range(-len1 * 0.7, len1 * 0.7)
 		root.add_child(MeshKit.sphere(0.2, moss_m, Vector3(rng.randf_range(-0.06, 0.1), 0.57, z), Vector3.ZERO, Vector3(1.0, 0.28, 1.3)))
-	for k in 3:
+	for _k in 3:
 		var z2: float = rng.randf_range(-len1, len1)
 		var mx: float = 0.34 + rng.randf_range(0.0, 0.2)
 		root.add_child(MeshKit.cylinder(0.03, 0.04, 0.16, MatLib.detail("bone", Color(0.85, 0.8, 0.7), 0.9, 0.0, 1.0), Vector3(mx, 0.08, z2), Vector3.ZERO, 6))
@@ -1368,7 +1368,7 @@ static func _standing_stones(rng: RandomNumberGenerator) -> Node3D:
 		root.add_child(MeshKit.box(Vector3(0.1, 0.5, 0.04), rune_m, Vector3(px * 0.86, hh * 0.55, pz * 0.86), Vector3(0, -rad_to_deg(a) + 90.0, 0)))
 	root.add_child(MeshKit.cylinder(0.62, 0.72, 0.22, rock_m, Vector3(0, 0.11, 0), Vector3.ZERO, 12))
 	root.add_child(MeshKit.cylinder(0.16, 0.2, 0.24, MatLib.solid(Color(1.0, 0.5, 0.2), 0.5, 0.0, 1.8), Vector3(0, 0.34, 0), Vector3.ZERO, 10))
-	root.add_child(FX3D.add_light(root, Color(0.55, 0.8, 1.0), 0.8, 4.5, Vector3(0, 1.0, 0), 0.2))
+	FX3D.add_light(root, Color(0.55, 0.8, 1.0), 0.8, 4.5, Vector3(0, 1.0, 0), 0.2)
 	_merge_prop(root)
 	return root
 
@@ -1397,7 +1397,7 @@ static func _grave_cluster(rng: RandomNumberGenerator) -> Node3D:
 	return root
 
 
-static func _obelisk(rng: RandomNumberGenerator) -> Node3D:
+static func _obelisk(_rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	var stone: Material = MatLib.pbr("brick_sand", 0.55, Color(0.92, 0.84, 0.7), 0.92, 0.0, 1.4)
 	var stone_d: Material = MatLib.pbr("brick_sand", 0.8, Color(0.74, 0.64, 0.48), 0.94, 0.0, 1.2)
@@ -1408,7 +1408,7 @@ static func _obelisk(rng: RandomNumberGenerator) -> Node3D:
 	root.add_child(MeshKit.cone(0.16, 0.34, stone_d, Vector3(0, 3.15, 0), Vector3.ZERO, 4))
 	for k in 3:
 		root.add_child(MeshKit.box(Vector3(0.06, 0.3, 0.03), rune_m, Vector3(0, 0.85 + k * 0.6, 0.31 - k * 0.025)))
-	root.add_child(FX3D.add_light(root, Color(1.0, 0.7, 0.35), 0.6, 4.0, Vector3(0, 1.7, 0.3), 0.2))
+	FX3D.add_light(root, Color(1.0, 0.7, 0.35), 0.6, 4.0, Vector3(0, 1.7, 0.3), 0.2)
 	_merge_prop(root)
 	return root
 
@@ -1431,7 +1431,7 @@ static func _wall_drape(rng: RandomNumberGenerator) -> Node3D:
 	return root
 
 
-static func _wall_skull(rng: RandomNumberGenerator) -> Node3D:
+static func _wall_skull(_rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	var iron := _iron()
 	var bone: Material = MatLib.detail("bone", Color(0.82, 0.78, 0.68), 0.6, 0.0, 2.0, 1.1)

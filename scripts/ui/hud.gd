@@ -28,7 +28,6 @@ var belt_btns: Array = []
 var belt_labels: Array = []
 var menu_btns: Array = []
 var buff_tooltip_layer: Control = null
-var _hover_buff := ""
 
 
 func _ready() -> void:
@@ -175,7 +174,6 @@ func _draw() -> void:
 	var w := size.x
 	var h := size.y
 	var hero: Actor = world.hero
-	var d: Dictionary = Game.character.get("derived", {})
 	var life_frac: float = clampf(hero.hp / maxf(1.0, hero.max_hp), 0.0, 1.0)
 	var mana_frac: float = clampf(hero.mana / maxf(1.0, hero.max_mana), 0.0, 1.0)
 	# ================= bottom panel backing =================

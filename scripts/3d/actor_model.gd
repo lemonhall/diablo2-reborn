@@ -31,9 +31,7 @@ var _springs: Dictionary = {}
 var _combo_i := 0
 var _combo_t := -10.0
 var _hit_side := 1.0
-var _jump_leg := 0
 var _step_offset := 0.0
-var _force_phase: float = -1.0
 var _death_dir := 1.0
 var _dummy_kick := 0.0
 
@@ -243,7 +241,7 @@ func _seg(p: float, a: float, b: float) -> float:
 
 
 ## two-bone leg IK in the hips local frame (sagittal plane). Returns nothing; writes joint rotations.
-func _solve_leg(leg: Node3D, shin: Node3D, foot: Node3D, side: float, hips_y: float, hip_x: float, hip_dy: float, foot_z: float, foot_lift: float, foot_pitch: float, hips_rot_x: float, splay: float = 0.0) -> void:
+func _solve_leg(leg: Node3D, shin: Node3D, foot: Node3D, side: float, hips_y: float, _hip_x: float, hip_dy: float, foot_z: float, foot_lift: float, foot_pitch: float, hips_rot_x: float, splay: float = 0.0) -> void:
 	if leg == null or shin == null or foot == null:
 		return
 	var l1: float = float(base.get("leg_l1", 0.45))
@@ -289,7 +287,7 @@ func _update_humanoid(delta: float) -> void:
 	var hip_dy: float = float(base.get("hip_dy", -0.035))
 	var two_hand: bool = bool(base.get("two_handed", false))
 	var has_shield: bool = bool(base.get("has_shield", false))
-	var outfit: String = str(base.get("outfit", "leather"))
+	var _outfit: String = str(base.get("outfit", "leather"))
 	var mv: float = move_amp
 	var p: float = _action_progress()
 	var act: String = action
@@ -363,11 +361,11 @@ func _update_humanoid(delta: float) -> void:
 	# breathing arm lift
 	arr.x += breath * 0.012
 	arl.x += breath * 0.012
-	var hips_rot_x_for_legs: float = hips_rx
+	var _hips_rot_x_for_legs: float = hips_rx
 	var crouch: float = 0.0
 	var lunge: float = 0.0
-	var foot_pitch_l := 0.0
-	var foot_pitch_r := 0.0
+	var _foot_pitch_l := 0.0
+	var _foot_pitch_r := 0.0
 	# ---------------- action overlays
 	if p >= 0.0:
 		if act == "attack" and action_style == "cast":
@@ -520,7 +518,7 @@ func _update_humanoid(delta: float) -> void:
 					lunge = 0.08 * c2
 					head_rx += 0.08 * c2
 				elif p < 0.82:
-					var c3: float = _ease((p - 0.56) / 0.26)
+					var _c3: float = _ease((p - 0.56) / 0.26)
 					arr = Vector3(-1.45, -0.15, 0.05)
 					frr = -0.12
 					arl = Vector3(-1.42, 0.15, -0.05)
@@ -590,14 +588,14 @@ func _update_humanoid(delta: float) -> void:
 	# ---------------- legs: analytic IK, feet stay planted
 	if p >= 0.0 and act == "attack" and action_style != "bow" and action_variant == 2:
 		_step_offset = 0.0
-	var stride_l: float = stride
-	var stride_r: float = stride
+	var _stride_l: float = stride
+	var _stride_r: float = stride
 	var pl: float = phase
 	var pr: float = phase + PI
-	var fl_l := 0.0
-	var fl_r := 0.0
-	var fp_l := 0.0
-	var fp_r := 0.0
+	var _fl_l := 0.0
+	var _fl_r := 0.0
+	var _fp_l := 0.0
+	var _fp_r := 0.0
 	for info in [[leg_l, shin_l, foot_l, -1.0, pl], [leg_r, shin_r, foot_r, 1.0, pr]]:
 		var leg: Node3D = info[0]
 		var shin: Node3D = info[1]
@@ -659,8 +657,8 @@ func _update_humanoid_dead(delta: float) -> void:
 	if hips == null or torso == null:
 		return
 	var hips_y0: float = float(base.get("hips_y", 0.985))
-	var hip_x: float = float(base.get("hip_x", 0.092))
-	var hip_dy: float = float(base.get("hip_dy", -0.035))
+	var _hip_x: float = float(base.get("hip_x", 0.092))
+	var _hip_dy: float = float(base.get("hip_dy", -0.035))
 	var k1: float = _ease(clampf(dead_t / 0.32, 0.0, 1.0))       # knees buckle
 	var t2: float = dead_t - 0.26
 	var k2: float = 0.0
@@ -717,7 +715,7 @@ func _update_humanoid_dead(delta: float) -> void:
 	_move_secondary_dead(delta)
 
 
-func _move_secondary_dead(delta: float) -> void:
+func _move_secondary_dead(_delta: float) -> void:
 	if rig.has("hair_tail"):
 		(rig["hair_tail"] as Node3D).rotation.x = lerpf((rig["hair_tail"] as Node3D).rotation.x, 0.6, 0.1)
 	if rig.has("cape"):
@@ -775,9 +773,9 @@ func _merge_branch(parent: Node3D) -> void:
 		parent.add_child(out)
 		merged_any = true
 	if merged_any:
-		for t in tops:
-			parent.remove_child(t)
-			t.free()
+		for tn in tops:
+			parent.remove_child(tn)
+			tn.free()
 
 
 func _collect_mi(node: Node3D, base_xf: Transform3D, groups: Dictionary) -> void:

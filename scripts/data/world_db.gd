@@ -92,7 +92,7 @@ static func _build() -> void:
 		"modulate": Color(0.9, 0.88, 0.92), "ruins": true})
 	var d1_cave := _b("cave", {"wall": "cave", "props": ["stalagmite1", "stalagmite2", "rock1", "rock3", "barrel1", "chest1", "bones1", "bush4"],
 		"modulate": Color(0.68, 0.64, 0.66), "trees": [], "trees_density": 0.0})
-	var d1_crypt := _b("stone", {"wall": "crypt", "props": ["sarcophagus", "tombstone1", "tombstone3", "bones1", "skull1", "web", "torch", "pillar1"], "modulate": Color(0.56, 0.55, 0.66)})
+	var _d1_crypt := _b("stone", {"wall": "crypt", "props": ["sarcophagus", "tombstone1", "tombstone3", "bones1", "skull1", "web", "torch", "pillar1"], "modulate": Color(0.56, 0.55, 0.66)})
 	var d1_crypt2 := _b("stone", {"wall": "crypt", "props": ["sarcophagus", "tombstone2", "bones2", "skull1", "web", "torch", "pillar2", "chest1"], "modulate": Color(0.54, 0.54, 0.65)})
 	var d1_catacomb := _b("stone", {"wall": "catacomb", "props": ["sarcophagus", "tombstone4", "bones1", "web", "torch", "chest1"], "modulate": Color(0.52, 0.52, 0.64)})
 	var d1_tower := _b("wood", {"wall": "tower", "props": ["barrel1", "barrel2", "crate1", "chest1", "web", "rubble1", "torch"], "modulate": Color(0.6, 0.58, 0.68)})
@@ -357,7 +357,7 @@ static func _build() -> void:
 		"modulate": Color(0.6, 0.62, 0.6)})
 	var d3_sewers := _b("stone", {"wall": "crypt", "props": ["rubble1", "rubble2", "bones1", "torch", "barrel1", "crate1", "web"],
 		"modulate": Color(0.5, 0.58, 0.5)})
-	var d3_durance := _b("stone", {"wall": "tower", "props": ["barrel1", "crate1", "chest1", "torch", "rubble1", "pillar2"], "modulate": Color(0.58, 0.56, 0.66)})
+	var _d3_durance := _b("stone", {"wall": "tower", "props": ["barrel1", "crate1", "chest1", "torch", "rubble1", "pillar2"], "modulate": Color(0.58, 0.56, 0.66)})
 
 	_a("spider_forest", "蜘蛛森林", 3, "wild", 21, [64, 64], j3,
 		{"monsters": ["giant_spider", "flame_spider", "fetish", "flayer_shaman", "thorned_hulk"], "count": 32, "uniques": 2,

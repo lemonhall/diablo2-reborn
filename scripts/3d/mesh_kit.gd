@@ -130,7 +130,7 @@ static func loft_mesh(rings: Array, segs: int = 14, cap_top: bool = true, cap_bo
 			st.add_index(i1); st.add_index(i3); st.add_index(i2)
 	if cap_bottom:
 		var r0: Dictionary = rings[0]
-		var ci: int = st.get_aabb().size.x
+		var _ci: int = st.get_aabb().size.x
 		var base_idx: int = n * cols
 		st.set_uv(Vector2(0.5, 0.5))
 		st.add_vertex(Vector3(r0.get("cx", 0.0), r0.get("y", 0.0), r0.get("cz", 0.0)))

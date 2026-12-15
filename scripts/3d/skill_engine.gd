@@ -5,7 +5,7 @@ const RADIUS_DIV := 40.0
 const RANGE_DIV := 30.0
 
 
-static func execute(world: World3DGame, caster: Actor, skill_id: String, lvl: int, vals: Dictionary, at: Vector3, target) -> void:
+static func execute(world: World3DGame, _caster: Actor, skill_id: String, lvl: int, vals: Dictionary, at: Vector3, target) -> void:
 	var sk: Dictionary = SkillsDB.SKILLS.get(skill_id, {})
 	if sk.is_empty():
 		return
@@ -75,7 +75,7 @@ static func _nearest_enemy(world: World3DGame, to: Vector3, max_dist: float) -> 
 	return best
 
 
-static func _projectile(world: World3DGame, hero: Actor, skill_id: String, lvl: int, vals: Dictionary, at: Vector3, target: Actor) -> void:
+static func _projectile(world: World3DGame, hero: Actor, skill_id: String, _lvl: int, vals: Dictionary, at: Vector3, _target: Actor) -> void:
 	var sk: Dictionary = SkillsDB.SKILLS[skill_id]
 	var p: Dictionary = sk["params"]
 	var element: String = str(vals.get("element", "phys"))
@@ -233,12 +233,12 @@ static func _melee(world: World3DGame, hero: Actor, skill_id: String, lvl: int, 
 			)
 
 
-static func _melee_hit(world: World3DGame, hero: Actor, skill_id: String, lvl: int, vals: Dictionary, target: Actor) -> void:
+static func _melee_hit(world: World3DGame, hero: Actor, skill_id: String, _lvl: int, vals: Dictionary, target: Actor) -> void:
 	if target == null or not is_instance_valid(target) or target.is_dead:
 		return
 	if hero.dist_to(target.position) > 3.6:
 		return
-	var sk: Dictionary = SkillsDB.SKILLS[skill_id]
+	var _sk: Dictionary = SkillsDB.SKILLS[skill_id]
 	var mult: float = float(vals.get("mult", 1.0))
 	var element: String = str(vals.get("element", ""))
 	var extra: Array = []
@@ -295,7 +295,7 @@ static func _melee_hit(world: World3DGame, hero: Actor, skill_id: String, lvl: i
 		Audio.sfx("lightning", 0.1, -10.0)
 
 
-static func _nova(world: World3DGame, hero: Actor, skill_id: String, lvl: int, vals: Dictionary, at: Vector3, target: Actor) -> void:
+static func _nova(world: World3DGame, hero: Actor, skill_id: String, _lvl: int, vals: Dictionary, _at: Vector3, _target: Actor) -> void:
 	var element: String = str(vals.get("element", "lightning"))
 	if skill_id == "static_field":
 		world._fx_nova_visual(hero.position, float(vals["radius"]) / RADIUS_DIV, Color(0.6, 0.75, 1.0), "lightning")
@@ -322,7 +322,7 @@ static func _nova(world: World3DGame, hero: Actor, skill_id: String, lvl: int, v
 	Audio.sfx("frost" if element == "cold" else ("lightning" if element == "lightning" else ("cast_dark" if element == "poison" else "cast_fire")), 0.08)
 
 
-static func _beam(world: World3DGame, hero: Actor, skill_id: String, lvl: int, vals: Dictionary, at: Vector3, target: Actor) -> void:
+static func _beam(world: World3DGame, hero: Actor, skill_id: String, _lvl: int, vals: Dictionary, at: Vector3, target: Actor) -> void:
 	var max_range: float = float(vals.get("range", 500.0)) / RANGE_DIV
 	if target == null or not is_instance_valid(target) or target.is_dead:
 		target = _nearest_enemy(world, at, 3.0)
@@ -342,7 +342,7 @@ static func _beam(world: World3DGame, hero: Actor, skill_id: String, lvl: int, v
 	var hit_set: Dictionary = {}
 	var cur: Actor = target
 	var fromv: Vector3 = hero.position + Vector3(0, hero.height * 0.7, 0)
-	for i in chain:
+	for _i in chain:
 		if cur == null or not is_instance_valid(cur) or cur.is_dead:
 			break
 		hit_set[cur.get_instance_id()] = true
@@ -374,7 +374,7 @@ static func _beam(world: World3DGame, hero: Actor, skill_id: String, lvl: int, v
 	world._shake(0.2, 0.2)
 
 
-static func _ground(world: World3DGame, hero: Actor, skill_id: String, lvl: int, vals: Dictionary, at: Vector3, target: Actor) -> void:
+static func _ground(world: World3DGame, hero: Actor, skill_id: String, _lvl: int, vals: Dictionary, at: Vector3, _target: Actor) -> void:
 	var element: String = str(vals.get("element", "fire"))
 	var mm: float = 1.0 + world.hero_mastery_bonus(element) / 100.0
 	var dmin: float = float(vals.get("dmg_min", 0.0)) * mm; var dmax: float = float(vals.get("dmg_max", 0.0)) * mm
@@ -391,7 +391,7 @@ static func _ground(world: World3DGame, hero: Actor, skill_id: String, lvl: int,
 		dirv = dirv.normalized()
 		var perp := Vector3(-dirv.z, 0, dirv.x)
 		var radius_m: float = maxf(1.0, float(vals.get("radius", 46.0)) / RADIUS_DIV)
-		var length_m: float = float(vals.get("growth", 150.0)) / RADIUS_DIV
+		var _length_m: float = float(vals.get("growth", 150.0)) / RADIUS_DIV
 		for k in 4:
 			var off_t: float = (float(k) - 1.5) * radius_m * 1.15
 			var gpos: Vector3 = hero.position + dirv * (radius_m + 1.4) + perp * off_t
@@ -436,7 +436,7 @@ static func _ground(world: World3DGame, hero: Actor, skill_id: String, lvl: int,
 		return
 
 
-static func _corpse_explode(world: World3DGame, hero: Actor, skill_id: String, lvl: int, vals: Dictionary, at: Vector3, target: Actor) -> void:
+static func _corpse_explode(world: World3DGame, hero: Actor, _skill_id: String, _lvl: int, vals: Dictionary, at: Vector3, _target: Actor) -> void:
 	var corpse: Actor = null
 	var bd := 3.2
 	for c in world.corpses:
@@ -462,7 +462,7 @@ static func _corpse_explode(world: World3DGame, hero: Actor, skill_id: String, l
 	corpse.queue_free()
 
 
-static func _buff(world: World3DGame, hero: Actor, skill_id: String, lvl: int, vals: Dictionary, at: Vector3, target: Actor) -> void:
+static func _buff(world: World3DGame, hero: Actor, skill_id: String, _lvl: int, vals: Dictionary, _at: Vector3, _target: Actor) -> void:
 	var mods: Dictionary = {}
 	for k in ["def_pct", "def_flat", "block", "ar_pct", "ias", "dmg_pct"]:
 		if vals.has(k) and float(vals[k]) != 0.0:
@@ -496,7 +496,7 @@ static func _buff(world: World3DGame, hero: Actor, skill_id: String, lvl: int, v
 		pass
 
 
-static func _curse(world: World3DGame, hero: Actor, skill_id: String, lvl: int, vals: Dictionary, at: Vector3, target: Actor) -> void:
+static func _curse(world: World3DGame, _hero: Actor, skill_id: String, _lvl: int, vals: Dictionary, at: Vector3, _target: Actor) -> void:
 	var radius_m: float = float(vals.get("radius", 360.0)) / RADIUS_DIV
 	var dur: float = float(vals.get("duration", 10.0))
 	var hit := 0
@@ -536,7 +536,7 @@ static func _curse(world: World3DGame, hero: Actor, skill_id: String, lvl: int, 
 		world.message.emit("诅咒没有影响任何敌人")
 
 
-static func _summon(world: World3DGame, hero: Actor, skill_id: String, lvl: int, vals: Dictionary, at: Vector3, target: Actor) -> void:
+static func _summon(world: World3DGame, hero: Actor, _skill_id: String, lvl: int, vals: Dictionary, _at: Vector3, _target: Actor) -> void:
 	var kind: String = str(vals.get("kind", "skeleton"))
 	var max_count: int = int(round(vals.get("max_count", 1.0)))
 	if kind == "revive":
@@ -583,7 +583,7 @@ static func _summon(world: World3DGame, hero: Actor, skill_id: String, lvl: int,
 	Audio.sfx("cast_dark", 0.08, -6.0)
 
 
-static func _teleport(world: World3DGame, hero: Actor, skill_id: String, lvl: int, vals: Dictionary, at: Vector3, target: Actor) -> void:
+static func _teleport(world: World3DGame, hero: Actor, _skill_id: String, _lvl: int, vals: Dictionary, at: Vector3, _target: Actor) -> void:
 	var max_r: float = float(vals.get("range", 1000.0)) / RANGE_DIV
 	var d: Vector3 = at - hero.position
 	d.y = 0.0
@@ -601,7 +601,7 @@ static func _teleport(world: World3DGame, hero: Actor, skill_id: String, lvl: in
 	Audio.sfx("levitate", 0.06, -4.0)
 
 
-static func _leap(world: World3DGame, hero: Actor, skill_id: String, lvl: int, vals: Dictionary, at: Vector3, target: Actor) -> void:
+static func _leap(world: World3DGame, hero: Actor, _skill_id: String, _lvl: int, vals: Dictionary, at: Vector3, _target: Actor) -> void:
 	var max_r: float = float(vals.get("max_range", 440.0)) / 22.0
 	var d: Vector3 = at - hero.position
 	d.y = 0.0
@@ -626,7 +626,7 @@ static func _leap(world: World3DGame, hero: Actor, skill_id: String, lvl: int, v
 	)
 
 
-static func _charge(world: World3DGame, hero: Actor, skill_id: String, lvl: int, vals: Dictionary, at: Vector3, target: Actor) -> void:
+static func _charge(world: World3DGame, hero: Actor, skill_id: String, _lvl: int, vals: Dictionary, at: Vector3, target: Actor) -> void:
 	if target == null or not is_instance_valid(target) or target.is_dead:
 		target = _nearest_enemy(world, at, 4.0)
 	if target == null:
@@ -638,7 +638,7 @@ static func _charge(world: World3DGame, hero: Actor, skill_id: String, lvl: int,
 	world.start_hero_charge(target, vals, skill_id)
 
 
-static func _whirlwind(world: World3DGame, hero: Actor, skill_id: String, lvl: int, vals: Dictionary, at: Vector3, target: Actor) -> void:
+static func _whirlwind(world: World3DGame, hero: Actor, skill_id: String, lvl: int, vals: Dictionary, at: Vector3, _target: Actor) -> void:
 	var d: Vector3 = at - hero.position
 	d.y = 0.0
 	if d.length() < 0.2:
@@ -647,7 +647,7 @@ static func _whirlwind(world: World3DGame, hero: Actor, skill_id: String, lvl: i
 	Audio.sfx("whirl", 0.08, -3.0)
 
 
-static func _fear(world: World3DGame, hero: Actor, skill_id: String, lvl: int, vals: Dictionary, at: Vector3, target: Actor) -> void:
+static func _fear(world: World3DGame, hero: Actor, _skill_id: String, _lvl: int, vals: Dictionary, _at: Vector3, _target: Actor) -> void:
 	var radius_m: float = float(vals.get("radius", 260.0)) / RADIUS_DIV
 	var dur: float = float(vals.get("duration", 4.0))
 	for a in world.actors:

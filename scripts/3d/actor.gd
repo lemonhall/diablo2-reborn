@@ -90,10 +90,9 @@ var last_hit_by: Actor = null
 var last_hit_t := 0.0
 var interact_pending: Dictionary = {}
 var move_marker_t := 0.0
-var _white_tex: Texture2D
 
 
-static func make_bar_sprite(color: Color, width: float, height: float) -> Sprite3D:
+static func make_bar_sprite(color: Color, width: float, bar_height: float) -> Sprite3D:
 	var img := Image.create(1, 1, false, Image.FORMAT_RGBA8)
 	img.fill(color)
 	var tex := ImageTexture.create_from_image(img)
@@ -104,7 +103,7 @@ static func make_bar_sprite(color: Color, width: float, height: float) -> Sprite
 	sp.shaded = false
 	sp.no_depth_test = true
 	sp.fixed_size = false
-	sp.scale = Vector3(width, height, 1.0)
+	sp.scale = Vector3(width, bar_height, 1.0)
 	sp.render_priority = 8
 	return sp
 
@@ -163,7 +162,6 @@ func refresh_bars(dt: float, show_always: bool = false) -> void:
 
 
 var _bar_col: Color = Color(1, 1, 1)
-var _bar_tex_cache: Dictionary = {}
 
 
 func _set_bar_color(col: Color) -> void:

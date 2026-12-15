@@ -168,7 +168,7 @@ static func _cloth_panel_mesh(w: float, h: float, fold_amp: float, folds: int, n
 
 
 static func make_mats(spec: Dictionary, tint: Color) -> Dictionary:
-	var outfit: String = str(spec.get("outfit", "leather"))
+	var _outfit: String = str(spec.get("outfit", "leather"))
 	var emissive: float = float(spec.get("emissive", 0.0))
 	var skin_c: Color = spec.get("skin", Color(0.82, 0.64, 0.5))
 	var hair_c: Color = spec.get("hair", Color(0.16, 0.11, 0.08))
@@ -340,7 +340,7 @@ static func _build(spec: Dictionary, tint: Color, scale_override: float) -> Acto
 # ===========================================================================
 # LEGS
 # ===========================================================================
-static func _build_legs(leg_l: Node3D, leg_r: Node3D, shin_l: Node3D, shin_r: Node3D, foot_l: Node3D, foot_r: Node3D, spec: Dictionary, mats: Dictionary, bw: float, hip_x: float) -> void:
+static func _build_legs(leg_l: Node3D, leg_r: Node3D, shin_l: Node3D, shin_r: Node3D, foot_l: Node3D, foot_r: Node3D, spec: Dictionary, mats: Dictionary, bw: float, _hip_x: float) -> void:
 	var outfit: String = str(spec.get("outfit", "leather"))
 	var is_skel: bool = outfit == "skeleton"
 	var pairs: Array = [[leg_l, shin_l, foot_l, -1], [leg_r, shin_r, foot_r, 1]]
@@ -820,7 +820,7 @@ static func _build_hand(hand: Node3D, mats: Dictionary, armored: bool, side: int
 # ===========================================================================
 # HEAD
 # ===========================================================================
-static func _build_head(head: Node3D, spec: Dictionary, mats: Dictionary, bw: float) -> void:
+static func _build_head(head: Node3D, spec: Dictionary, mats: Dictionary, _bw: float) -> void:
 	var outfit: String = str(spec.get("outfit", "leather"))
 	if outfit == "skeleton":
 		_build_skull(head, spec, mats)
@@ -949,7 +949,7 @@ static func _build_head(head: Node3D, spec: Dictionary, mats: Dictionary, bw: fl
 		_build_beard(head, mats)
 
 
-static func _build_hair(head: Node3D, spec: Dictionary, mats: Dictionary, style: String) -> void:
+static func _build_hair(head: Node3D, _spec: Dictionary, mats: Dictionary, style: String) -> void:
 	var hair: Material = mats["hair"]
 	# cap over the cranium (shifted back so the face stays clear)
 	_loft(head, [
@@ -1058,7 +1058,7 @@ static func _build_cape(torso: Node3D, spec: Dictionary, mats: Dictionary) -> vo
 		_sp(cape, 0.02, mats["gem"], Vector3(s * 0.13, 0.047, 0.07))
 
 
-static func _build_quiver(torso: Node3D, spec: Dictionary, mats: Dictionary, bw: float) -> void:
+static func _build_quiver(torso: Node3D, _spec: Dictionary, mats: Dictionary, _bw: float) -> void:
 	var q := Node3D.new()
 	q.position = Vector3(0.115, 0.27, -0.16)
 	q.rotation_degrees = Vector3(8, 0, -20)

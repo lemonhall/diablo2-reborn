@@ -54,7 +54,7 @@ func on_enter_game() -> void:
 	hud.automap = false
 	if int(Game.character.get("level", 1)) <= 2 and int(Game.character.get("skill_points", 0)) > 0 and (Game.character.get("skills", {}) as Dictionary).is_empty():
 		hud.add_message("提示：按 T 打开技能面板，用初始技能点学习第一个技能；按 1-4 喝腰带上的药水。")
-	for m in hud.messages:
+	for _m in hud.messages:
 		pass
 
 

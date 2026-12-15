@@ -18,7 +18,6 @@ var manifest: Dictionary = {}
 var icon_size: int = 64
 var _tex: Dictionary = {}
 var _icons: Dictionary = {}
-var _anim_tex: Dictionary = {}
 
 
 func _ready() -> void:

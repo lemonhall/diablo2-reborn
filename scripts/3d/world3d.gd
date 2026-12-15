@@ -362,7 +362,7 @@ func find_path(from: Vector3, to: Vector3) -> Array:
 
 
 func _place_area_props() -> void:
-	var w: int = map.w
+	var _w: int = map.w
 	for i in map.props.size():
 		var p: Dictionary = map.props[i]
 		if bool(p.get("remove", false)):
@@ -673,7 +673,7 @@ func _make_world_label(text: String, color: Color, height: float) -> Label3D:
 	return l
 
 
-func _make_wall_mesh(style: String, variant: int) -> Node3D:
+func _make_wall_mesh(style: String, _variant: int) -> Node3D:
 	var root := Node3D.new()
 	var file := "brick_" + style
 	if style == "catacomb":
@@ -907,7 +907,7 @@ func _spawn_area_monsters() -> void:
 			uniq_n = 0
 		else:
 			uniq_n = mini(uniq_n, 1)
-	for u in uniq_n:
+	for _u in uniq_n:
 		if idx >= tiles.size():
 			break
 		var t2: Vector2i = tiles[idx]; idx += 1
@@ -1088,13 +1088,13 @@ func _make_champion(a: Actor) -> void:
 		a.name_label.position.y = a.height + 0.55
 
 
-func _make_unique(a: Actor, type_id: String) -> void:
+func _make_unique(a: Actor, _type_id: String) -> void:
 	a.unique = true
 	a.display_name = str(MonstersDB.UNIQUE_NAMES[rng.randi_range(0, MonstersDB.UNIQUE_NAMES.size() - 1)])
 	a.unique_title = str(MonstersDB.UNIQUE_TITLES[rng.randi_range(0, MonstersDB.UNIQUE_TITLES.size() - 1)])
 	var n_aff := rng.randi_range(1, 2)
 	var keys := MonstersDB.AFFIXES.keys()
-	for k in n_aff:
+	for _k in n_aff:
 		var aff: String = str(keys[rng.randi_range(0, keys.size() - 1)])
 		if aff in a.affixes:
 			continue
@@ -1529,7 +1529,7 @@ func _hero_move_to(pos: Vector3, fresh_click: bool = true) -> void:
 	_hero_move_towards(pos, fresh_click)
 
 
-func _hero_move_towards(pos: Vector3, fresh: bool) -> void:
+func _hero_move_towards(pos: Vector3, _fresh: bool) -> void:
 	var free_pos := pos
 	var t := world_to_tile(pos)
 	if not _tile_free(t.x, t.y):
@@ -1826,7 +1826,7 @@ func _chance_to_hit(ar: float, defense: float, alvl: int, dlvl: int) -> float:
 	return clampf(r, 0.05, 0.95)
 
 
-func monster_resist(a: Actor, element: String) -> float:
+func monster_resist(a: Actor, _element: String) -> float:
 	var r := 0.0
 	if a.affixes.has("magic_resistant"):
 		r += 40.0
@@ -1942,7 +1942,7 @@ func _apply_damage(src: Actor, dst: Actor, dmg: Dictionary, opts: Dictionary = {
 		curse_res = monster_resist(dst, "")
 	# aura conviction on hero
 	if is_hero_src and hero.active_aura == "conviction":
-		var sk: Dictionary = SkillsDB.SKILLS.get("conviction", {})
+		var _sk: Dictionary = SkillsDB.SKILLS.get("conviction", {})
 		var lvl := Game.skill_level("conviction")
 		var vals := SkillsDB.raw_values("conviction", lvl, Game.base_skill_levels())
 		if dst.dist_to(hero.position) <= float(vals.get("radius", 0.0)) / 40.0 + 2.0:
@@ -2098,9 +2098,10 @@ func _raw_damage(src: Actor, dst: Actor, amount: float, element: String, opts: D
 		elif dst.team != 3:
 			_floating_text(dst, str(int(round(amount))), Color(1.0, 0.95, 0.85), 0.85 if amount < 30 else 1.0)
 		if dst.team != 0:
-			dst.model.hit_flash() if dst.model else null
-		else:
-			model_flash_hero()
+			if dst.model:
+				dst.model.hit_flash()
+			else:
+				model_flash_hero()
 	if dst.team == 0:
 		_sync_hero_fields()
 		_damage_flash(minf(0.8, amount / maxf(1.0, dst.max_hp) * 1.5 + 0.15))
@@ -2133,7 +2134,7 @@ func _floating_text(a: Actor, text: String, color: Color, size: float = 0.9, big
 	FX3D.damage_text(fx_root, pos, text, color, size, big)
 
 
-func _on_monster_damaged_visual(a: Actor) -> void:
+func _on_monster_damaged_visual(_a: Actor) -> void:
 	pass
 
 
@@ -2251,7 +2252,7 @@ func hero_basic_attack(target: Actor) -> bool:
 	hero.attack_cd = cd
 	hero.face_point(target.position)
 	hero.model.play_action("attack", minf(0.45, cd * 0.8), style)
-	var hit_pos: Vector3 = target.position + Vector3(0, target.height * 0.5, 0)
+	var _hit_pos: Vector3 = target.position + Vector3(0, target.height * 0.5, 0)
 	if style == "bow":
 		Audio.sfx("arrow", 0.08)
 		_schedule(0.12, func():
@@ -2429,7 +2430,7 @@ func _update_hero_aura(delta: float) -> void:
 		hero.active_aura = ""
 		Game.clear_runtime_mods("aura")
 		return
-	var sk: Dictionary = SkillsDB.SKILLS.get(sid, {})
+	var _sk: Dictionary = SkillsDB.SKILLS.get(sid, {})
 	var lvl := Game.skill_level(sid)
 	var vals := SkillsDB.raw_values(sid, lvl, Game.base_skill_levels())
 	hero.aura_targets_t -= delta
@@ -2608,7 +2609,8 @@ func _make_projectile_visual(fx: String, dirv: Vector3, extra: Dictionary = {}) 
 		root.add_child(trail)
 	var l := FX3D.add_light(root, light_col, 0.9, 4.5, Vector3.ZERO, 0.0)
 	root.set_meta("light", l)
-	root.rotate_y(atan2(dirv.x, dirv.z)) if kind != "mesh" else null
+	if kind != "mesh":
+		root.rotate_y(atan2(dirv.x, dirv.z))
 	return root
 
 
@@ -2750,8 +2752,8 @@ func _ground_fx_tick(g: Dictionary) -> void:
 				dmg_v = minf(dmg_v, 2500.0 * (1.0 + radius * 0.2))
 			if dmg_v > 0.0:
 				_raw_damage(src, a, dmg_v, "fire" if mode == "corpse" else "lightning", {})
-				if not a.is_dead:
-					_apply_status(a, "stun", 0.25, 0.0) if mode == "corpse" else null
+				if not a.is_dead and mode == "corpse":
+					_apply_status(a, "stun", 0.25, 0.0)
 		return
 	_aoe_damage(src, pos, radius, g["dmg"], opts, [2] if int(g["team"]) == 0 else [0, 1])
 	if bool(g.get("pulse_fx", true)):
@@ -2777,7 +2779,7 @@ func _add_ground_fx(cfg: Dictionary) -> void:
 	ground_fx.append(cfg)
 
 
-func _fx_ground_visual(kind: String, pos: Vector3, radius_m: float, col: Color, duration: float) -> Node3D:
+func _fx_ground_visual(kind: String, pos: Vector3, radius_m: float, col: Color, _duration: float) -> Node3D:
 	var root := Node3D.new()
 	fx_root.add_child(root)
 	root.position = pos
@@ -2809,7 +2811,7 @@ func _fx_ground_visual(kind: String, pos: Vector3, radius_m: float, col: Color, 
 	return root
 
 
-func _make_fire_patch_visual(radius_m: float, col: Color) -> Node3D:
+func _make_fire_patch_visual(radius_m: float, _col: Color) -> Node3D:
 	var root := Node3D.new()
 	var p := FX3D.make_particles("p_fire_0.png", 36, 0.8, 0.3, 1.1, 0.5, 1.0, FX3D.gradient_ramp([Color(1.0, 0.9, 0.55, 0.0), Color(1.0, 0.75, 0.35, 0.9), Color(1.0, 0.4, 0.12, 0.7), Color(0.3, 0.08, 0.03, 0.0)], [0.0, 0.15, 0.6, 1.0]), 25.0, Vector3(0, 1.4, 0), true, radius_m * 0.7)
 	p.position = Vector3(0, 0.1, 0)
@@ -2840,7 +2842,7 @@ func _roll_drops(a: Actor) -> void:
 		if rng.randf() < 0.4:
 			pid = pid.replace("heal", "mana")
 		_drop_item_at(ItemGen.make_consumable(pid), a.position + Vector3(rng.randf_range(-1.2, 1.2), 0, rng.randf_range(-1.2, 1.2)))
-	for i in n_items:
+	for _i in n_items:
 		var it := ItemGen.make_random(lvl + rng.randi_range(-1, 2), [], rng, mf)
 		if it.is_empty():
 			continue
@@ -2960,7 +2962,7 @@ func _label_node(text: String, color: Color, size: float = 1.0) -> Label3D:
 	return l
 
 
-func _update_world_items(delta: float) -> void:
+func _update_world_items(_delta: float) -> void:
 	# auto pickup gold & labels visibility
 	var keep: Array = []
 	for it in world_items:
@@ -3085,7 +3087,7 @@ func open_town_portal() -> void:
 
 
 func _find_nearby_free(pos: Vector3, dist: float) -> Vector3:
-	for k in 12:
+	for _k in 12:
 		var a := rng.randf_range(0.0, TAU)
 		var p := pos + Vector3(cos(a) * dist, 0, sin(a) * dist)
 		var t := world_to_tile(p)
@@ -3164,7 +3166,7 @@ func _update_actors(delta: float) -> void:
 	# separation
 	_separate_actors()
 	# spin/charge states for hero handled in tick; actors may have charge/spin too
-	var remove_list: Array = []
+	var _remove_list: Array = []
 	for a in actors:
 		if a == null or not is_instance_valid(a):
 			continue
@@ -3173,7 +3175,7 @@ func _update_actors(delta: float) -> void:
 			a.spin_tick -= delta
 			if a.spin_tick <= 0.0:
 				a.spin_tick = 0.18
-				var d: Dictionary = a.type_def
+				var _d: Dictionary = a.type_def
 				if a.team == 0:
 					pass
 				else:
@@ -3217,7 +3219,7 @@ func _separate_actors() -> void:
 
 
 func _update_bars(delta: float) -> void:
-	var hov: Actor = null
+	var _hov: Actor = null
 	if hero != null:
 		var reveal: bool = alt_down or bool(Game.settings.get("always_labels", false))
 		for a in actors:
@@ -3271,7 +3273,7 @@ func monster_nova(a: Actor, element: String, radius_m: float, mult: float = 1.0)
 
 
 func monster_summon(a: Actor, type_id: String, count: int) -> void:
-	for i in count:
+	for _i in count:
 		var t := world_to_tile(a.position)
 		var tries := 0
 		var spot := t
@@ -3294,7 +3296,7 @@ func monster_teleport_near(a: Actor) -> void:
 	if hero == null:
 		return
 	var base := world_to_tile(hero.position)
-	for k in 20:
+	for _k in 20:
 		var nx := base.x + rng.randi_range(-5, 5); var ny := base.y + rng.randi_range(-5, 5)
 		if _tile_free(nx, ny) and Vector2(nx - base.x, ny - base.y).length() >= 2.5 and Vector2(nx - base.x, ny - base.y).length() <= 6.0:
 			_fx_explosion(a.position, 1.2, Color(0.7, 0.4, 1.0), "magic")
@@ -3305,7 +3307,7 @@ func monster_teleport_near(a: Actor) -> void:
 			return
 
 
-func monster_beam(a: Actor, target: Actor, element: String, mult: float = 1.0, beam_width: float = 0.6) -> void:
+func monster_beam(a: Actor, target: Actor, element: String, mult: float = 1.0, _beam_width: float = 0.6) -> void:
 	if target == null or target.is_dead:
 		return
 	var fromv: Vector3 = a.position + Vector3(0, a.height * 0.65, 0)
@@ -3718,8 +3720,8 @@ func _debug_spawn_mobs_near_hero(n: int) -> void:
 		pool = ["fallen"]
 	var ht: Vector2i = world_to_tile(hero.position)
 	var spawned := 0
-	for k in n:
-		for tries in 30:
+	for _k in n:
+		for _tries in 30:
 			var ox: int = rng.randi_range(2, 4) * (1 if rng.randf() < 0.5 else -1)
 			var oy: int = rng.randi_range(2, 3) * (1 if rng.randf() < 0.5 else -1)
 			var nx: int = ht.x + ox
@@ -3778,7 +3780,7 @@ func _hero_whirlwind_tick(delta: float) -> void:
 		hero.model.set_move(0.0)
 
 
-func start_hero_charge(target: Actor, vals: Dictionary, skill_id: String) -> void:
+func start_hero_charge(target: Actor, _vals: Dictionary, skill_id: String) -> void:
 	if target == null or not is_instance_valid(target):
 		return
 	var dist: float = hero.dist_to(target.position)
@@ -4047,7 +4049,7 @@ func _quest_monster_hooks(a: Actor) -> void:
 	if a.id == "the_countess":
 		var lo: int = diff * 8
 		var hi2: int = mini(lo + rng.randi_range(5, 9), ItemsDB.RUNE_ORDER.size() - 1)
-		for i in rng.randi_range(2, 3):
+		for _i in rng.randi_range(2, 3):
 			var ridx: int = clampi(rng.randi_range(lo, hi2), 0, ItemsDB.RUNE_ORDER.size() - 1)
 			_drop_item_at(ItemGen.make_rune(str(ItemsDB.RUNE_ORDER[ridx]).replace("rune_", "")), a.position + Vector3(rng.randf_range(-1.2, 1.2), 0, rng.randf_range(-1.2, 1.2)))
 		message.emit("女伯爵掉落了符文。")

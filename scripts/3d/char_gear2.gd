@@ -33,7 +33,7 @@ static func _wrap_grip(hand: Node3D, leather: Material, y0: float, y1: float, r:
 		_torus(hand, r * 0.94, r * 1.1, leather, Vector3(0, minf(y0, y1) + (i + 0.5) * absf(y1 - y0) / maxf(1.0, float(n)), 0))
 
 
-static func build_weapon(model: ActorModel, spec: Dictionary, hand_r: Node3D, hand_l: Node3D, mats: Dictionary) -> void:
+static func build_weapon(_model: ActorModel, spec: Dictionary, hand_r: Node3D, hand_l: Node3D, mats: Dictionary) -> void:
 	var w: String = str(spec.get("weapon", "none"))
 	if w == "none":
 		return
@@ -123,7 +123,7 @@ static func build_weapon(model: ActorModel, spec: Dictionary, hand_r: Node3D, ha
 				_sp(hand, 0.025, wood, Vector3(-0.04, -L3 * 0.96, -0.03))
 				_torus(hand, 0.05, 0.075, dark, Vector3(0, -L3 - 0.04, 0))
 			else:
-				var hw: float = 0.17
+				var _hw: float = 0.17
 				_box(hand, Vector3(0.15, 0.17, 0.36), steel, Vector3(0, hy2, 0))
 				_box(hand, Vector3(0.17, 0.06, 0.08), dark, Vector3(0, hy2, 0.17))
 				_box(hand, Vector3(0.17, 0.06, 0.08), dark, Vector3(0, hy2, -0.17))
@@ -186,7 +186,7 @@ static func build_weapon(model: ActorModel, spec: Dictionary, hand_r: Node3D, ha
 			pass
 
 
-static func build_offhand(model: ActorModel, spec: Dictionary, fore_l: Node3D, hand_l: Node3D, mats: Dictionary, rig: Dictionary = {}) -> void:
+static func build_offhand(_model: ActorModel, spec: Dictionary, fore_l: Node3D, _hand_l: Node3D, mats: Dictionary, rig: Dictionary = {}) -> void:
 	var off: String = str(spec.get("offhand", "none"))
 	if off == "none" or off == "":
 		return

@@ -82,7 +82,7 @@ static func _apply_affixes(it: Dictionary, ilvl: int, rng: RandomNumberGenerator
 	var req_lvl: int = int(it["lvl"])
 	var pre := _eligible_affixes(kind, ilvl, "prefix")
 	var suf := _eligible_affixes(kind, ilvl, "suffix")
-	for i in n_prefix:
+	for _i in n_prefix:
 		if pre.is_empty():
 			break
 		var aff: Dictionary = pre[rng.randi_range(0, pre.size() - 1)]
@@ -95,7 +95,7 @@ static func _apply_affixes(it: Dictionary, ilvl: int, rng: RandomNumberGenerator
 			it["prefix"] = aff["name"]
 		else:
 			it["prefix"] = aff["name"] + it["prefix"]
-	for i in n_suffix:
+	for _i in n_suffix:
 		if suf.is_empty():
 			break
 		var aff2: Dictionary = suf[rng.randi_range(0, suf.size() - 1)]
@@ -682,11 +682,11 @@ static func _candy_pool() -> Array:
 	]
 
 
-static func _roll_candy_mods(it: Dictionary, ilvl: int, rng: RandomNumberGenerator, n: int, scale: float) -> Array:
+static func _roll_candy_mods(it: Dictionary, _ilvl: int, rng: RandomNumberGenerator, n: int, scale: float) -> Array:
 	var pool: Array = _candy_pool()
 	var used: Array = []
 	var prefixes: Array = []
-	for i in n:
+	for _i in n:
 		var a: Dictionary = pool[rng.randi_range(0, pool.size() - 1)]
 		if used.has(a["stat"]):
 			continue

@@ -110,7 +110,7 @@ static func _build_humanoid(spec: Dictionary, tint: Color, scale_override: float
 	var bone_c: Color = spec.get("skin", Color(0.74, 0.7, 0.62))
 	var bone_m := MatLib.detail("bone", _tc(bone_c, tint), 0.72, 0.0, 1.5, 1.0)
 	var glow_c: Color = spec.get("glow", Color(0.6, 0.8, 1.0))
-	var glow_m := MatLib.glow(glow_c, 3.2)
+	var _glow_m := MatLib.glow(glow_c, 3.2)
 	var eye_c: Color = spec.get("eye_glow", Color(0.03, 0.025, 0.02))
 	var eye_m: Material = MatLib.glow(eye_c, 2.6) if spec.has("eye_glow") else MatLib.solid(Color(0.035, 0.03, 0.03), 0.4)
 	# ---------------- rig
@@ -406,11 +406,11 @@ static func wood_mat() -> StandardMaterial3D:
 	return MatLib.detail("leather", Color(0.36, 0.26, 0.16), 0.85, 0.0, 1.6, 1.2)
 
 
-static func _build_weapon(model: ActorModel, spec: Dictionary, hand_r: Node3D, hand_l: Node3D) -> void:
+static func _build_weapon(_model: ActorModel, spec: Dictionary, hand_r: Node3D, hand_l: Node3D) -> void:
 	var w: String = str(spec.get("weapon", "none"))
 	if w == "none":
 		return
-	var tint := Color.WHITE
+	var _tint := Color.WHITE
 	var metal_c: Color = spec.get("metal", Color(0.62, 0.64, 0.72))
 	var trim_c: Color = spec.get("trim", Color(0.8, 0.66, 0.34))
 	var rusty := bool(spec.get("rusty", false))
@@ -420,7 +420,7 @@ static func _build_weapon(model: ActorModel, spec: Dictionary, hand_r: Node3D, h
 	var wood := MatLib.detail("leather", Color(0.32, 0.22, 0.13), 0.85, 0.0, 1.8, 1.2)
 	var glow_c: Color = spec.get("glow", Color(0.5, 0.75, 1.0))
 	var hand := hand_r
-	var bs := 1.0
+	var _bs := 1.0
 	if w == "bow":
 		hand = hand_l
 	if w == "staff" or w == "wand":
@@ -491,12 +491,12 @@ static func _build_weapon(model: ActorModel, spec: Dictionary, hand_r: Node3D, h
 			pass
 
 
-static func _build_offhand(model: ActorModel, spec: Dictionary, fore_l: Node3D, hand_l: Node3D, metal_m: Material, trim_m: Material, cloth_m: Material, leather_m: Material, wood: Material) -> void:
+static func _build_offhand(_model: ActorModel, spec: Dictionary, fore_l: Node3D, _hand_l: Node3D, _metal_m: Material, trim_m: Material, _cloth_m: Material, _leather_m: Material, _wood: Material) -> void:
 	var off: String = str(spec.get("offhand", "none"))
 	if off == "none" or off == "":
 		return
 	var tint := Color.WHITE
-	var shield_c: Color = spec.get("primary", Color(0.4, 0.25, 0.15))
+	var _shield_c: Color = spec.get("primary", Color(0.4, 0.25, 0.15))
 	var metal_c: Color = spec.get("metal", Color(0.62, 0.64, 0.72))
 	var steel := MatLib.detail("metal", metal_c, 0.4, 0.78, 2.0)
 	var rusty := bool(spec.get("rusty", false))

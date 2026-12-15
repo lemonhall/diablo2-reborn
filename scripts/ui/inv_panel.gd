@@ -249,7 +249,7 @@ func _drop_held(h: Dictionary) -> void:
 		return
 	var it: Dictionary = held["item"]
 	var src: String = str(held.get("src", "inv"))
-	var hb: int = int(held.get("belt_idx", -1))
+	var _hb: int = int(held.get("belt_idx", -1))
 	var ok := false
 	var hkind: String = str(h.get("kind", ""))
 	var held_bkind: String = str(ItemGen.base_of(it).get("kind", ""))

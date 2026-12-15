@@ -323,7 +323,7 @@ func _build_stock() -> void:
 		stock.append(ItemGen.make_consumable("potion_rejuv", 1))
 		stock.append(ItemGen.make_consumable("scroll_tp", 3))
 		stock.append(ItemGen.make_consumable("scroll_id", 3))
-		for i in 6:
+		for _i in 6:
 			var it := ItemGen.make_random(lvl + rng.randi_range(-1, 2), [], rng, 30.0)
 			if not it.is_empty():
 				if rng.randf() < 0.55:
@@ -333,7 +333,7 @@ func _build_stock() -> void:
 		stock.append(ItemGen.make_consumable(tiers[ti], 1))
 		stock.append(ItemGen.make_consumable(mtiers[ti], 1))
 		stock.append(ItemGen.make_consumable("scroll_tp", 2))
-		for i in 8:
+		for _i in 8:
 			var it2 := ItemGen.make_random(lvl + rng.randi_range(-1, 2), [], rng, 10.0)
 			if not it2.is_empty():
 				if rng.randf() < 0.35:

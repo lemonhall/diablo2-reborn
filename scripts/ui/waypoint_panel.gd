@@ -66,7 +66,7 @@ func refresh() -> void:
 		by_act[act].append(a)
 	var last_act := -1
 	for act in by_act.keys():
-		var a2: Dictionary = WorldDB.area(str(by_act[act][0]["id"]))
+		var _a2: Dictionary = WorldDB.area(str(by_act[act][0]["id"]))
 		if act != last_act:
 			var h := UITheme.label("第 %s 幕 · %s" % [_cn_num(int(act)), str(WorldDB.ACT_NAMES.get(int(act), ""))], 20, UITheme.GOLD_HI, "serif_bold")
 			list_vb.add_child(h)
