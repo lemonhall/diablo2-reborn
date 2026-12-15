@@ -820,18 +820,26 @@ func _run_autotest() -> void:
 	var loot_hidden := false
 	if not loot_entry.is_empty() and loot_entry.get("label", null) != null:
 		loot_hidden = not bool(loot_entry["label"].visible)
-	# monster names revealed while the setting (or Alt) is on
+	# monster names revealed while the setting (or Alt) is on (move a normal monster next to hero for determinism)
 	var witness: Actor = null
-	Game.settings["always_labels"] = true
-	world._update_bars(0.016)
 	for ea2 in world.actors:
-		if ea2 != null and is_instance_valid(ea2) and ea2.team == 2 and not ea2.is_dead and not ea2.unique and not ea2.boss and not ea2.champion and world.hero.dist_to(ea2.position) < 28.0:
+		if ea2 != null and is_instance_valid(ea2) and ea2.team == 2 and not ea2.is_dead and not ea2.unique and not ea2.boss and not ea2.champion:
 			witness = ea2
 			break
+	var witness_pos := Vector3.ZERO
+	if witness != null:
+		witness_pos = witness.position
+		witness.position = world.hero.position + Vector3(3.0, 0, 0.5)
+		witness.home = witness.position
+	Game.settings["always_labels"] = true
+	world._update_bars(0.016)
 	var reveal_ok: bool = witness != null and witness.name_label != null and witness.name_label.visible
 	Game.settings["always_labels"] = false
 	world._update_bars(0.016)
 	var hide_ok: bool = witness != null and witness.name_label != null and not witness.name_label.visible
+	if witness != null:
+		witness.position = witness_pos
+		witness.home = witness_pos
 	Game.settings["always_labels"] = old_always
 	var col_magic: Color = ItemGen.rarity_color(loot_it)
 	var col_norm: Color = ItemGen.rarity_color(ItemGen.base_item("short_sword"))
@@ -840,6 +848,33 @@ func _run_autotest() -> void:
 		world.world_items.erase(loot_entry)
 		if loot_entry.get("node", null) != null:
 			loot_entry["node"].queue_free()
+	# ---------- skill panel: tree tabs & necromancer summoning
+	Game.new_character("necromancer", "召唤测试", false)
+	Game.current_slot = 9
+	Game.recalc_stats(true)
+	game_ui.open_panel("skill")
+	await _wait_frames(2)
+	var sp: Control = game_ui.panels.get("skill", null)
+	var tab_ok := false
+	var raise_learnable := false
+	var req_ok := false
+	if sp != null:
+		sp.call("_on_tab", 1)
+		await _wait_frames(1)
+		var tab_sid: String = str(sp.get("selected_skill"))
+		tab_ok = str(SkillsDB.SKILLS.get(tab_sid, {}).get("tree", "")) == "summoning"
+		sp.call("_on_select", "raise_skeleton")
+		await _wait_frames(1)
+		var lb = sp.get("learn_btn")
+		if lb is Button:
+			raise_learnable = not (lb as Button).disabled
+		sp.call("_on_select", "clay_golem")
+		await _wait_frames(1)
+		var rq = sp.get("detail_req")
+		if rq is Label:
+			req_ok = (rq as Label).text.find("骷髅复生") >= 0
+	game_ui.close_panel("skill")
+	print("AUTOTEST skillpanel necro_tab=", tab_ok, " raise_learnable=", raise_learnable, " req_text=", req_ok)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9

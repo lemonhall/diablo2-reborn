@@ -10,6 +10,8 @@ var trees: Array = []
 var tree_idx := 0
 var selected_skill := ""
 var tabs: Array = []
+var tab_row: HBoxContainer
+var _cls := ""
 var grid: GridContainer
 var detail_icon: TextureRect
 var detail_name: Label
@@ -56,17 +58,12 @@ func _ready() -> void:
 	close.pressed.connect(func(): ui.close_panel("skill"))
 	top.add_child(close)
 	# tabs row
-	var tab_row := HBoxContainer.new()
+	tab_row = HBoxContainer.new()
 	tab_row.add_theme_constant_override("separation", 6)
 	vb.add_child(tab_row)
-	var cls: String = str(Game.character["cls"])
-	trees = ClassesDB.CLASSES[cls]["trees"]
-	for ti in trees.size():
-		var b := UITheme.small_button(str(trees[ti]["name"]), 17, 190, 36)
-		b.focus_mode = Control.FOCUS_NONE
-		b.pressed.connect(_on_tab.bind(ti))
-		tab_row.add_child(b)
-		tabs.append(b)
+	_cls = str(Game.character.get("cls", ""))
+	trees = ClassesDB.CLASSES[_cls]["trees"]
+	_rebuild_tabs()
 	# body
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 22)
@@ -172,10 +169,24 @@ func _ready() -> void:
 	rvb.add_child(hint_label)
 
 
+func _rebuild_tabs() -> void:
+	for ch in tab_row.get_children():
+		ch.queue_free()
+	tabs.clear()
+	for ti in trees.size():
+		var b := UITheme.small_button(str(trees[ti]["name"]), 17, 190, 36)
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(_on_tab.bind(ti))
+		tab_row.add_child(b)
+		tabs.append(b)
+
+
 func _on_tab(ti: int) -> void:
 	tree_idx = ti
 	selected_skill = str(trees[ti]["skills"][0])
 	_grid_sig = ""
+	refresh()
+	Audio.sfx("ui_click", 0.05, -8.0)
 
 
 func _on_select(sid: String) -> void:
@@ -222,6 +233,14 @@ func refresh() -> void:
 	if not Game.has_character:
 		return
 	var c: Dictionary = Game.character
+	var cls_now: String = str(c.get("cls", ""))
+	if cls_now != _cls and ClassesDB.CLASSES.has(cls_now):
+		_cls = cls_now
+		trees = ClassesDB.CLASSES[cls_now]["trees"]
+		tree_idx = 0
+		selected_skill = ""
+		_grid_sig = ""
+		_rebuild_tabs()
 	points_label.text = "剩余技能点：%d" % int(c["skill_points"])
 	for ti in tabs.size():
 		var tb: Button = tabs[ti]
@@ -280,7 +299,10 @@ func refresh() -> void:
 	var req_txt := "需要等级 %d" % int(sk["lvl"])
 	if sk["req"] is Array:
 		for pr in sk["req"]:
-			req_txt += " · %s %d 级" % [str(SkillsDB.SKILLS[pr[0]]["name"]), int(pr[1])]
+			if pr is Array:
+				req_txt += " · 需先学 %s %d 级" % [str(SkillsDB.SKILLS.get(str(pr[0]), {}).get("name", str(pr[0]))), int(pr[1])]
+			else:
+				req_txt += " · 需先学 %s" % str(SkillsDB.SKILLS.get(str(pr), {}).get("name", str(pr)))
 	detail_req.text = req_txt
 	var show_lvl: int = maxi(1, lvl2)
 	var desc_txt: String = SkillsDB.describe(selected_skill, show_lvl)
