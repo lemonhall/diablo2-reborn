@@ -18,15 +18,21 @@ static func update(world: World3DGame, a: Actor, delta: float) -> void:
 		a.cooldowns[k] = float(a.cooldowns[k]) - delta
 		if float(a.cooldowns[k]) <= 0.0:
 			a.cooldowns.erase(k)
-	# frozen aura style passive
-	if a.abilities.has("freeze_aura") and not hero.is_dead and a.dist_to(hero.position) < 6.5:
+	# frozen aura style passive: chills the hero and any nearby ally
+	if a.abilities.has("freeze_aura"):
 		a.cooldowns["fa"] = float(a.cooldowns.get("fa", 0.0)) - delta
 		if float(a.cooldowns["fa"]) <= 0.0:
 			a.cooldowns["fa"] = 1.0
-			world._apply_status(hero, "chill", 1.4, 25.0)
+			for o in _targets_of(world):
+				if a.dist_to(o.position) < 6.5:
+					world._apply_status(o, "chill", 1.4, 25.0)
+	# current threat (hero is the fallback for flee / fear directions)
+	var cur: Actor = _valid_target(a.target)
+	if cur == null:
+		cur = hero
 	# fear / fleeing
 	if a.has_status("fear") or a.flee_t > 0.0:
-		var away: Vector3 = a.position - hero.position
+		var away: Vector3 = a.position - cur.position
 		away.y = 0.0
 		if away.length() < 0.5:
 			away = Vector3(randf_range(-1, 1), 0, randf_range(-1, 1))
@@ -46,24 +52,30 @@ static func update(world: World3DGame, a: Actor, delta: float) -> void:
 	elif a.abilities.has("flee") and a.flee_t <= 0.0 and a.target == null and hero.dist_to(a.position) < 3.0:
 		if randf() < 0.4 * delta:
 			a.flee_t = 1.5
-	var dh: float = a.dist_to(hero.position)
 	if a.aggro_cd > 0.0:
 		a.aggro_cd -= delta
-	# aggro (no aggro through walls, and a short calm-down after losing the hero)
-	if a.state == "idle":
-		if dh <= a.aggro_range and not hero.is_dead and a.aggro_cd <= 0.0 and (a.boss or _has_los(world, a.position, hero.position)):
-			a.state = "chase"
-			a.target = hero
-			_alert_pack(world, a)
-			if a.model and a.model.kind == "humanoid":
-				Audio.sfx("growl1" if randf() < 0.5 else "growl2", 0.15, -16.0)
-		else:
-			a.path.clear()
-			return
-	if a.target == null or not is_instance_valid(a.target) or a.target.is_dead:
-		a.target = hero
-	if a.state == "idle":
+	# validate the current target, otherwise pick the nearest enemy (hero / allies)
+	var tgt: Actor = _valid_target(a.target)
+	if tgt == null:
+		a.target = null
+		if a.aggro_cd <= 0.0:
+			var cand: Actor = _nearest_target(world, a, a.aggro_range)
+			if cand != null and (a.boss or _has_los(world, a.position, cand.position)):
+				tgt = cand
+				a.target = tgt
+				if a.state == "idle":
+					a.state = "chase"
+					_alert_pack(world, a, tgt)
+					if a.model and a.model.kind == "humanoid":
+						Audio.sfx("growl1" if randf() < 0.5 else "growl2", 0.15, -16.0)
+	if tgt == null:
+		a.path.clear()
+		if a.state != "idle":
+			a.state = "idle"
 		return
+	if a.state == "idle":
+		a.state = "chase"
+	var dh: float = a.dist_to(tgt.position)
 	# give up once lured too far from home, then calm down before re-aggroing
 	var leash: float = 20.0
 	if a.boss:
@@ -81,7 +93,7 @@ static func update(world: World3DGame, a: Actor, delta: float) -> void:
 	a.special_t -= delta
 	if a.special_t <= 0.0 and not a.abilities.is_empty() and dh < 15.0 and a.can_act():
 		a.special_t = randf_range(1.8, 3.6)
-		_try_special(world, a, hero)
+		_try_special(world, a, tgt)
 	# normal attack AI
 	if not a.can_act():
 		if a.model:
@@ -89,16 +101,16 @@ static func update(world: World3DGame, a: Actor, delta: float) -> void:
 		return
 	if a.is_ranged:
 		var ideal: float = minf(a.attack_range * 0.85, 10.0)
-		if dh > ideal or not _has_los(world, a.position, hero.position):
+		if dh > ideal or not _has_los(world, a.position, tgt.position):
 			a.repath_t -= delta
 			if a.repath_t <= 0.0 or a.path.is_empty():
 				a.repath_t = 0.45
-				world._move_actor_to(a, hero.position, true)
+				world._move_actor_to(a, tgt.position, true)
 		else:
 			a.path.clear()
-			a.face_point(hero.position)
+			a.face_point(tgt.position)
 			if a.attack_cd <= 0.0:
-				_monster_ranged_attack(world, a, hero)
+				_monster_ranged_attack(world, a, tgt)
 	else:
 		var reach: float = 1.7 + (a.radius) * 0.6
 		if a.boss:
@@ -107,16 +119,66 @@ static func update(world: World3DGame, a: Actor, delta: float) -> void:
 			a.repath_t -= delta
 			if a.repath_t <= 0.0 or a.path.is_empty():
 				a.repath_t = 0.36
-				world._move_actor_to(a, hero.position, true)
+				world._move_actor_to(a, tgt.position, true)
 		else:
 			a.path.clear()
-			a.face_point(hero.position)
+			a.face_point(tgt.position)
 			if a.attack_cd <= 0.0:
-				_monster_melee_attack(world, a, hero)
+				_monster_melee_attack(world, a, tgt)
 
 
-static func _alert_pack(world: World3DGame, a: Actor) -> void:
+static func _valid_target(t) -> Actor:
+	if t != null and t is Actor and is_instance_valid(t) and not t.is_dead and (t.team == 0 or t.team == 1):
+		return t
+	return null
+
+
+static func _targets_of(world: World3DGame) -> Array:
+	# the hero plus every living friendly actor (summons, mercenary)
+	var out: Array = []
+	var h: Actor = world.hero
+	if h != null and is_instance_valid(h) and not h.is_dead:
+		out.append(h)
+	for o in world.actors:
+		if o != null and is_instance_valid(o) and not o.is_dead and o.team == 1 and o != h:
+			out.append(o)
+	return out
+
+
+static func _nearest_target(world: World3DGame, a: Actor, max_range: float) -> Actor:
+	var best: Actor = null
+	var best_d: float = max_range
+	for o in _targets_of(world):
+		var d: float = a.dist_to(o.position)
+		if d < best_d:
+			best_d = d
+			best = o
+	return best
+
+
+static func on_attacked(world: World3DGame, a: Actor, attacker: Actor) -> void:
+	# a monster that gets hit turns on whoever hit it (hero, summon or mercenary)
+	if a == null or not is_instance_valid(a) or a.is_dead or a.team != 2:
+		return
+	if attacker == null or not is_instance_valid(attacker) or attacker.is_dead:
+		return
+	if attacker.team != 0 and attacker.team != 1:
+		return
+	if world.in_town:
+		return
+	a.target = attacker
+	if a.state == "idle" or a.state == "" or a.state == "dead":
+		a.state = "chase"
+		a.aggro_cd = 0.0
+		if a.model and a.model.kind == "humanoid":
+			Audio.sfx("growl1" if randf() < 0.5 else "growl2", 0.15, -16.0)
+	_alert_pack(world, a, attacker)
+
+
+static func _alert_pack(world: World3DGame, a: Actor, tgt: Actor = null) -> void:
 	var _fam: String = str(a.type_def.get("family", a.id))
+	if tgt == null or not is_instance_valid(tgt) or tgt.is_dead:
+		tgt = world.hero
 	for o in world.actors:
 		if o == null or not is_instance_valid(o) or o.is_dead or o.team != 2 or o == a:
 			continue
@@ -124,7 +186,7 @@ static func _alert_pack(world: World3DGame, a: Actor) -> void:
 			continue
 		if _same_family(a, o) and o.dist_to(a.position) < 4.0:
 			o.state = "chase"
-			o.target = world.hero
+			o.target = tgt
 
 
 static func _same_family(a: Actor, b: Actor) -> bool:
@@ -173,7 +235,7 @@ static func _monster_dmg(a: Actor) -> Dictionary:
 	return dmg
 
 
-static func _monster_melee_attack(world: World3DGame, a: Actor, hero: Actor) -> void:
+static func _monster_melee_attack(world: World3DGame, a: Actor, tgt: Actor) -> void:
 	a.attack_cd = a.attack_cd_base * a.attack_interval_mult() * randf_range(0.9, 1.12)
 	a.model.play_action("attack", minf(0.45, a.attack_cd_base * 0.75), "melee")
 	var reach: float = 2.8 + a.radius * 0.5 + (0.8 if a.boss else 0.0)
@@ -199,24 +261,24 @@ static func _monster_melee_attack(world: World3DGame, a: Actor, hero: Actor) -> 
 	world._schedule(delay, func():
 		if a == null or not is_instance_valid(a) or a.is_dead:
 			return
-		if hero == null or hero.is_dead:
+		if tgt == null or tgt.is_dead:
 			return
-		if a.dist_to(hero.position) > reach + 0.6:
+		if a.dist_to(tgt.position) > reach + 0.6:
 			return
-		a.face_point(hero.position)
-		var res: Dictionary = world._apply_damage(a, hero, dmg, opts)
+		a.face_point(tgt.position)
+		var res: Dictionary = world._apply_damage(a, tgt, dmg, opts)
 		if res.get("hit", false) and float(res.get("total", 0.0)) > 0.0:
 			if opts.has("monster_leech"):
 				a.hp = minf(a.max_hp, a.hp + float(res["total"]) * float(opts["monster_leech"]) / 100.0)
 				a.flash_bars()
-			if opts.has("mana_burn") and world.hero != null:
+			if opts.has("mana_burn") and world.hero != null and tgt == world.hero:
 				world._hero_lose_mana(float(res["total"]) * 0.6)
-			if opts.has("curse_hit") and world.hero != null:
+			if opts.has("curse_hit") and world.hero != null and tgt == world.hero:
 				world._apply_status(world.hero, "weaken", 5.0, 20.0)
 	)
 
 
-static func _monster_ranged_attack(world: World3DGame, a: Actor, hero: Actor) -> void:
+static func _monster_ranged_attack(world: World3DGame, a: Actor, tgt: Actor) -> void:
 	a.attack_cd = a.attack_cd_base * a.attack_interval_mult() * randf_range(0.9, 1.12)
 	a.model.play_action("attack", minf(0.45, a.attack_cd_base * 0.7), "bow" if a.proj_fx.begins_with("arrow") else "cast")
 	var fx: String = a.proj_fx if a.proj_fx != "" else "arrow"
@@ -230,12 +292,12 @@ static func _monster_ranged_attack(world: World3DGame, a: Actor, hero: Actor) ->
 	world._schedule(0.18, func():
 		if a == null or not is_instance_valid(a) or a.is_dead:
 			return
-		if hero == null or hero.is_dead:
+		if tgt == null or tgt.is_dead:
 			return
-		if not _has_los(world, a.position, hero.position):
+		if not _has_los(world, a.position, tgt.position):
 			return
 		var fromv: Vector3 = a.position + Vector3(0, a.height * 0.62, 0)
-		var dir_to: Vector3 = hero.position - a.position
+		var dir_to: Vector3 = tgt.position - a.position
 		dir_to.y = 0.0
 		dir_to = dir_to.normalized()
 		var base_ang: float = atan2(dir_to.x, dir_to.z)
@@ -264,8 +326,8 @@ static func _monster_ranged_attack(world: World3DGame, a: Actor, hero: Actor) ->
 	)
 
 
-static func _try_special(world: World3DGame, a: Actor, hero: Actor) -> void:
-	var dh: float = a.dist_to(hero.position)
+static func _try_special(world: World3DGame, a: Actor, tgt: Actor) -> void:
+	var dh: float = a.dist_to(tgt.position)
 	var cands: Array = []
 	for ab in a.abilities:
 		if ab in SPECIAL_ACTIVE and not a.cooldowns.has(ab):
@@ -293,26 +355,26 @@ static func _try_special(world: World3DGame, a: Actor, hero: Actor) -> void:
 		"lightning_beam":
 			if dh > 13.0:
 				return
-			world.monster_beam(a, hero, "lightning", 1.25)
+			world.monster_beam(a, tgt, "lightning", 1.25)
 			cd = 4.5
 		"poison_bolt":
 			if dh > 14.0:
 				return
 			var dmg: Dictionary = {"poison": [a.dmg[0] * 0.6, a.dmg[1] * 0.9]}
 			world._schedule(0.2, func():
-				if a == null or not is_instance_valid(a) or a.is_dead or hero == null or hero.is_dead:
+				if a == null or not is_instance_valid(a) or a.is_dead or tgt == null or tgt.is_dead:
 					return
-				world._spawn_projectile(a, "poison_orb", a.position + Vector3(0, a.height * 0.6, 0), hero, dmg, {"attack": false, "auto_hit": true, "poison_dur": 4.0}, null, 0.0, 0, 0.0, false, 20.0)
+				world._spawn_projectile(a, "poison_orb", a.position + Vector3(0, a.height * 0.6, 0), tgt, dmg, {"attack": false, "auto_hit": true, "poison_dur": 4.0}, null, 0.0, 0, 0.0, false, 20.0)
 			)
 			cd = 3.5
 		"fire_arrows":
 			if dh > 15.0:
 				return
-			world.monster_fire_projectile(a, "arrow_fire", hero, 0.9, "fire", [a.dmg[0] * 0.5, a.dmg[1] * 0.8])
+			world.monster_fire_projectile(a, "arrow_fire", tgt, 0.9, "fire", [a.dmg[0] * 0.5, a.dmg[1] * 0.8])
 			for k in 2:
 				world._schedule(0.25 * (k + 1), func():
-					if a != null and is_instance_valid(a) and not a.is_dead and hero != null and not hero.is_dead:
-						world.monster_fire_projectile(a, "arrow_fire", hero, 0.9, "fire", [a.dmg[0] * 0.5, a.dmg[1] * 0.8])
+					if a != null and is_instance_valid(a) and not a.is_dead and tgt != null and not tgt.is_dead:
+						world.monster_fire_projectile(a, "arrow_fire", tgt, 0.9, "fire", [a.dmg[0] * 0.5, a.dmg[1] * 0.8])
 				)
 			cd = 5.0
 		"skull_projectiles":
@@ -322,17 +384,18 @@ static func _try_special(world: World3DGame, a: Actor, hero: Actor) -> void:
 			for k in 5:
 				var _kk: int = k
 				world._schedule(0.08 * k, func():
-					if a == null or not is_instance_valid(a) or a.is_dead or hero == null or hero.is_dead:
+					if a == null or not is_instance_valid(a) or a.is_dead or tgt == null or tgt.is_dead:
 						return
 					var d2: Dictionary = {"magic": [a.dmg[0] * 0.5, a.dmg[1] * 0.8]}
-					world._spawn_projectile(a, "magic_orb", a.position + Vector3(0, a.height * 0.62, 0), hero, d2, {"attack": false, "auto_hit": true}, null, 0.0, 0, 0.0, false, 22.0)
+					world._spawn_projectile(a, "magic_orb", a.position + Vector3(0, a.height * 0.62, 0), tgt, d2, {"attack": false, "auto_hit": true}, null, 0.0, 0, 0.0, false, 22.0)
 				)
 			cd = 5.0
 		"mana_burn_nova":
 			if dh > 7.0:
 				return
 			world.monster_nova(a, "magic", 4.2, 0.7)
-			world._hero_lose_mana(hero.max_mana * 0.3)
+			if tgt == world.hero and world.hero != null:
+				world._hero_lose_mana(world.hero.max_mana * 0.3)
 			cd = 7.0
 		"teleport":
 			if dh < 5.0 or dh > 16.0:
@@ -342,13 +405,13 @@ static func _try_special(world: World3DGame, a: Actor, hero: Actor) -> void:
 		"charge":
 			if dh < 4.5 or dh > 13.0:
 				return
-			var dest: Vector3 = world._find_nearby_free(hero.position, 2.0)
+			var dest: Vector3 = world._find_nearby_free(tgt.position, 2.0)
 			world._fx_explosion(a.position, 1.4, Color(1.0, 0.5, 0.2), "fire")
 			a.position = dest
 			a.path.clear()
-			a.face_point(hero.position)
+			a.face_point(tgt.position)
 			world._fx_explosion(dest, 1.6, Color(1.0, 0.5, 0.2), "fire")
-			world._apply_damage(a, hero, _monster_dmg(a), {"attack": true, "knockback": 0.0})
+			world._apply_damage(a, tgt, _monster_dmg(a), {"attack": true, "knockback": 0.0})
 			world._shake(0.35, 0.25)
 			cd = 7.0
 		"summon_zombies", "summon_spiders", "summon_mummies", "summon_ghosts", "summon_doom_knights", "summon_succubi", "summon_enslaved", "summon_rogues":
@@ -377,7 +440,7 @@ static func _try_special(world: World3DGame, a: Actor, hero: Actor) -> void:
 				if revived:
 					revived.hp = revived.max_hp * 0.6
 					revived.state = "chase"
-					revived.target = hero
+					revived.target = tgt
 					revived.aggro_range = 20.0
 					world._fx_nova_visual(c.position, 1.3, Color(0.6, 0.35, 0.9), "magic")
 					Audio.sfx("cast_dark", 0.1, -12.0)

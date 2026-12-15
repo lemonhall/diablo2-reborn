@@ -2283,6 +2283,8 @@ func _raw_damage(src: Actor, dst: Actor, amount: float, element: String, opts: D
 			Audio.sfx("hit_metal", 0.1, -8.0)
 		else:
 			_kill_actor(dst, src)
+	if dst.team == 2 and not dst.is_dead and src != null and is_instance_valid(src) and not src.is_dead and (src.team == 0 or src.team == 1):
+		MonsterAI.on_attacked(self, dst, src)
 	if src != null and src.team == 0:
 		pass
 

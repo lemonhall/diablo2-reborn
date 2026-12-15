@@ -1253,6 +1253,41 @@ func _run_autotest() -> void:
 		await _wait_frames(160)
 		click_pick = not world.world_items.has(pick_entry) and Game.character["inv"].has(pick_entry["item"])
 	print("AUTOTEST chest click_pick=", click_pick)
+	# ---------- enemy AI fights back against summons/mercenaries
+	Game.new_character("necromancer", "召唤仇恨测试", false)
+	Game.current_slot = 9
+	world.enter_area("blood_moor")
+	await _wait_frames(3)
+	var test_mob: Actor = null
+	var best_hp := -1.0
+	for a5 in world.actors:
+		if a5 != null and is_instance_valid(a5) and a5.team == 2 and not a5.is_dead and not a5.is_ranged and float(a5.max_hp) > best_hp:
+			best_hp = float(a5.max_hp)
+			test_mob = a5
+	if test_mob == null:
+		for a5b in world.actors:
+			if a5b != null and is_instance_valid(a5b) and a5b.team == 2 and not a5b.is_dead:
+				test_mob = a5b
+				break
+	var aggro_ok := false
+	var fight_ok := false
+	if test_mob != null:
+		var skel_t: Actor = world._make_ally("skeleton", world._find_nearby_free(test_mob.position, 1.5), 1)
+		world.hero.position = world._find_nearby_free(test_mob.position, 2.5)
+		world.hero.path.clear()
+		for a6 in world.actors:
+			if a6 != null and is_instance_valid(a6) and a6.team == 2 and not a6.is_dead:
+				a6.aggro_range = 0.0
+				a6.state = "idle"
+				a6.target = null
+				a6.path.clear()
+		test_mob.attack_cd = 0.0
+		var skel_hp0: float = skel_t.hp
+		world._raw_damage(skel_t, test_mob, 1.0, "phys", {"silent": true})
+		aggro_ok = test_mob.target == skel_t and test_mob.state == "chase"
+		await _wait_frames(80)
+		fight_ok = (not is_instance_valid(skel_t)) or skel_t.is_dead or skel_t.hp < skel_hp0
+	print("AUTOTEST summon_aggro target=", aggro_ok, " fight=", fight_ok)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9
