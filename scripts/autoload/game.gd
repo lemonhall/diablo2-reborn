@@ -64,7 +64,7 @@ func new_character(cls_id: String, char_name: String, hardcore: bool = false) ->
 		"name": char_name if char_name.strip_edges() != "" else "无名者",
 		"cls": cls_id, "level": 1, "xp": 0,
 		"str": int(cd["str"]), "dex": int(cd["dex"]), "vit": int(cd["vit"]), "energy": int(cd["energy"]),
-		"stat_points": 0, "skill_points": 0,
+		"stat_points": 0, "skill_points": 1,
 		"skills": {}, "binds": cd["binds"].duplicate(),
 		"life": 0.0, "mana": 0.0, "stamina": 0.0, "gold": 0,
 		"inv": [], "stash": [], "belt": [null, null, null, null],
@@ -96,7 +96,7 @@ func new_character(cls_id: String, char_name: String, hardcore: bool = false) ->
 		_equip_direct(ar)
 	# consumables
 	for base_id in ["potion_minor_heal", "potion_minor_heal", "potion_minor_heal", "potion_minor_mana"]:
-		add_item(ItemGen.make_consumable(base_id), "inv")
+		add_item(ItemGen.make_consumable(base_id), "belt")
 	for base_id in ["potion_minor_heal", "potion_minor_mana", "scroll_tp", "scroll_tp", "scroll_id", "scroll_id"]:
 		add_item(ItemGen.make_consumable(base_id), "inv")
 	# init quests

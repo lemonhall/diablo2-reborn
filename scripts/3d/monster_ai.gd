@@ -47,9 +47,11 @@ static func update(world: World3DGame, a: Actor, delta: float) -> void:
 		if randf() < 0.4 * delta:
 			a.flee_t = 1.5
 	var dh: float = a.dist_to(hero.position)
-	# aggro
+	if a.aggro_cd > 0.0:
+		a.aggro_cd -= delta
+	# aggro (no aggro through walls, and a short calm-down after losing the hero)
 	if a.state == "idle":
-		if dh <= a.aggro_range and not hero.is_dead:
+		if dh <= a.aggro_range and not hero.is_dead and a.aggro_cd <= 0.0 and (a.boss or _has_los(world, a.position, hero.position)):
 			a.state = "chase"
 			a.target = hero
 			_alert_pack(world, a)
@@ -62,12 +64,18 @@ static func update(world: World3DGame, a: Actor, delta: float) -> void:
 		a.target = hero
 	if a.state == "idle":
 		return
-	# give up if hero is too far and we were dragged away from home
-	if a.dist_to(a.home) > 34.0 and not a.is_ranged and not a.boss:
+	# give up once lured too far from home, then calm down before re-aggroing
+	var leash: float = 20.0
+	if a.boss:
+		leash = 80.0
+	elif a.unique or a.champion:
+		leash = 26.0
+	if a.dist_to(a.home) > leash:
 		a.state = "idle"
 		a.target = null
 		a.path.clear()
 		a.repath_t = 0.0
+		a.aggro_cd = 2.5
 		return
 	# specials
 	a.special_t -= delta
@@ -114,7 +122,7 @@ static func _alert_pack(world: World3DGame, a: Actor) -> void:
 			continue
 		if o.state != "idle":
 			continue
-		if _same_family(a, o) and o.dist_to(a.position) < 7.0:
+		if _same_family(a, o) and o.dist_to(a.position) < 4.0:
 			o.state = "chase"
 			o.target = world.hero
 

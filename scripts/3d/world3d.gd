@@ -852,6 +852,12 @@ func _spawn_area_monsters() -> void:
 		# optional boss in special areas (tristram etc. none)
 		return
 	var count: int = int(area.get("count", 26))
+	var area_lvl: int = int(area.level)
+	if area_lvl <= 3:
+		count = int(round(float(count) * 0.55))
+	elif area_lvl <= 8:
+		count = int(round(float(count) * 0.7))
+	var min_spawn_dist: float = 12.0 if area_lvl <= 8 else 9.0
 	var tiles: Array = map.spawn_tiles
 	var idx := 0
 	var spawned := 0
@@ -859,11 +865,15 @@ func _spawn_area_monsters() -> void:
 	while spawned < count and idx < tiles.size() and not pool.is_empty():
 		var t: Vector2i = tiles[idx]
 		idx += 1
-		if Vector2(t - hero_tile).length() < 9.0:
+		if Vector2(t - hero_tile).length() < min_spawn_dist:
 			continue
 		var type_id: String = str(pool[rng.randi_range(0, pool.size() - 1)])
-		# packs of 1-3
+		# packs of 1-3 (smaller packs in the early game)
 		var pack: int = rng.randi_range(1, 3)
+		if area_lvl <= 5:
+			pack = rng.randi_range(1, 2)
+		if area_lvl <= 3:
+			pack = 1
 		var leader: Actor = null
 		for k in pack:
 			if spawned >= count:
@@ -873,7 +883,7 @@ func _spawn_area_monsters() -> void:
 				var tries := 0
 				while tries < 6:
 					var nx := t.x + rng.randi_range(-2, 2); var ny := t.y + rng.randi_range(-2, 2)
-					if _tile_free(nx, ny) and Vector2(Vector2i(nx, ny) - hero_tile).length() >= 8.0:
+					if _tile_free(nx, ny) and Vector2(Vector2i(nx, ny) - hero_tile).length() >= min_spawn_dist - 2.0:
 						spot = Vector2i(nx, ny)
 						break
 					tries += 1
@@ -883,13 +893,24 @@ func _spawn_area_monsters() -> void:
 				if leader == null:
 					leader = a
 				# occasional champion
-				if k == 0 and rng.randf() < 0.10 and not in_town:
+				var champ_chance: float = 0.10
+				if area_lvl <= 3:
+					champ_chance = 0.0
+				elif area_lvl <= 5:
+					champ_chance = 0.03
+				if k == 0 and rng.randf() < champ_chance and not in_town:
 					_make_champion(a)
 			# stop if tile used
 			tiles[idx - 1] = Vector2i(-1, -1)
 	area_monster_total = spawned
-	# extra "unique" monsters
+	# extra "unique" monsters (under-levelled heroes get a gentler early game)
 	var uniq_n: int = int(area.get("uniques", 0))
+	if area_lvl <= 6:
+		var clvl: int = int(Game.character.get("level", 1))
+		if clvl < 4:
+			uniq_n = 0
+		else:
+			uniq_n = mini(uniq_n, 1)
 	for u in uniq_n:
 		if idx >= tiles.size():
 			break
@@ -901,8 +922,10 @@ func _spawn_area_monsters() -> void:
 		if ua:
 			_make_unique(ua, type_id2)
 			area_monster_total += 1
-	# named super uniques (fixed per area)
+	# named super uniques (fixed per area; held back in early areas for low-level heroes)
 	for su in area.get("super_uniques", []):
+		if area_lvl <= 5 and int(Game.character.get("level", 1)) < 5:
+			break
 		if idx >= tiles.size():
 			break
 		var t3: Vector2i = tiles[idx]
@@ -996,13 +1019,27 @@ func _spawn_monster(type_id: String, tile: Vector2i) -> Actor:
 	var dhp: Array = [1.0, 1.5, 2.3]
 	var ddmg: Array = [1.0, 1.38, 1.85]
 	var dxp: Array = [1.0, 1.6, 2.2]
+	var early_hp: float = 1.0
+	var early_dmg: float = 1.0
+	if diff == 0 and not a.boss:
+		if lvl <= 3:
+			early_hp = 0.85
+			early_dmg = 0.7
+		elif lvl <= 6:
+			early_hp = 0.92
+			early_dmg = 0.82
+		elif lvl <= 10:
+			early_dmg = 0.92
 	if a.boss:
 		a.max_hp = float(td.hp) * (1.0 if diff == 0 else (2.4 if diff == 1 else 5.0))
 		a.dmg = [float(td.dmg[0]) * ddmg[diff], float(td.dmg[1]) * ddmg[diff]]
+		if diff == 0 and int(area.level) <= 8:
+			a.max_hp *= 0.8
+			a.dmg = [a.dmg[0] * 0.85, a.dmg[1] * 0.85]
 		a.xp_value = int(float(td.xp) * dxp[diff])
 	else:
-		a.max_hp = float(td.hp) * lvl_mult * dhp[diff]
-		a.dmg = [float(td.dmg[0]) * (1.0 + 0.115 * (lvl - 1)) * ddmg[diff], float(td.dmg[1]) * (1.0 + 0.115 * (lvl - 1)) * ddmg[diff]]
+		a.max_hp = float(td.hp) * lvl_mult * dhp[diff] * early_hp
+		a.dmg = [float(td.dmg[0]) * (1.0 + 0.115 * (lvl - 1)) * ddmg[diff] * early_dmg, float(td.dmg[1]) * (1.0 + 0.115 * (lvl - 1)) * ddmg[diff] * early_dmg]
 		a.xp_value = int(float(td.xp) * (1.0 + 0.24 * (lvl - 1)) * 4.0 * dxp[diff])
 	a.hp = a.max_hp
 	a.defense = float(td.def) * (1.0 + 0.085 * (lvl - 1)) if not a.boss else float(td.def)
@@ -1014,6 +1051,8 @@ func _spawn_monster(type_id: String, tile: Vector2i) -> Actor:
 	a.proj_fx = str(td.get("proj", "arrow"))
 	a.proj_speed = float(td.get("proj_speed", 520)) / 17.0
 	a.aggro_range = float(td.get("aggro", 320)) / 34.0
+	if diff == 0 and lvl <= 6:
+		a.aggro_range *= 0.8
 	a.attack_range = 1.9 if not a.is_ranged else clampf(float(td.get("range", 360)) / 40.0, 7.0, 11.0)
 	a.radius = 0.42 * sc + (0.15 if a.boss else 0.0)
 	a.follow_dist = 0.0

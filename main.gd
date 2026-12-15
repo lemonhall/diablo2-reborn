@@ -772,6 +772,26 @@ func _run_autotest() -> void:
 	var cap_eq: bool = Game.merc_equip("helm", cap_it)
 	var dismiss_ok: bool = Game.dismiss_mercenary() and Game.character.get("mercenary") == null and Game.character["inv"].has(cap_it)
 	print("AUTOTEST merc aura=", aura_ok, " revive=", revive_ok and revive_ok2, " level_sync=", sync_ok, " styles=", styles_ok, " dismiss=", cap_eq and dismiss_ok)
+	# ---------- early game gentleness (act 1 opening)
+	Game.new_character("sorceress", "新手测试", false)
+	Game.current_slot = 9
+	var skill_pt_ok: bool = int(Game.character["skill_points"]) >= 1
+	var belt_ok := true
+	for bi in 4:
+		if not (Game.character["belt"][bi] is Dictionary):
+			belt_ok = false
+	world.enter_area("blood_moor")
+	await _wait_frames(3)
+	var early_n := 0
+	var early_uniq := 0
+	var early_min_d := 999.0
+	for ea in world.actors:
+		if ea != null and is_instance_valid(ea) and ea.team == 2 and not ea.is_dead:
+			early_n += 1
+			if ea.unique or ea.boss:
+				early_uniq += 1
+			early_min_d = minf(early_min_d, world.hero.dist_to(ea.position))
+	print("AUTOTEST early game skill_pt=", skill_pt_ok, " belt=", belt_ok, " blood_moor_monsters=", early_n, " uniques=", early_uniq, " min_dist=", snappedf(early_min_d, 0.1))
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9

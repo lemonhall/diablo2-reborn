@@ -48,6 +48,7 @@ var abilities: Array = []
 var cooldowns: Dictionary = {}
 var statuses: Dictionary = {}
 var flee_t := 0.0
+var aggro_cd := 0.0
 var special_t := 2.0
 var spell_cd := 0.0
 var spin_t := 0.0
