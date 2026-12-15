@@ -194,6 +194,16 @@ func _on_right(pos: Vector2) -> void:
 					pass
 			elif bkind == "quest":
 				ui.hud.add_message("任务物品：" + ItemGen.display_name(item))
+			elif bkind in ["rune", "gem", "jewel"]:
+				ui.hud.add_message("按住并拖到带孔的装备上镶嵌：" + ItemGen.display_name(item))
+			elif bkind == "charm":
+				ui.hud.add_message("护身符放在背包里即可生效：" + ItemGen.display_name(item))
+			elif bkind == "essence":
+				ui.hud.add_message("五章 Boss 的精华可在赫拉迪克方块（B）中合成救赎令牌")
+			elif bkind == "token":
+				if Game.respec():
+					Game.character["inv"].erase(item)
+					Game.inventory_changed.emit()
 		"equip":
 			Game.unequip_item(str(h.get("slot", "")))
 		"belt":
@@ -242,6 +252,16 @@ func _drop_held(h: Dictionary) -> void:
 	var hb: int = int(held.get("belt_idx", -1))
 	var ok := false
 	var hkind: String = str(h.get("kind", ""))
+	var held_bkind: String = str(ItemGen.base_of(it).get("kind", ""))
+	if src == "inv" and held_bkind in ["rune", "gem", "jewel"] and (hkind == "inv" or hkind == "equip") and h.get("item") is Dictionary:
+		var tgt: Dictionary = h["item"]
+		if tgt != it:
+			if Game.socket_item(tgt, it):
+				held = {}
+				Audio.sfx("pickup", 0.04, -10.0)
+				_clear_tooltip()
+				queue_redraw()
+			return
 	if hkind == "equip":
 		if src == "inv":
 			var slot: String = str(h.get("slot", ""))

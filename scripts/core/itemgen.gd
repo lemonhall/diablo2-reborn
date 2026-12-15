@@ -20,7 +20,7 @@ static func base_item(base_id: String) -> Dictionary:
 	var it := {
 		"uid": new_uid(), "base": base_id, "rarity": "normal", "name": "", "prefix": "", "suffix": "",
 		"mods": {}, "ilvl": int(b.get("lvl", 1)), "lvl": int(b.get("lvl", 1)), "identified": true,
-		"qty": 1,
+		"qty": 1, "sockets": 0, "socketed": [], "ethereal": false,
 	}
 	if b.has("def"):
 		var dr: Array = b["def"]
@@ -171,7 +171,7 @@ static func _pick_base(ilvl: int, kinds: Array, rng: RandomNumberGenerator, pref
 	for id in ItemsDB.BASES:
 		var b: Dictionary = ItemsDB.BASES[id]
 		var k: String = b["kind"]
-		if k in ["potion", "scroll", "tome", "ring", "amulet", "quest"]:
+		if k in ["potion", "scroll", "tome", "ring", "amulet", "quest", "rune", "gem", "jewel", "charm", "essence", "token"]:
 			continue
 		if not kinds.is_empty() and not kinds.has(k):
 			continue
@@ -203,12 +203,20 @@ static func make_random(ilvl: int, kinds: Array, rng: RandomNumberGenerator, mf:
 		return {}
 	var base: Dictionary = ItemsDB.BASES[base_id]
 	var bkind: String = base["kind"]
-	var boost := 1.0 + mf / 100.0
+	# magic find with classic diminishing returns for rare / set / unique
+	var eff_magic: float = mf
+	var eff_rare: float = mf * 600.0 / (mf + 600.0)
+	var eff_set: float = mf * 500.0 / (mf + 500.0)
+	var eff_uniq: float = mf * 250.0 / (mf + 250.0)
+	var boost_m := 1.0 + eff_magic / 100.0
+	var boost_r := 1.0 + eff_rare / 100.0
+	var boost_s := 1.0 + eff_set / 100.0
+	var boost_u := 1.0 + eff_uniq / 100.0
 	var u := rng.randf()
-	var magic_cut := clampf(0.50 * boost, 0.0, 0.85)
-	var rare_cut := clampf(magic_cut + 0.10 * boost, 0.0, 0.92)
-	var set_cut := clampf(rare_cut + 0.03 * boost, 0.0, 0.95)
-	var uniq_cut := clampf(set_cut + 0.025 * boost, 0.0, 0.97)
+	var magic_cut := clampf(0.50 * boost_m, 0.0, 0.85)
+	var rare_cut := clampf(magic_cut + 0.10 * boost_r, 0.0, 0.92)
+	var set_cut := clampf(rare_cut + 0.03 * boost_s, 0.0, 0.95)
+	var uniq_cut := clampf(set_cut + 0.025 * boost_u, 0.0, 0.97)
 	if u < uniq_cut:
 		# find an eligible unique
 		var cands: Array = []
@@ -236,15 +244,21 @@ static func make_random(ilvl: int, kinds: Array, rng: RandomNumberGenerator, mf:
 		return make_rare(base_id, ilvl, rng)
 	elif u < magic_cut:
 		return make_magic(base_id, ilvl, rng)
-	# normal item with small chance of superior quality
+	# normal / superior with chance of sockets and ethereal
 	var it := base_item(base_id)
 	it["ilvl"] = ilvl
-	if rng.randf() < 0.12:
-		it["mods"]["def_pct"] = rng.randi_range(5, 15) if bkind != "weapon" else 0
-		if bkind == "weapon":
-			it["mods"].erase("def_pct")
-			it["mods"]["ed"] = rng.randi_range(5, 15)
-		it["name"] = "精良的"
+	if bkind in ["weapon", "armor", "helm", "shield"]:
+		if rng.randf() < 0.10:
+			it["superior"] = true
+			it["name"] = "精良的"
+			if bkind == "weapon":
+				it["mods"]["ed"] = rng.randi_range(5, 15)
+			else:
+				it["mods"]["def_pct"] = rng.randi_range(5, 15)
+		if rng.randf() < 0.05:
+			it["ethereal"] = true
+		if rng.randf() < 0.12:
+			it["sockets"] = rng.randi_range(1, max_sockets(base))
 	return it
 
 # ---------------------------------------------------------------------------
@@ -259,15 +273,34 @@ static func display_name(item: Dictionary) -> String:
 	if not item.get("identified", true):
 		return "未鉴定的 " + ("护身符" if base.get("kind") == "amulet" else "戒指" if base.get("kind") == "ring" else bn)
 	var rarity: String = item.get("rarity", "normal")
-	if rarity == "normal":
-		return str(item.get("name", "")) + bn
-	if rarity == "magic":
-		return str(item.get("prefix", "")) + bn + str(item.get("suffix", ""))
-	return str(item.get("name", bn))
+	var out := ""
+	if rarity == "magic" and str(item.get("custom_name", "")) != "":
+		out = str(item["custom_name"])
+	elif item.has("runeword") and ItemsDB.RUNEWORDS.has(str(item["runeword"])):
+		var rw: Dictionary = ItemsDB.RUNEWORDS[str(item["runeword"])]
+		out = "%s %s" % [str(rw.get("name", "")), bn]
+	elif rarity == "normal":
+		out = str(item.get("name", "")) + bn
+	elif rarity == "magic":
+		out = str(item.get("prefix", "")) + bn + str(item.get("suffix", ""))
+	else:
+		out = str(item.get("name", bn))
+	if item.has("personalized"):
+		out = str(item["personalized"]) + "的" + out
+	return out
 
 static func rarity_color(item: Dictionary) -> Color:
 	if not item.get("identified", true):
 		return Color(0.42, 0.55, 1.0)
+	if item.has("runeword") and ItemsDB.RUNEWORDS.has(str(item["runeword"])):
+		return ItemsDB.RARITY_COLORS.get("runeword", Color(1.0, 0.8, 0.45))
+	var kind: String = str(base_of(item).get("kind", ""))
+	if kind == "rune":
+		return ItemsDB.RARITY_COLORS.get("rune", Color(1.0, 0.72, 0.35))
+	if kind == "gem":
+		return ItemsDB.RARITY_COLORS.get("gem", Color(0.55, 0.85, 1.0))
+	if kind in ["essence", "token"]:
+		return Color(0.95, 0.8, 0.4)
 	return ItemsDB.RARITY_COLORS.get(item.get("rarity", "normal"), Color(0.9, 0.9, 0.9))
 
 static func icon_name(item: Dictionary) -> String:
@@ -289,6 +322,11 @@ static func item_value(item: Dictionary) -> int:
 		"rare": mult = 2.6
 		"unique": mult = 4.0
 		"set": mult = 3.0
+		"crafted": mult = 3.2
+	if item.has("runeword"):
+		mult = maxf(mult, 5.0)
+	if bool(item.get("ethereal", false)):
+		mult *= 1.2
 	var mod_total := 0.0
 	for k in item.get("mods", {}):
 		mod_total += absf(float(item["mods"][k]))
@@ -304,6 +342,7 @@ static func requirements(item: Dictionary) -> Dictionary:
 		"lvl": int(item.get("lvl", base.get("lvl", 1))),
 		"str": int(base.get("str", 0)),
 		"dex": int(base.get("dex", 0)),
+		"class": str(base.get("class", "")),
 	}
 
 ## Item mods including base mods, rolled affixes, and set bonuses supplied by caller.
@@ -313,12 +352,92 @@ static func item_mods(item: Dictionary, set_bonuses: Dictionary = {}) -> Diction
 	if base.has("base_mods"):
 		for k in base["base_mods"]:
 			out[k] = float(out.get(k, 0.0)) + float(base["base_mods"][k])
+	if base.get("kind", "") == "rune":
+		var rm: Dictionary = base.get("rune_mods", {})
+		for k in rm:
+			out[k] = float(out.get(k, 0.0)) + float(rm[k])
+	if base.get("kind", "") == "gem":
+		var gm: Dictionary = base.get("gem_mods", {})
+		for k in gm:
+			out[k] = float(out.get(k, 0.0)) + float(gm[k])
 	var mods: Dictionary = item.get("mods", {})
 	for k in mods:
 		out[k] = float(out.get(k, 0.0)) + float(mods[k])
+	var socked: Array = item.get("socketed", [])
+	for se in socked:
+		if se is Dictionary:
+			var sm: Dictionary = se.get("mods", {})
+			for k in sm:
+				out[k] = float(out.get(k, 0.0)) + float(sm[k])
+	var rwi := runeword_of(item)
+	if not rwi.is_empty():
+		item["runeword"] = str(rwi["id"])
+		var rwm: Dictionary = rwi["rw"].get("mods", {})
+		for k in rwm:
+			out[k] = float(out.get(k, 0.0)) + float(rwm[k])
+	elif item.has("runeword"):
+		item.erase("runeword")
 	for k in set_bonuses:
 		out[k] = float(out.get(k, 0.0)) + float(set_bonuses[k])
 	return out
+
+
+static func max_sockets(base: Dictionary) -> int:
+	var k: String = base.get("kind", "")
+	if k == "weapon":
+		if bool(base.get("two", false)):
+			return 6
+		if base.get("cls", "") in ["wand", "orb", "dagger"]:
+			return 2
+		return 3
+	if k == "shield":
+		return 4
+	if k == "armor":
+		return 4
+	if k == "helm":
+		return 3
+	return 0
+
+
+static func runeword_of(item: Dictionary) -> Dictionary:
+	var socked: Array = item.get("socketed", [])
+	if socked.size() < 2:
+		return {}
+	var base: Dictionary = base_of(item)
+	var ids: Array = []
+	for e in socked:
+		if not (e is Dictionary):
+			return {}
+		ids.append(str(e.get("base", "")))
+	for rid in ItemsDB.RUNEWORDS:
+		var rw: Dictionary = ItemsDB.RUNEWORDS[rid]
+		var rl: Array = rw["runes"]
+		if socked.size() < rl.size():
+			continue
+		var match_ok := true
+		for i in rl.size():
+			if str(ids[i]) != str(rl[i]):
+				match_ok = false
+				break
+		if not match_ok:
+			continue
+		var type_ok := false
+		for t in rw["types"]:
+			var ts := str(t)
+			if ts == "melee":
+				if base.get("kind", "") == "weapon" and not bool(base.get("ranged", false)):
+					type_ok = true
+			elif ts == "weapon":
+				if base.get("kind", "") == "weapon":
+					type_ok = true
+			elif base.get("kind", "") == ts or base.get("cls", "") == ts:
+				type_ok = true
+			if type_ok:
+				break
+		if type_ok:
+			return {"id": rid, "rw": rw}
+	return {}
+
 
 static func weapon_damage(item: Dictionary, str_bonus: float = 0.0, dex_bonus: float = 0.0, mods: Dictionary = {}) -> Array:
 	var base: Dictionary = base_of(item)
@@ -326,6 +445,9 @@ static func weapon_damage(item: Dictionary, str_bonus: float = 0.0, dex_bonus: f
 		return [1, 2]
 	var bd: Array = item.get("base_dmg", base.get("dmg", [1, 2]))
 	var mn := float(bd[0]); var mx := float(bd[1])
+	if bool(item.get("ethereal", false)):
+		mn *= 1.5
+		mx *= 1.5
 	mn += float(mods.get("dmg_min", 0.0)); mx += float(mods.get("dmg_max", 0.0))
 	var ed := 1.0 + (float(mods.get("ed", 0.0)) + str_bonus + dex_bonus) / 100.0
 	mn *= ed; mx *= ed
@@ -333,6 +455,8 @@ static func weapon_damage(item: Dictionary, str_bonus: float = 0.0, dex_bonus: f
 
 static func item_defense(item: Dictionary, mods: Dictionary = {}) -> int:
 	var d := float(item.get("base_def", 0)) + float(mods.get("def", 0.0))
+	if bool(item.get("ethereal", false)):
+		d *= 1.5
 	d *= 1.0 + float(mods.get("def_pct", 0.0)) / 100.0
 	return int(round(d))
 
@@ -369,6 +493,14 @@ static func describe(item: Dictionary) -> Array:
 		"scroll": type_line = "卷轴"
 		"tome": type_line = "书册"
 		"quest": type_line = "任务物品"
+		"rune": type_line = "符文"
+		"gem": type_line = "宝石"
+		"jewel": type_line = "珠宝"
+		"charm": type_line = "护身符"
+		"essence": type_line = "Boss 精华"
+		"token": type_line = "洗点令牌"
+	if item.has("runeword") and ItemsDB.RUNEWORDS.has(str(item["runeword"])):
+		type_line = "符文之语 · " + type_line
 	if type_line != "":
 		lines.append({"text": type_line, "color": Color(0.68, 0.64, 0.58)})
 	var extra: Dictionary = {}
@@ -391,6 +523,21 @@ static func describe(item: Dictionary) -> Array:
 			lines.append({"text": "格挡几率: %d%%" % (int(base.get("block", 0)) + int(mods.get("block", 0))), "color": Color(0.8, 0.78, 0.72)})
 		elif base.has("base_def"):
 			pass
+	if bool(item.get("ethereal", false)):
+		lines.append({"text": "无形：伤害/防御 +50%（无法修复）", "color": Color(0.75, 0.78, 0.9)})
+	if bool(item.get("superior", false)):
+		lines.append({"text": "超强", "color": Color(0.9, 0.9, 0.85)})
+	if kind in ["weapon", "armor", "helm", "shield"]:
+		var sock_n: int = int(item.get("sockets", 0))
+		var socked: Array = item.get("socketed", [])
+		if sock_n > 0:
+			lines.append({"text": "孔：%d / %d" % [socked.size(), sock_n], "color": Color(0.75, 0.72, 0.66)})
+			for se in socked:
+				if se is Dictionary:
+					var sb: Dictionary = ItemsDB.BASES.get(str(se.get("base", "")), {})
+					lines.append({"text": "  · " + str(sb.get("name", se.get("base", ""))), "color": Color(0.85, 0.8, 0.65)})
+			if socked.size() < sock_n:
+				lines.append({"text": "  （可拖入符文、宝石或珠宝镶嵌）", "color": Color(0.6, 0.62, 0.6)})
 	# consumable info
 	if kind == "potion":
 		var eff: String = base.get("effect", "")
@@ -442,6 +589,8 @@ static func describe(item: Dictionary) -> Array:
 		var col := Color(0.42, 0.55, 1.0)
 		if rar == "rare":
 			col = Color(1.0, 0.9, 0.35)
+		elif rar == "crafted":
+			col = Color(1.0, 0.7, 0.4)
 		elif rar in ["unique", "set"]:
 			col = ItemsDB.RARITY_COLORS[rar]
 		elif k in ["ed", "dmg_min", "dmg_max", "def", "def_pct", "life", "mana", "str", "dex", "vit", "energy", "ar", "ar_pct",
@@ -463,16 +612,22 @@ static func describe(item: Dictionary) -> Array:
 				lines.append({"text": "  (%d 件) %s" % [b["count"], b["text"]], "color": Color(0.55, 0.85, 0.55)})
 	# requirements
 	var reqs := requirements(item)
-	if kind not in ["potion", "scroll", "tome", "ring", "amulet", "quest"]:
+	if kind not in ["potion", "scroll", "tome", "ring", "amulet", "quest", "rune", "gem", "jewel", "charm", "essence", "token"]:
 		if reqs["lvl"] > 1:
 			lines.append({"text": "需要等级: %d" % reqs["lvl"], "color": Color(0.8, 0.78, 0.72)})
 		if reqs["str"] > 0:
 			lines.append({"text": "需要力量: %d" % reqs["str"], "color": Color(0.8, 0.78, 0.72)})
 		if reqs["dex"] > 0:
 			lines.append({"text": "需要敏捷: %d" % reqs["dex"], "color": Color(0.8, 0.78, 0.72)})
-	elif reqs["lvl"] > 1:
+	elif reqs["lvl"] > 1 and kind not in ["potion", "scroll", "tome", "rune", "gem", "jewel", "charm", "essence", "token"]:
 		lines.append({"text": "需要等级: %d" % reqs["lvl"], "color": Color(0.8, 0.78, 0.72)})
-	if kind != "quest":
+	var cls_req: String = str(reqs.get("class", ""))
+	if cls_req != "":
+		var cname: String = cls_req
+		if ClassesDB.CLASSES.has(cls_req):
+			cname = str(ClassesDB.CLASSES[cls_req].get("name", cls_req))
+		lines.append({"text": "仅限职业：%s" % cname, "color": Color(0.85, 0.7, 0.5)})
+	if kind not in ["quest", "essence", "token"]:
 		lines.append({"text": "价值: %d 金币" % sell_value(item), "color": Color(0.62, 0.58, 0.5)})
 	return lines
 
@@ -485,3 +640,127 @@ static func set_bonus_mods(item: Dictionary) -> Dictionary:
 static func type_label(item: Dictionary) -> String:
 	var b := base_of(item)
 	return b.get("kind", "")
+
+
+# ---------------------------------------------------------------------------
+# socketables, charms, jewels, crafted items
+# ---------------------------------------------------------------------------
+static func make_rune(key: String) -> Dictionary:
+	var it := base_item("rune_" + key)
+	if not it.is_empty():
+		it["rarity"] = "normal"
+		it["lvl"] = int(base_of(it).get("lvl", 1))
+	return it
+
+
+static func make_gem(gem_type: String, grade: int) -> Dictionary:
+	return base_item("gem_%s_%d" % [gem_type, clampi(grade, 0, 3)])
+
+
+static func _candy_pool() -> Array:
+	return [
+		{"pre": "生命的", "stat": "life", "min": 6, "max": 16},
+		{"pre": "法力的", "stat": "mana", "min": 6, "max": 16},
+		{"pre": "精准的", "stat": "ar", "min": 10, "max": 30},
+		{"pre": "坚固的", "stat": "def", "min": 6, "max": 18},
+		{"pre": "抗性的", "stat": "all_res", "min": 3, "max": 8},
+		{"pre": "幸运的", "stat": "mf", "min": 3, "max": 7},
+		{"pre": "贪婪的", "stat": "gf", "min": 10, "max": 25},
+		{"pre": "力量的", "stat": "str", "min": 2, "max": 5},
+		{"pre": "敏捷的", "stat": "dex", "min": 2, "max": 5},
+		{"pre": "迅捷的", "stat": "frw", "min": 3, "max": 8},
+		{"pre": "锐利的", "stat": "ed", "min": 8, "max": 20},
+		{"pre": "沉重的", "stat": "dmg_max", "min": 4, "max": 12},
+		{"pre": "火焰的", "stat": "fire_max", "min": 6, "max": 18},
+		{"pre": "冰冷的", "stat": "cold_max", "min": 4, "max": 14},
+		{"pre": "雷电的", "stat": "light_max", "min": 5, "max": 20},
+		{"pre": "毒素的", "stat": "poison_max", "min": 5, "max": 16},
+		{"pre": "稳定的", "stat": "fhr", "min": 5, "max": 12},
+		{"pre": "施法的", "stat": "fcr", "min": 4, "max": 10},
+	]
+
+
+static func _roll_candy_mods(it: Dictionary, ilvl: int, rng: RandomNumberGenerator, n: int, scale: float) -> Array:
+	var pool: Array = _candy_pool()
+	var used: Array = []
+	var prefixes: Array = []
+	for i in n:
+		var a: Dictionary = pool[rng.randi_range(0, pool.size() - 1)]
+		if used.has(a["stat"]):
+			continue
+		used.append(a["stat"])
+		var v: int = max(1, int(round(float(rng.randi_range(int(a["min"]), int(a["max"]))) * scale)))
+		it["mods"][a["stat"]] = int(it["mods"].get(a["stat"], 0)) + v
+		if a["stat"] in ["fire_max", "cold_max", "light_max", "poison_max"] and not it["mods"].has(a["stat"].replace("_max", "_min")):
+			it["mods"][a["stat"].replace("_max", "_min")] = max(1, int(round(v * 0.4)))
+		prefixes.append(str(a["pre"]))
+	return prefixes
+
+
+static func make_charm(charm_base: String, ilvl: int, rng: RandomNumberGenerator) -> Dictionary:
+	if not ItemsDB.BASES.has(charm_base):
+		return {}
+	var it := base_item(charm_base)
+	it["rarity"] = "magic"
+	it["ilvl"] = ilvl
+	var size: float = 1.0
+	if charm_base == "charm_large":
+		size = 1.5
+	elif charm_base == "charm_grand":
+		size = 2.2
+	var n: int = 1
+	if charm_base == "charm_large":
+		n = rng.randi_range(1, 2)
+	elif charm_base == "charm_grand":
+		n = rng.randi_range(2, 3)
+	var scale: float = (1.0 + float(ilvl) * 0.02) * size
+	var pre := _roll_candy_mods(it, ilvl, rng, n, scale)
+	var bn: String = str(base_of(it).get("name", "护身符"))
+	it["custom_name"] = (str(pre[0]) + bn) if not pre.is_empty() else bn
+	it["lvl"] = max(1, int(base_of(it).get("lvl", 1)))
+	return it
+
+
+static func make_jewel(ilvl: int, rng: RandomNumberGenerator) -> Dictionary:
+	var it := base_item("jewel")
+	it["ilvl"] = ilvl
+	var scale: float = 1.0 + float(ilvl) * 0.03
+	if rng.randf() < 0.25:
+		it["rarity"] = "rare"
+		it["name"] = ItemsDB.RARE_PREFIX[rng.randi_range(0, ItemsDB.RARE_PREFIX.size() - 1)] + ItemsDB.RARE_SUFFIX[rng.randi_range(0, ItemsDB.RARE_SUFFIX.size() - 1)] + "珠宝"
+		_roll_candy_mods(it, ilvl, rng, rng.randi_range(2, 3), scale)
+	else:
+		it["rarity"] = "magic"
+		var pre := _roll_candy_mods(it, ilvl, rng, rng.randi_range(1, 2), scale)
+		it["custom_name"] = ((str(pre[0]) + "珠宝") if not pre.is_empty() else "珠宝")
+	it["lvl"] = max(1, int(ilvl / 2))
+	return it
+
+
+static func make_crafted(item: Dictionary, rng: RandomNumberGenerator) -> void:
+	var base: Dictionary = base_of(item)
+	var kind: String = base.get("kind", "")
+	item["rarity"] = "crafted"
+	item["crafted"] = true
+	var extra: Dictionary = {}
+	match kind:
+		"weapon":
+			extra = {"ed": rng.randi_range(30, 60), "life_leech": rng.randi_range(2, 5), "ar": rng.randi_range(30, 60)}
+		"armor":
+			extra = {"def_pct": rng.randi_range(25, 45), "life": rng.randi_range(15, 30), "fhr": 10}
+		"helm":
+			extra = {"def_pct": rng.randi_range(15, 30), "life": rng.randi_range(10, 25), "fcr": 10}
+		"shield":
+			extra = {"all_res": rng.randi_range(8, 15), "def_pct": rng.randi_range(15, 30), "block": 5}
+		"ring":
+			extra = {"life": rng.randi_range(10, 20), "str": rng.randi_range(3, 6), "all_res": rng.randi_range(3, 8)}
+		"amulet":
+			extra = {"all_skills": 1, "fcr": 10, "mana": rng.randi_range(15, 30)}
+		"gloves", "boots", "belt":
+			extra = {"str": rng.randi_range(3, 6), "dex": rng.randi_range(3, 6), "life": rng.randi_range(10, 20)}
+		_:
+			extra = {"life": 15, "def": 10}
+	for k in extra:
+		item["mods"][k] = int(item["mods"].get(k, 0)) + int(extra[k])
+	var tags: Array = ["工匠的", "血之", "法力之", "灵巧的", "坚固的", "锐利的"]
+	item["name"] = str(tags[rng.randi_range(0, tags.size() - 1)]) + str(base.get("name", ""))

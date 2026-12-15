@@ -56,6 +56,14 @@
 - **训练木人**：每个城镇（罗格营地等）出生点旁放着可攻击的木质训练木人（草帽、麻袋头、胸口同心圆靶、横臂麻手套、稻草裙、十字木底座）。左键点它即进入战斗目标：普攻与技能都能打、佣兵/召唤物不会主动打它；受击闪白+弹簧晃动、飘伤害数字；名字与血条常显；不会死，血打空后自动回满并提示「木人重置」；不掉落、不给经验、不计任务。
 - **怪物图鉴 v3（补齐原作 + 超越原作）**：`monsters_db.gd` 共 **104 个条目**（84 种在区域刷怪池中）。补齐原作缺失家族：干尸/大木乃伊、利爪蝮蛇/蝾螈、近战腐化罗格、血氏族羊头人、灵魂杀手、刺木巨怪、地狱女巫、骷髅法师（火球/寒冰/闪电三系）、幽光、石像鬼陷阱、复生尸兵、巨汉（Blunderbore）、怨灵/冰霜怨灵、死亡领主/地狱领主、蛛魔、毁灭仆从、骸骨领主；并新增 8 种原作没有的怪物：洞穴蝙蝠、雷蝠、墓穴猎犬、地狱犬、霜狼、熔岩魔像、沼泽潜伏者、冰霜怨灵。新增 14 个程序化模型 SPECS（viper/bat/hound/rogue_melee/skeleton_mage/gloam/wraith/gargoyle/death_lord/hell_lord/minion/magma_golem/bog_lurker/bone_warlord），远程怪新增火球/寒冰弹/闪电弹视觉与元素伤害。
 - **具名超独特（44 个固定刷新）**：每个区域除随机 unique 外还会固定刷新原作的超独特/精英，如冷鸦、毕须博须、拉卡尼休、血女巫、格里斯瓦德、铁匠、皮兹·污牙、骨灰、牙皮、爬行怪、火眼、甲虫爆裂、暗长老、冷虫、尖牙、远古卡、燃烧的萨萨克、风暴之树、恩杜古、女仆萨莉娜、泥沼之王、最高议会三人（格勒布/伊斯梅尔/图尔克）、囚牢守卫三人（布雷姆/维安/马弗）、三封印 Boss（大维齐尔/迪塞斯领主/灵魂污染者）、撕魂、绝望之影、屠城者、艾德里奇、瑟斯·索克、斯纳普切、冰霜之牙、碎骨者、皮叔、毁灭者李斯特、世界之石的守门人等。超独特有固定名字/头衔、4.2 倍生命、词缀与橙色光环，部分带独立体型/配色；随机 unique 名字与头衔池也扩到 40/18 个。
+- **装备与掉落 v4（补齐原作装备体系）**：物品底材共 **216 种**（含法杖、权杖、圣骑士盾、法师宝珠、死灵头颅、野蛮人头盔、亚马逊标枪/矛/弓等 22 种职业专属底材，以及 19 种可升级的扩展/精英底材）；新增 **33 符文、28 宝石（7 种 × 4 档）、珠宝、3 种护身符（小/大/超大）与 3 件暗金护身符（基德的好运、毁灭小护身符、地狱火炬）、5 种 Boss 精华与救赎令牌**；暗金 25 件。新图标（符文、宝石、护身符、珠宝、宝珠、头颅、权杖、圣骑士盾）由 `tools/gen_icons.py` 生成，图集 206 个图标。
+  - **镶嵌**：白色/超强装备可能带自然孔（武器最多 3–6 孔、盾/甲 4 孔、头盔 3 孔），背包里按住符文/宝石/珠宝拖到带孔装备上即可镶嵌（装备栏里的也能拖）；物品说明显示孔位、已镶嵌内容、符文之语、无形、超强与职业限制。
+  - **符文之语 37 条**：Stealth 潜行、Ancient's Pledge 远古誓言、Spirit 精神、Insight 眼光、Lore 知识、Leaf 叶子、Strength 力量、Honor 荣耀、King's Grace 国王的恩典、Black 黑色、White 白色、Memory 记忆、Nadir 天底、Radiance 光辉、Smoke 烟雾、Wealth 财富、Peace 和平、Treachery 背叛、Duress 强制、Lionheart 狮心、Fortitude 坚毅、Grief 悲伤、Oath 誓言、Lawbringer 执法者、Infinity 无限、Obedience 遵从、Crescent Moon 新月、Call to Arms 战争召唤、Heart of the Oak 橡树之心、Death 死亡、Faith 信念、Enigma 谜团、Breath of the Dying 死亡呼吸、Edge 边缘、Harmony 和谐、Melody 旋律（符文顺序、底材类型与属性写在 `items_db.gd` 的 `RUNEWORDS`）。
+  - **赫拉迪克方块面板（B 键）**：3 符文→下一级符文、3 宝石→上一档宝石、打孔配方（武器 Tal+Amn+完美红宝石；防具/头盔/盾 Ral+Thul+完美紫水晶）、橙色合成（魔法装备+珠宝+符文+完美宝石 → 橙色合成装备）、洗词缀（魔法装备+3 完美宝石）、底材升级（扩展/精英：武器 Ral+Sol+完美绿宝石 / Lum+Pul+完美绿宝石；防具 Tal+Shael+完美钻石 / Ko+Um+完美钻石）、五章 Boss 精华 → 救赎令牌。
+  - **其他**：超强（+5–15% 伤害/防御）与无形（伤害/防御 +50%，5% 概率）；护身符放在背包即生效（不计入储物箱）；职业专属装备仅对应职业可穿戴；**双武器切换 X 键**（把当前武器/盾换到副手，再换回来）；救赎令牌右键重置属性点与技能点。
+  - **掉落**：MF 对稀有/套装/暗金有递减（600/500/250 常数，魔法不递减）；怪物额外掉落符文（随区域等级）、宝石、珠宝、魔法护身符，不受 MF 影响；**女伯爵**每次必掉 2–3 个随难度提升的符文；五章 Boss 每难度首次击杀掉落对应精华；Boss 还有概率掉暗金护身符。掉落池 110+ 区域不变。
+  - **任务服务**：恰西的注入（白色/超强装备 → 稀有，每难度一次，D2 风格）、拉扎鲁克的打孔（白/超强打满孔，魔法/稀有/套装/暗金 1 孔，每难度一次）、安亚的命名（物品名加上角色名，每难度一次）；任务奖励已接入这些解锁。
+  - 简化说明：单个符文/宝石的镶嵌效果按“一套统一属性”处理（原版分武器/护甲），未实现耐久修理与装备打孔数受底材限制的完整表，符文之语数值为简化版；无独立方块界面布局（配方集中在方块面板）；护身符词缀为通用池。**玩家双持、佣兵装备等保持原样**。
 - **程序化树木 v2**：树皮换成纵向沟壑贴图；橡树/秋叶橡树=弯曲树干 + 5 根板根 + 4-5 条主枝（各有 2 条副枝）+ 每枝一簇随机朝向的叶卡；松树/雪松=11 层下垂松枝（每层 4 主枝 + 3 短内枝，不再用叠锥）；枯树/雪枯树=递归三级弯曲枝杈；棕榈=12-15 片弓形羽叶（含枯叶）；沼泽树=板根 + 深色叶冠 + 垂挂苔藓卡；灌木=叶簇+花。新增 `card_leaves/card_leaves_gold/card_leaves_dark/card_pine_bough(_snow)/card_palm_frond(_dry)/card_moss` 贴图（生成脚本 `tools/gen_cards2.py`，含新 bark 贴图）；每棵树按材质合并成约 5 个 MeshInstance，每类树保留 8 个缓存变体，进图耗时仍约 0.5-0.7 秒。
 - **环境塑造 v2（五批升级）**：
   1. **光照/氛围**：重调雪地（不过曝）、地狱（去全红、熔岩自发光边缘）、洞穴/地牢（可读性、更亮的英雄灯）；接入 `WorldDB` 里定义多年的 `biome.particles`（雪 / 落叶 / 飘尘 / 火星 / 沼泽萤光，跟随英雄的 GPU 粒子）；`biome.modulate` 参与地面着色；地牢/洞穴沿墙自动挂火把（每区最多 16 支，带真实光源）并在出生点保底 2 支；城镇灯柱 / 房屋门窗光源。
@@ -102,7 +110,7 @@ python tools/gen_audio.py
 # 重建 Godot 全局类缓存
 "E:\Godot_v4.7.2-stable_win64.exe\Godot_v4.7.2-stable_win64_console.exe" --headless --path E:\development\diablo2-reborn --import
 
-# 无头自测：标题/面板 UI、125 张地图生成、出口图双向连通、39 张野外/地牢小站落点、27 条任务数据校验与支线物品流程（法杖合成/被污染的太阳/金鸟/冰之囚/恰西的锤子）、104 条怪物数据与 32 套模型校验/44 个具名超独特刷新、战斗、掉落、任务、传送门、全部 92 个技能、存档
+# 无头自测：标题/面板 UI、125 张地图生成、出口图双向连通、39 张野外/地牢小站落点、27 条任务数据校验与支线物品流程（法杖合成/被污染的太阳/金鸟/冰之囚/恰西的锤子）、104 条怪物数据与 32 套模型校验/44 个具名超独特刷新、装备系统（216 底材 / 33 符文 / 28 宝石 / 37 符文之语：潜行镶出、宝石镶嵌、护身符生效、无形、职业限制、方块符文与宝石升级、橙色合成、洗词缀、打孔配方、底材升级、救赎令牌与洗点、注入/打孔/命名服务、Boss 精华与女伯爵符文掉落）、战斗、掉落、任务、传送门、全部 92 个技能、存档
 ...console.exe --headless --fixed-fps 60 --path E:\development\diablo2-reborn -- --scenario=autotest
 
 # 截图（自动退出；建议用带超时的包装脚本）
@@ -113,7 +121,7 @@ powershell -File tools\run_godot.ps1 -GodotArgs "--resolution 1600x900 --quit-af
 
 环境升级验证图：`shots/env2_den_of_evil.png`（洞穴提亮 + 壁挂火把）、`env3_bloody_foothills.png`（雪地修正 + 雪草/贴花）、`env3_great_marsh.png`（沼泽草丛/蕨/粒子）、`env_final_rogue_town.png`、`env_final_lut.png`（城镇广场+房屋/摊/灯柱/栅栏）、`env_final_forest.png`（落叶/落叶贴花/草簇/地形起伏）、`showcase_vignettes1.png`（断墙/石拱/营地/倒木/石阵/墓群）、`showcase_vignettes2.png`（方尖碑/墙幡/骷髅壁饰/房屋/摊/栅栏）；改版前对照见 `env_den_of_evil.png`、`env_river_of_flame.png`、`env_bloody_foothills.png`、`env_lut_gholein.png`、`env_rocky_waste.png`、`env_spider_forest.png`。
 
-补齐区域验证图（`--scenario=play --area=<id>`）：`shots/areas_canyon_of_the_magi.png`（术士的峡谷 + 小站）、`areas_tal_rashas_tomb_1.png`、`areas_sewers_3.png`、`areas_cathedral.png`、`areas_lower_kurast.png`、`areas_tower_cellar_5.png`、`areas_frozen_river.png`、`areas_arreat_summit.png`（山顶 + 小站）、`areas_worldstone_chamber.png`、`areas_halls_of_vaught.png`。支线任务物品截图：`shots/quest_halls_of_the_dead_3.png`（赫拉迪克方块）、`quest_claw_viper_temple_2.png`（蝮蛇护符）、`quest_spider_cavern.png`（卡利姆之眼），均带金色光柱与常显名称。怪物图鉴 v3 模型特写：`shots/bestiary_new1.png`（利爪蝮蛇/洞穴蝙蝠/墓穴猎犬/腐化罗格战士/骷髅法师/幽光）、`bestiary_new2.png`（怨灵/石像鬼/沼泽潜伏者/骸骨领主/死亡领主/地狱领主/熔岩魔像/毁灭仆从）。
+补齐区域验证图（`--scenario=play --area=<id>`）：`shots/areas_canyon_of_the_magi.png`（术士的峡谷 + 小站）、`areas_tal_rashas_tomb_1.png`、`areas_sewers_3.png`、`areas_cathedral.png`、`areas_lower_kurast.png`、`areas_tower_cellar_5.png`、`areas_frozen_river.png`、`areas_arreat_summit.png`（山顶 + 小站）、`areas_worldstone_chamber.png`、`areas_halls_of_vaught.png`。支线任务物品截图：`shots/quest_halls_of_the_dead_3.png`（赫拉迪克方块）、`quest_claw_viper_temple_2.png`（蝮蛇护符）、`quest_spider_cavern.png`（卡利姆之眼），均带金色光柱与常显名称。怪物图鉴 v3 模型特写：`shots/bestiary_new1.png`（利爪蝮蛇/洞穴蝙蝠/墓穴猎犬/腐化罗格战士/骷髅法师/幽光）、`bestiary_new2.png`（怨灵/石像鬼/沼泽潜伏者/骸骨领主/死亡领主/地狱领主/熔岩魔像/毁灭仆从）。装备系统截图：`shots/equip_inv_v4.png`（背包里的符文/宝石/护身符/珠宝/潜行符文之语护甲）、`equip_cube_v4.png`（赫拉迪克方块面板）、`preview_icons.png`（新增的符文、宝石、护身符、珠宝、宝珠、头颅图标）。
 
 角色设计对比与动画姿态表见 `shots/showcase_before.png`（旧版）、`shots/showcase_v2_heroes.png`、`shots/showcase_v2_monsters1.png`、`shots/showcase_v2_monsters2.png`、`shots/showcase_v2_poses.png`；非类人怪物 v2 见 `shots/showcase_v2_creatures1.png`（硬毛老鼠/蜘蛛/圣甲虫）、`shots/showcase_v2_creatures2.png`（血鹰/魔虫）、`shots/showcase_v2_spider.png`、`shots/showcase_v2_maggot.png`。
 

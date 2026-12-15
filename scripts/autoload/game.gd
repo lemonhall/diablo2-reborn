@@ -70,10 +70,11 @@ func new_character(cls_id: String, char_name: String, hardcore: bool = false) ->
 		"inv": [], "stash": [], "belt": [null, null, null, null],
 		"equip": {"helm": null, "amulet": null, "armor": null, "weapon": null, "shield": null,
 			"gloves": null, "belt": null, "boots": null, "ring1": null, "ring2": null},
+		"equip_alt": {"weapon": null, "shield": null},
 		"bonuses": {"life": 0, "mana": 0, "res": 0},
 		"area": "rogue_encampment", "difficulty": 0, "seed": randi() % 1000000 + 1,
 		"quests": {}, "waypoints": ["rogue_encampment"],
-		"unlocks": {"next_act": 1, "merc": false, "cain": false, "nightmare": false, "hell": false},
+		"unlocks": {"next_act": 1, "merc": false, "cain": false, "nightmare": false, "hell": false, "imbue_tier": -1, "socket_tier": -1, "personalize_tier": -1},
 		"mercenary": null, "hardcore": hardcore,
 		"stats": {"kills": 0, "deaths": 0, "playtime": 0.0, "bosses": 0},
 		"created": now,
@@ -196,6 +197,18 @@ func _load_char_dict(c: Dictionary) -> void:
 		var e = character["equip"][slot]
 		if e is Dictionary:
 			_normalize_item(e)
+	if not character.has("equip_alt"):
+		character["equip_alt"] = {"weapon": null, "shield": null}
+	for aslot in character["equip_alt"]:
+		if character["equip_alt"][aslot] is Dictionary:
+			_normalize_item(character["equip_alt"][aslot])
+	if not character.has("bonuses"):
+		character["bonuses"] = {"life": 0, "mana": 0, "res": 0}
+	var unl: Dictionary = character.get("unlocks", {})
+	for k2 in ["imbue_tier", "socket_tier", "personalize_tier"]:
+		if not unl.has(k2):
+			unl[k2] = -1
+	character["unlocks"] = unl
 	for i in 4:
 		var bl = character["belt"][i]
 		if bl is Dictionary:
@@ -207,6 +220,9 @@ func _load_char_dict(c: Dictionary) -> void:
 	for slot in character["equip"]:
 		if character["equip"][slot] != null:
 			all_items.append(character["equip"][slot])
+	for aslot2 in character["equip_alt"]:
+		if character["equip_alt"][aslot2] != null:
+			all_items.append(character["equip_alt"][aslot2])
 	for b in character["belt"]:
 		if b != null:
 			all_items.append(b)
@@ -231,6 +247,16 @@ func _normalize_item(it: Dictionary) -> void:
 	for k in mods:
 		mods[k] = int(round(float(mods[k])))
 	it["mods"] = mods
+	it["sockets"] = int(it.get("sockets", 0))
+	var socked: Array = it.get("socketed", [])
+	if socked is Array:
+		for se in socked:
+			if se is Dictionary:
+				var sm: Dictionary = se.get("mods", {})
+				for k in sm:
+					sm[k] = int(round(float(sm[k])))
+				se["mods"] = sm
+	it["socketed"] = socked if socked is Array else []
 
 
 func delete_slot(slot: int) -> void:
@@ -288,6 +314,13 @@ func equip_mods() -> Dictionary:
 				out[k] = float(out.get(k, 0.0)) + float(m[k])
 	for k in set_bonuses:
 		out[k] = float(out.get(k, 0.0)) + float(set_bonuses[k])
+	for it3 in character.get("inv", []):
+		if it3 is Dictionary:
+			var bk: String = str(ItemGen.base_of(it3).get("kind", ""))
+			if bk == "charm" and bool(it3.get("identified", true)):
+				var cm := ItemGen.item_mods(it3)
+				for k in cm:
+					out[k] = float(out.get(k, 0.0)) + float(cm[k])
 	# non-weapon armor set pieces defense flat is in mods.def; base_def handled separately
 	return out
 
@@ -724,6 +757,12 @@ func requirements_met(item: Dictionary) -> String:
 		return "需要力量 %d" % int(reqs["str"])
 	if int(d.get("dex", 0)) < int(reqs["dex"]):
 		return "需要敏捷 %d" % int(reqs["dex"])
+	var req_cls: String = str(reqs.get("class", ""))
+	if req_cls != "" and req_cls != str(character.get("cls", "")):
+		var cname: String = req_cls
+		if ClassesDB.CLASSES.has(req_cls):
+			cname = str(ClassesDB.CLASSES[req_cls].get("name", req_cls))
+		return "仅限%s使用" % cname
 	return ""
 
 
@@ -1022,3 +1061,440 @@ func equipped_weapon_class() -> String:
 
 func kill_time_stats(monster_level: int) -> void:
 	pass
+
+
+# ===========================================================================
+# sockets, weapon swap, cube, quest services, respec (equipment v4)
+# ===========================================================================
+func socket_item(target: Dictionary, gem_item: Dictionary) -> bool:
+	if not (target is Dictionary) or not (gem_item is Dictionary):
+		return false
+	var tb: Dictionary = ItemGen.base_of(target)
+	if not (str(tb.get("kind", "")) in ["weapon", "armor", "helm", "shield"]):
+		message.emit("这件装备不能打孔")
+		return false
+	if int(target.get("sockets", 0)) <= 0:
+		message.emit("这件装备没有孔")
+		return false
+	var socked: Array = target.get("socketed", [])
+	if socked.size() >= int(target["sockets"]):
+		message.emit("这件装备的孔已经镶满了")
+		return false
+	var gb: Dictionary = ItemGen.base_of(gem_item)
+	if not (str(gb.get("kind", "")) in ["rune", "gem", "jewel"]):
+		return false
+	if not character["inv"].has(gem_item):
+		return false
+	if not bool(gem_item.get("identified", true)):
+		message.emit("先鉴定这件物品")
+		return false
+	var gm := ItemGen.item_mods(gem_item)
+	character["inv"].erase(gem_item)
+	if not target.has("socketed") or not (target["socketed"] is Array):
+		target["socketed"] = []
+	target["socketed"].append({"base": str(gem_item.get("base", "")), "mods": gm.duplicate(), "rarity": str(gem_item.get("rarity", "normal")), "name": ItemGen.display_name(gem_item)})
+	ItemGen.item_mods(target)
+	var rw := ItemGen.runeword_of(target)
+	if not rw.is_empty():
+		message.emit("符文之语激活：%s" % str(rw["rw"].get("name", "")))
+	else:
+		message.emit("已镶嵌：%s" % ItemGen.display_name(gem_item))
+	Audio.sfx("quest", 0.03, -8.0)
+	recalc_stats()
+	inventory_changed.emit()
+	return true
+
+
+func swap_weapons() -> bool:
+	if not character.has("equip_alt"):
+		character["equip_alt"] = {"weapon": null, "shield": null}
+	var alt: Dictionary = character["equip_alt"]
+	var cur_w = character["equip"].get("weapon")
+	var cur_s = character["equip"].get("shield")
+	character["equip"]["weapon"] = alt.get("weapon")
+	character["equip"]["shield"] = alt.get("shield")
+	alt["weapon"] = cur_w
+	alt["shield"] = cur_s
+	recalc_stats()
+	inventory_changed.emit()
+	Audio.sfx("equip")
+	message.emit("已切换武器")
+	return true
+
+
+func _inv_count(base: String) -> int:
+	var n := 0
+	for it in character["inv"]:
+		if it is Dictionary and str(it.get("base", "")) == base:
+			n += 1
+	return n
+
+
+func _inv_take(base: String, n: int = 1) -> bool:
+	var taken := 0
+	for it in character["inv"].duplicate():
+		if taken >= n:
+			break
+		if it is Dictionary and str(it.get("base", "")) == base:
+			character["inv"].erase(it)
+			taken += 1
+	if taken > 0:
+		inventory_changed.emit()
+	return taken >= n
+
+
+func cube_upgrade_runes() -> bool:
+	for rid in ItemsDB.RUNE_ORDER:
+		if _inv_count(str(rid)) >= 3:
+			var idx: int = ItemsDB.RUNE_ORDER.find(rid)
+			if idx >= ItemsDB.RUNE_ORDER.size() - 1:
+				message.emit("佐德（Zod）已经是最高的符文")
+				return false
+			_inv_take(str(rid), 3)
+			var next_id: String = str(ItemsDB.RUNE_ORDER[idx + 1])
+			var nit := ItemGen.make_rune(next_id.replace("rune_", ""))
+			add_item(nit, "inv")
+			message.emit("符文升级：3 个 %s → %s" % [str(ItemsDB.BASES[rid]["name"]), str(ItemsDB.BASES[next_id]["name"])])
+			Audio.sfx("quest", 0.03, -8.0)
+			return true
+	message.emit("需要 3 个相同的符文")
+	return false
+
+
+func cube_upgrade_gems() -> bool:
+	for gt in ItemsDB.GEM_TYPES:
+		for gi in 3:
+			var bid: String = "gem_%s_%d" % [gt, gi]
+			if _inv_count(bid) >= 3:
+				_inv_take(bid, 3)
+				var nid: String = "gem_%s_%d" % [gt, gi + 1]
+				add_item(ItemGen.make_gem(str(gt), gi + 1), "inv")
+				message.emit("宝石升级：3 个 %s → %s" % [str(ItemsDB.BASES[bid]["name"]), str(ItemsDB.BASES[nid]["name"])])
+				Audio.sfx("quest", 0.03, -8.0)
+				return true
+	message.emit("需要 3 个相同的宝石")
+	return false
+
+
+func cube_socket_first() -> bool:
+	var need_txt := ""
+	for it in character["inv"]:
+		if not (it is Dictionary):
+			continue
+		var b: Dictionary = ItemGen.base_of(it)
+		var k: String = str(b.get("kind", ""))
+		if not (k in ["weapon", "armor", "helm", "shield"]):
+			continue
+		if str(it.get("rarity", "normal")) != "normal":
+			continue
+		if int(it.get("sockets", 0)) >= ItemGen.max_sockets(b):
+			continue
+		var rune_a := "rune_tal"
+		var rune_b := "rune_amn"
+		var gem_id := "gem_ruby_3"
+		if k != "weapon":
+			rune_a = "rune_ral"
+			rune_b = "rune_thul"
+			gem_id = "gem_amethyst_3"
+		if _inv_count(rune_a) < 1 or _inv_count(rune_b) < 1 or _inv_count(gem_id) < 1:
+			need_txt = "打孔需要 %s + %s + %s" % [str(ItemsDB.BASES[rune_a]["name"]), str(ItemsDB.BASES[rune_b]["name"]), str(ItemsDB.BASES[gem_id]["name"])]
+			if need_txt != "":
+				message.emit(need_txt)
+			return false
+		_inv_take(rune_a, 1)
+		_inv_take(rune_b, 1)
+		_inv_take(gem_id, 1)
+		it["sockets"] = int(it.get("sockets", 0)) + 1
+		message.emit("为 %s 打孔（%d 孔）" % [ItemGen.display_name(it), int(it["sockets"])])
+		Audio.sfx("quest", 0.03, -8.0)
+		inventory_changed.emit()
+		return true
+	message.emit("没有可打孔的白色/超强装备")
+	return false
+
+
+func cube_craft(item: Dictionary) -> bool:
+	if not character["inv"].has(item):
+		return false
+	var jewel_i: Dictionary = {}
+	var rune_i: Dictionary = {}
+	var gem_i: Dictionary = {}
+	for it in character["inv"]:
+		if not (it is Dictionary) or it == item:
+			continue
+		var bk: String = str(ItemGen.base_of(it).get("kind", ""))
+		if bk == "jewel" and jewel_i.is_empty():
+			jewel_i = it
+		elif bk == "rune" and rune_i.is_empty():
+			rune_i = it
+		elif str(it.get("base", "")).begins_with("gem_") and int(ItemGen.base_of(it).get("grade", 0)) == 3 and gem_i.is_empty():
+			gem_i = it
+	if jewel_i.is_empty() or rune_i.is_empty() or gem_i.is_empty():
+		message.emit("合成需要：魔法装备 + 珠宝 + 符文 + 完美宝石")
+		return false
+	character["inv"].erase(jewel_i)
+	character["inv"].erase(rune_i)
+	character["inv"].erase(gem_i)
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	ItemGen.make_crafted(item, rng)
+	message.emit("赫拉迪克方块：获得 " + ItemGen.display_name(item))
+	Audio.sfx("quest", 0.03, -8.0)
+	recalc_stats()
+	inventory_changed.emit()
+	return true
+
+
+func cube_reroll_magic(item: Dictionary) -> bool:
+	if not character["inv"].has(item):
+		return false
+	var b: Dictionary = ItemGen.base_of(item)
+	if str(item.get("rarity", "normal")) != "magic" or not (str(b.get("kind", "")) in ["weapon", "armor", "helm", "shield", "gloves", "boots", "belt", "ring", "amulet"]):
+		message.emit("只能洗魔法装备")
+		return false
+	var pgs: Array = []
+	for it in character["inv"]:
+		if it is Dictionary and str(it.get("base", "")).begins_with("gem_") and int(ItemGen.base_of(it).get("grade", 0)) == 3:
+			pgs.append(it)
+			if pgs.size() >= 3:
+				break
+	if pgs.size() < 3:
+		message.emit("洗词缀需要 3 个完美宝石")
+		return false
+	for i in 3:
+		character["inv"].erase(pgs[i])
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var new_it: Dictionary = ItemGen.make_magic(str(item["base"]), maxi(int(item.get("ilvl", 1)), int(b.get("lvl", 1))), rng, true)
+	if new_it.is_empty():
+		return false
+	new_it["uid"] = int(item.get("uid", new_it.get("uid", 0)))
+	new_it["ix"] = int(item.get("ix", 0))
+	new_it["iy"] = int(item.get("iy", 0))
+	character["inv"].erase(item)
+	character["inv"].append(new_it)
+	message.emit("赫拉迪克方块：重铸 " + ItemGen.display_name(new_it))
+	Audio.sfx("quest", 0.03, -8.0)
+	inventory_changed.emit()
+	return true
+
+
+func cube_make_token() -> bool:
+	var need: Array = ["essence_andariel", "essence_duriel", "essence_mephisto", "essence_diablo", "essence_baal"]
+	for e in need:
+		if _inv_count(str(e)) < 1:
+			message.emit("合成救赎令牌需要五章 Boss 的精华（缺 %s）" % str(ItemsDB.BASES[e]["name"]))
+			return false
+	for e in need:
+		_inv_take(str(e), 1)
+	add_item(ItemGen.base_item("token_of_absolution"), "inv")
+	message.emit("赫拉迪克方块：获得 救赎令牌")
+	Audio.sfx("quest", 0.03, -8.0)
+	return true
+
+
+func respec() -> bool:
+	var cd: Dictionary = ClassesDB.CLASSES[character["cls"]]
+	var base_stats := {"str": int(cd["str"]), "dex": int(cd["dex"]), "vit": int(cd["vit"]), "energy": int(cd["energy"])}
+	var refund := 0
+	for k in base_stats:
+		refund += int(character.get(k, 0)) - int(base_stats[k])
+		character[k] = int(base_stats[k])
+	character["stat_points"] = int(character.get("stat_points", 0)) + max(0, refund)
+	var sp := 0
+	var skills: Dictionary = character.get("skills", {})
+	for sid in skills:
+		sp += int(skills[sid])
+	character["skills"] = {}
+	character["skill_points"] = int(character.get("skill_points", 0)) + sp
+	recalc_stats(true)
+	character["life"] = float(character["derived"]["life"])
+	character["mana"] = float(character["derived"]["mana"])
+	character["stamina"] = float(character["derived"]["stamina"])
+	stats_changed.emit()
+	message.emit("已重置属性点与技能点")
+	Audio.sfx("quest", 0.02, -8.0)
+	return true
+
+
+func imbue_first() -> bool:
+	var tier: int = int(character.get("difficulty", 0))
+	var unl: Dictionary = character.get("unlocks", {})
+	character["unlocks"] = unl
+	if int(unl.get("imbue_tier", -1)) >= tier:
+		message.emit("这个难度已经使用过恰西的注入了")
+		return false
+	for it in character["inv"]:
+		if not (it is Dictionary):
+			continue
+		var b: Dictionary = ItemGen.base_of(it)
+		var k: String = str(b.get("kind", ""))
+		if not (k in ["weapon", "armor", "helm", "shield", "gloves", "boots", "belt"]):
+			continue
+		if str(it.get("rarity", "normal")) != "normal":
+			continue
+		if int(it.get("sockets", 0)) > 0 or it.has("runeword") or not (it.get("socketed", []) as Array).is_empty():
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		var rare: Dictionary = ItemGen.make_rare(str(it["base"]), maxi(int(character.get("level", 1)) + tier * 20, int(b.get("lvl", 1))), rng)
+		if rare.is_empty():
+			continue
+		rare["uid"] = int(it.get("uid", rare.get("uid", 0)))
+		rare["ix"] = int(it.get("ix", 0))
+		rare["iy"] = int(it.get("iy", 0))
+		character["inv"].erase(it)
+		character["inv"].append(rare)
+		unl["imbue_tier"] = tier
+		message.emit("恰西注入了 %s → %s" % [str(b.get("name", "")), ItemGen.display_name(rare)])
+		Audio.sfx("quest", 0.03, -8.0)
+		inventory_changed.emit()
+		return true
+	message.emit("需要一件白色/超强的装备")
+	return false
+
+
+func socket_service_first() -> bool:
+	var tier: int = int(character.get("difficulty", 0))
+	var unl: Dictionary = character.get("unlocks", {})
+	character["unlocks"] = unl
+	if int(unl.get("socket_tier", -1)) >= tier:
+		message.emit("这个难度已经使用过拉扎鲁克的打孔服务了")
+		return false
+	for it in character["inv"]:
+		if not (it is Dictionary):
+			continue
+		var b: Dictionary = ItemGen.base_of(it)
+		var k: String = str(b.get("kind", ""))
+		if not (k in ["weapon", "armor", "helm", "shield"]):
+			continue
+		if it.has("runeword"):
+			continue
+		var rar: String = str(it.get("rarity", "normal"))
+		if rar in ["unique", "set", "magic", "rare", "crafted"]:
+			if int(it.get("sockets", 0)) >= 1:
+				continue
+			it["sockets"] = 1
+		else:
+			var mx: int = ItemGen.max_sockets(b)
+			if int(it.get("sockets", 0)) >= mx:
+				continue
+			it["sockets"] = mx
+		unl["socket_tier"] = tier
+		message.emit("拉扎鲁克为 %s 打孔（%d 孔）" % [ItemGen.display_name(it), int(it.get("sockets", 0))])
+		Audio.sfx("quest", 0.03, -8.0)
+		inventory_changed.emit()
+		return true
+	message.emit("没有可以打孔的装备")
+	return false
+
+
+func personalize_first() -> bool:
+	var tier: int = int(character.get("difficulty", 0))
+	var unl: Dictionary = character.get("unlocks", {})
+	character["unlocks"] = unl
+	if int(unl.get("personalize_tier", -1)) >= tier:
+		message.emit("这个难度已经使用过安亚的命名了")
+		return false
+	for it in character["inv"]:
+		if not (it is Dictionary) or it.has("personalized"):
+			continue
+		var k: String = str(ItemGen.base_of(it).get("kind", ""))
+		if k in ["weapon", "armor", "helm", "shield", "gloves", "boots", "belt", "ring", "amulet", "charm", "jewel"]:
+			it["personalized"] = str(character.get("name", "无名者"))
+			unl["personalize_tier"] = tier
+			message.emit("安亚为这件物品命名：" + ItemGen.display_name(it))
+			Audio.sfx("quest", 0.03, -8.0)
+			inventory_changed.emit()
+			return true
+	message.emit("没有可以命名的装备")
+	return false
+
+
+func cube_eligible_magic_items() -> Array:
+	var out: Array = []
+	for it in character["inv"]:
+		if not (it is Dictionary):
+			continue
+		var b: Dictionary = ItemGen.base_of(it)
+		if str(it.get("rarity", "normal")) != "magic":
+			continue
+		if str(b.get("kind", "")) in ["weapon", "armor", "helm", "shield", "gloves", "boots", "belt", "ring", "amulet"]:
+			out.append(it)
+	return out
+
+
+func cube_upgrade_candidates() -> Array:
+	var out: Array = []
+	for it in character["inv"]:
+		if not (it is Dictionary):
+			continue
+		if not ItemsDB.BASE_UPGRADES.has(str(it.get("base", ""))):
+			continue
+		if str(it.get("rarity", "normal")) != "normal":
+			continue
+		if int(it.get("sockets", 0)) > 0 or it.has("runeword") or not (it.get("socketed", []) as Array).is_empty():
+			continue
+		out.append(it)
+	return out
+
+
+func cube_upgrade_base(item: Dictionary) -> bool:
+	if not character["inv"].has(item):
+		return false
+	var spec: Array = ItemsDB.BASE_UPGRADES.get(str(item.get("base", "")), [])
+	if spec.is_empty():
+		message.emit("这件底材不能升级")
+		return false
+	if str(item.get("rarity", "normal")) != "normal":
+		message.emit("只能升级白色/超强底材")
+		return false
+	if int(item.get("sockets", 0)) > 0 or it_has_runeword(item):
+		message.emit("带孔或符文之语的装备不能升级")
+		return false
+	var old_b: Dictionary = ItemGen.base_of(item)
+	var kind: String = str(old_b.get("kind", ""))
+	var tier: int = int(spec[1])
+	var rune_a := "rune_ral"
+	var rune_b := "rune_sol"
+	var gem_id := "gem_emerald_3"
+	if tier >= 2:
+		rune_a = "rune_lum"
+		rune_b = "rune_pul"
+	if kind != "weapon":
+		rune_a = "rune_tal"
+		rune_b = "rune_shael"
+		gem_id = "gem_diamond_3"
+		if tier >= 2:
+			rune_a = "rune_ko"
+			rune_b = "rune_um"
+	if _inv_count(rune_a) < 1 or _inv_count(rune_b) < 1 or _inv_count(gem_id) < 1:
+		message.emit("升级需要 %s + %s + %s" % [str(ItemsDB.BASES[rune_a]["name"]), str(ItemsDB.BASES[rune_b]["name"]), str(ItemsDB.BASES[gem_id]["name"])])
+		return false
+	_inv_take(rune_a, 1)
+	_inv_take(rune_b, 1)
+	_inv_take(gem_id, 1)
+	var new_base: String = str(spec[0])
+	var nb: Dictionary = ItemsDB.BASES.get(new_base, {})
+	if nb.is_empty():
+		return false
+	item["base"] = new_base
+	if nb.has("def"):
+		var dr: Array = nb["def"]
+		item["base_def"] = randi_range(int(dr[0]), int(dr[1]))
+	else:
+		item.erase("base_def")
+	if nb.has("dmg"):
+		item["base_dmg"] = [nb["dmg"][0], nb["dmg"][1]]
+	else:
+		item.erase("base_dmg")
+	item["lvl"] = maxi(int(item.get("lvl", 1)), int(nb.get("lvl", 1)))
+	message.emit("底材升级：%s → %s" % [str(old_b.get("name", "")), str(nb.get("name", ""))])
+	Audio.sfx("quest", 0.03, -8.0)
+	recalc_stats()
+	inventory_changed.emit()
+	return true
+
+
+func it_has_runeword(item: Dictionary) -> bool:
+	return item.has("runeword") or not ItemGen.runeword_of(item).is_empty()

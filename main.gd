@@ -91,6 +91,26 @@ func _run_scenario() -> void:
 			else:
 				var sc2: Dictionary = ItemGen.make_consumable("scroll_tp", 4)
 				Game.add_item(sc2, "inv")
+	if args.has("demo_items"):
+		var drng := RandomNumberGenerator.new()
+		drng.seed = 4242
+		Game.add_item(ItemGen.make_magic("long_sword", 20, drng), "inv")
+		var rw_armor: Dictionary = ItemGen.base_item("quilted_armor")
+		rw_armor["sockets"] = 2
+		Game.add_item(rw_armor, "inv")
+		var t1: Dictionary = ItemGen.make_rune("tal")
+		var t2: Dictionary = ItemGen.make_rune("eth")
+		Game.add_item(t1, "inv")
+		Game.add_item(t2, "inv")
+		Game.socket_item(rw_armor, t1)
+		Game.socket_item(rw_armor, t2)
+		for rb in ["rune_el", "rune_ral", "rune_ort", "rune_sol", "rune_ko", "rune_ohm"]:
+			Game.add_item(ItemGen.make_rune(str(rb).replace("rune_", "")), "inv")
+		for gb in ["gem_ruby_3", "gem_diamond_3", "gem_sapphire_3", "gem_topaz_3"]:
+			Game.add_item(ItemGen.base_item(str(gb)), "inv")
+		Game.add_item(ItemGen.make_jewel(20, drng), "inv")
+		Game.add_item(ItemGen.make_charm("charm_small", 20, drng), "inv")
+		Game.add_item(ItemGen.make_charm("charm_grand", 20, drng), "inv")
 	if sc == "play":
 		_begin_game(area_id)
 	else:
@@ -500,6 +520,168 @@ func _run_autotest() -> void:
 			su_names.append(str(su_actor2.display_name))
 	var su_found: bool = su_names.has("冷鸦") and su_names.has("毕须博须")
 	print("AUTOTEST super_unique spawned=", su_found, " names=", su_names)
+	# ---------- equipment v4: runes, gems, sockets, runewords, charms, cube, services
+	var e_rng := RandomNumberGenerator.new()
+	e_rng.seed = 12345
+	var ebad := 0
+	for rid2 in ItemsDB.RUNE_ORDER:
+		if not ItemsDB.BASES.has(rid2):
+			ebad += 1
+	for gt2 in ItemsDB.GEM_TYPES:
+		for gi2 in 4:
+			if not ItemsDB.BASES.has("gem_%s_%d" % [str(gt2), gi2]):
+				ebad += 1
+	for rwid in ItemsDB.RUNEWORDS:
+		var rwd: Dictionary = ItemsDB.RUNEWORDS[rwid]
+		for rr in rwd["runes"]:
+			if not ItemsDB.BASES.has(str(rr)):
+				ebad += 1
+	for ucid in ["gheeds_fortune", "annihilus", "hellfire_torch"]:
+		if not ItemsDB.UNIQUES.has(ucid) or not ItemsDB.BASES.has(str(ItemsDB.UNIQUES[ucid]["base"])):
+			ebad += 1
+	Game.new_character("paladin", "装备测试", false)
+	Game.current_slot = 9
+	world.enter_area("rogue_encampment")
+	await _wait_frames(2)
+	# runeword: Stealth = Tal + Eth in a 2-socket armor
+	var armor_it: Dictionary = ItemGen.base_item("quilted_armor")
+	armor_it["sockets"] = 2
+	Game.add_item(armor_it, "inv")
+	var tal_it: Dictionary = ItemGen.make_rune("tal")
+	var eth_it: Dictionary = ItemGen.make_rune("eth")
+	Game.add_item(tal_it, "inv")
+	Game.add_item(eth_it, "inv")
+	var sk1: bool = Game.socket_item(armor_it, tal_it)
+	var sk2: bool = Game.socket_item(armor_it, eth_it)
+	var rw_mods: Dictionary = ItemGen.item_mods(armor_it)
+	var rw_ok: bool = sk1 and sk2 and str(armor_it.get("runeword", "")) == "stealth" and int(rw_mods.get("fcr", 0)) >= 25 and (ItemGen.display_name(armor_it) as String).find("潜行") >= 0
+	print("AUTOTEST equip runeword stealth=", rw_ok, " name=", ItemGen.display_name(armor_it))
+	# gem socket + charm carried + ethereal + class restriction
+	var sword_it: Dictionary = ItemGen.base_item("long_sword")
+	sword_it["sockets"] = 1
+	Game.add_item(sword_it, "inv")
+	var ruby_it: Dictionary = ItemGen.make_gem("ruby", 3)
+	Game.add_item(ruby_it, "inv")
+	var gem_ok: bool = Game.socket_item(sword_it, ruby_it) and int(ItemGen.item_mods(sword_it).get("life", 0)) >= 30
+	var charm_it: Dictionary = ItemGen.make_charm("charm_small", 10, e_rng)
+	Game.add_item(charm_it, "inv")
+	var em: Dictionary = Game.equip_mods()
+	var charm_applied := false
+	for ck in charm_it.get("mods", {}):
+		if absf(float(em.get(ck, 0.0)) - float(charm_it["mods"][ck])) < 0.01:
+			charm_applied = true
+	var eth_w: Dictionary = ItemGen.base_item("long_sword")
+	var wd_norm: Array = ItemGen.weapon_damage(eth_w, 0.0, 0.0, {})
+	eth_w["ethereal"] = true
+	var wd_eth: Array = ItemGen.weapon_damage(eth_w, 0.0, 0.0, {})
+	var eth_ok: bool = int(wd_eth[1]) == int(round(float(wd_norm[1]) * 1.5))
+	print("AUTOTEST equip gem=", gem_ok, " charm=", charm_applied, " ethereal=", eth_ok)
+	var sc_it: Dictionary = ItemGen.base_item("preserved_head")
+	Game.character["cls"] = "paladin"
+	var class_block: String = Game.requirements_met(sc_it)
+	Game.character["cls"] = "necromancer"
+	var class_ok: bool = class_block.find("死灵法师") >= 0 and Game.requirements_met(sc_it) == ""
+	Game.character["cls"] = "paladin"
+	print("AUTOTEST equip class_restrict=", class_ok)
+	# cube: rune upgrade / gem upgrade / craft / reroll / socket recipe
+	Game.character["inv"].clear()
+	for i in 3:
+		Game.add_item(ItemGen.make_rune("el"), "inv")
+	var ur_ok: bool = Game.cube_upgrade_runes() and Game._inv_count("rune_eld") >= 1 and Game._inv_count("rune_el") == 0
+	for i2 in 3:
+		Game.add_item(ItemGen.make_gem("topaz", 0), "inv")
+	var ug_ok: bool = Game.cube_upgrade_gems() and Game._inv_count("gem_topaz_1") >= 1
+	var magic_it: Dictionary = ItemGen.make_magic("short_sword", 10, e_rng)
+	Game.add_item(magic_it, "inv")
+	Game.add_item(ItemGen.make_jewel(10, e_rng), "inv")
+	Game.add_item(ItemGen.make_rune("ral"), "inv")
+	Game.add_item(ItemGen.make_gem("diamond", 3), "inv")
+	var craft_ok: bool = Game.cube_craft(magic_it) and str(magic_it.get("rarity", "")) == "crafted"
+	var magic2: Dictionary = ItemGen.make_magic("quilted_armor", 10, e_rng)
+	Game.add_item(magic2, "inv")
+	for i3 in 3:
+		Game.add_item(ItemGen.make_gem("sapphire", 3), "inv")
+	var reroll_call: bool = Game.cube_reroll_magic(magic2)
+	var reroll_ok: bool = reroll_call and Game._inv_count("gem_sapphire_3") == 0
+	var armor2: Dictionary = ItemGen.base_item("quilted_armor")
+	Game.add_item(armor2, "inv")
+	Game.add_item(ItemGen.make_rune("ral"), "inv")
+	Game.add_item(ItemGen.make_rune("thul"), "inv")
+	Game.add_item(ItemGen.make_gem("amethyst", 3), "inv")
+	var sock_before := 0
+	for sit in Game.character["inv"]:
+		if sit is Dictionary and str(ItemGen.base_of(sit).get("kind", "")) == "armor":
+			sock_before += int(sit.get("sockets", 0))
+	var sock_call: bool = Game.cube_socket_first()
+	var sock_after := 0
+	for sit2 in Game.character["inv"]:
+		if sit2 is Dictionary and str(ItemGen.base_of(sit2).get("kind", "")) == "armor":
+			sock_after += int(sit2.get("sockets", 0))
+	var sock_recipe_ok: bool = sock_call and sock_after == sock_before + 1
+	print("AUTOTEST equip cube rune_up=", ur_ok, " gem_up=", ug_ok, " craft=", craft_ok, " reroll_gems_used=", reroll_ok, " socket_recipe=", sock_recipe_ok)
+	# base upgrade: long sword + Ral + Sol + perfect emerald -> rune sword
+	Game.character["inv"].clear()
+	var up_item: Dictionary = ItemGen.base_item("long_sword")
+	Game.add_item(up_item, "inv")
+	Game.add_item(ItemGen.make_rune("ral"), "inv")
+	Game.add_item(ItemGen.make_rune("sol"), "inv")
+	Game.add_item(ItemGen.make_gem("emerald", 3), "inv")
+	var up_ok: bool = Game.cube_upgrade_base(up_item) and str(up_item.get("base", "")) == "rune_sword" and int(ItemGen.weapon_damage(up_item, 0.0, 0.0, {}).get(1)) >= 40
+	print("AUTOTEST equip base_upgrade=", up_ok)
+	# token + respec
+	var cls_base: Dictionary = ClassesDB.CLASSES["paladin"]
+	Game.character["str"] = int(cls_base["str"]) + 5
+	Game.character["stat_points"] = 0
+	Game.character["skills"]["sacrifice"] = 2
+	Game.character["skill_points"] = 0
+	for en in ["essence_andariel", "essence_duriel", "essence_mephisto", "essence_diablo", "essence_baal"]:
+		Game.add_item(ItemGen.base_item(str(en)), "inv")
+	var tok_ok: bool = Game.cube_make_token() and Game._inv_count("token_of_absolution") == 1
+	var respec_ok: bool = Game.respec() and int(Game.character["str"]) == int(cls_base["str"]) and int(Game.character["stat_points"]) >= 5 and int(Game.character["skill_points"]) >= 2
+	print("AUTOTEST equip token=", tok_ok, " respec=", respec_ok)
+	# quest services: imbue / socket / personalize (once per difficulty)
+	Game.character["inv"].clear()
+	Game.add_item(ItemGen.base_item("leather_armor"), "inv")
+	var imbue_call: bool = Game.imbue_first()
+	var imbue_has_rare := false
+	for iit in Game.character["inv"]:
+		if iit is Dictionary and str(iit.get("rarity", "")) == "rare":
+			imbue_has_rare = true
+	var imbue_ok: bool = imbue_call and imbue_has_rare
+	Game.character["inv"].clear()
+	var white_armor: Dictionary = ItemGen.base_item("ring_mail")
+	Game.add_item(white_armor, "inv")
+	var sock_svc_ok: bool = Game.socket_service_first()
+	var svc_used := 0
+	for svit in Game.character["inv"]:
+		if svit is Dictionary and int(svit.get("sockets", 0)) > 0 and str(svit.get("rarity", "normal")) == "normal":
+			svc_used += 1
+	var pers_ok: bool = Game.personalize_first()
+	var pers_has := false
+	for pit in Game.character["inv"]:
+		if pit is Dictionary and str(pit.get("personalized", "")) == str(Game.character["name"]):
+			pers_has = true
+	print("AUTOTEST equip services imbue=", imbue_ok, " socket=", sock_svc_ok and svc_used >= 1, " personalize=", pers_ok and pers_has)
+	# boss drops: essence + countess runes (direct hook calls)
+	var fake_boss := Actor.new()
+	fake_boss.id = "andariel"
+	fake_boss.position = world.hero.position
+	world._quest_monster_hooks(fake_boss)
+	var essence_found := false
+	for wi3 in world.world_items:
+		var wj = wi3.get("item", null)
+		if wj is Dictionary and str(wj.get("base", "")) == "essence_andariel":
+			essence_found = true
+	fake_boss.id = "the_countess"
+	world._quest_monster_hooks(fake_boss)
+	var rune_on_ground := false
+	for wi4 in world.world_items:
+		var wj2 = wi4.get("item", null)
+		if wj2 is Dictionary and str(ItemGen.base_of(wj2).get("kind", "")) == "rune":
+			rune_on_ground = true
+	fake_boss.free()
+	print("AUTOTEST equip boss_drop essence=", essence_found, " countess_runes=", rune_on_ground)
+	print("AUTOTEST equip data OK bad=", ebad, " bases=", ItemsDB.BASES.size(), " runes=", ItemsDB.RUNE_ORDER.size(), " gems=", ItemsDB.GEM_TYPES.size() * 4, " runewords=", ItemsDB.RUNEWORDS.size(), " uniques=", ItemsDB.UNIQUES.size())
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9

@@ -18,6 +18,7 @@ const PANEL_SCRIPTS := {
 	"waypoint": "res://scripts/ui/waypoint_panel.gd",
 	"pause": "res://scripts/ui/pause_panel.gd",
 	"death": "res://scripts/ui/death_panel.gd",
+	"craft": "res://scripts/ui/craft_panel.gd",
 }
 
 
@@ -237,6 +238,13 @@ func _input(event: InputEvent) -> void:
 	elif kc == KEY_J:
 		toggle_panel("quest")
 		get_viewport().set_input_as_handled()
+	elif kc == KEY_B:
+		toggle_panel("craft")
+		get_viewport().set_input_as_handled()
+	elif kc == KEY_X:
+		if open_stack.is_empty():
+			Game.swap_weapons()
+			get_viewport().set_input_as_handled()
 	elif kc == KEY_TAB:
 		if open_stack.is_empty():
 			hud.automap = not hud.automap

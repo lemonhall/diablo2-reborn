@@ -2793,373 +2793,445 @@
    704,
    448
   ],
-  "skill_magic_arrow": [
+  "rune": [
    0,
    512
+  ],
+  "gem_ruby": [
+   64,
+   512
+  ],
+  "gem_sapphire": [
+   128,
+   512
+  ],
+  "gem_emerald": [
+   192,
+   512
+  ],
+  "gem_diamond": [
+   256,
+   512
+  ],
+  "gem_topaz": [
+   320,
+   512
+  ],
+  "gem_amethyst": [
+   384,
+   512
+  ],
+  "gem_skull": [
+   448,
+   512
+  ],
+  "charm_small": [
+   512,
+   512
+  ],
+  "charm_large": [
+   576,
+   512
+  ],
+  "charm_grand": [
+   640,
+   512
+  ],
+  "jewel": [
+   704,
+   512
+  ],
+  "orb": [
+   0,
+   576
+  ],
+  "head": [
+   64,
+   576
+  ],
+  "pelt": [
+   128,
+   576
+  ],
+  "claw": [
+   192,
+   576
+  ],
+  "scepter": [
+   256,
+   576
+  ],
+  "pal_shield": [
+   320,
+   576
+  ],
+  "skill_magic_arrow": [
+   384,
+   576
   ],
   "skill_cold_arrow": [
-   64,
-   512
+   448,
+   576
   ],
   "skill_multiple_shot": [
-   128,
-   512
+   512,
+   576
   ],
   "skill_exploding_arrow": [
-   192,
-   512
+   576,
+   576
   ],
   "skill_ice_arrow": [
-   256,
-   512
+   640,
+   576
   ],
   "skill_strafe": [
-   320,
-   512
+   704,
+   576
   ],
   "skill_inner_sight": [
-   384,
-   512
+   0,
+   640
   ],
   "skill_critical_strike": [
-   448,
-   512
+   64,
+   640
   ],
   "skill_penetrate": [
-   512,
-   512
+   128,
+   640
   ],
   "skill_dodge": [
-   576,
-   512
+   192,
+   640
   ],
   "skill_pierce": [
-   640,
-   512
+   256,
+   640
   ],
   "skill_valkyrie": [
-   704,
-   512
+   320,
+   640
   ],
   "skill_jab": [
-   0,
-   576
+   384,
+   640
   ],
   "skill_poison_javelin": [
-   64,
-   576
+   448,
+   640
   ],
   "skill_power_strike": [
-   128,
-   576
+   512,
+   640
   ],
   "skill_lightning_bolt": [
-   192,
-   576
+   576,
+   640
   ],
   "skill_charged_strike": [
-   256,
-   576
+   640,
+   640
   ],
   "skill_lightning_strike": [
-   320,
-   576
+   704,
+   640
   ],
   "skill_fire_bolt": [
-   384,
-   576
+   0,
+   704
   ],
   "skill_warmth": [
-   448,
-   576
+   64,
+   704
   ],
   "skill_fireball": [
-   512,
-   576
+   128,
+   704
   ],
   "skill_fire_wall": [
-   576,
-   576
+   192,
+   704
   ],
   "skill_meteor": [
-   640,
-   576
+   256,
+   704
   ],
   "skill_fire_mastery": [
-   704,
-   576
+   320,
+   704
   ],
   "skill_charged_bolt": [
-   0,
-   640
+   384,
+   704
   ],
   "skill_static_field": [
-   64,
-   640
+   448,
+   704
   ],
   "skill_nova": [
-   128,
-   640
+   512,
+   704
   ],
   "skill_lightning": [
-   192,
-   640
+   576,
+   704
   ],
   "skill_teleport": [
-   256,
-   640
+   640,
+   704
   ],
   "skill_chain_lightning": [
-   320,
-   640
+   704,
+   704
   ],
   "skill_lightning_mastery": [
-   384,
-   640
+   0,
+   768
   ],
   "skill_ice_bolt": [
-   448,
-   640
+   64,
+   768
   ],
   "skill_frozen_armor": [
-   512,
-   640
+   128,
+   768
   ],
   "skill_frost_nova": [
-   576,
-   640
+   192,
+   768
   ],
   "skill_ice_blast": [
-   640,
-   640
+   256,
+   768
   ],
   "skill_glacial_spike": [
-   704,
-   640
+   320,
+   768
   ],
   "skill_blizzard": [
-   0,
-   704
+   384,
+   768
   ],
   "skill_frozen_orb": [
-   64,
-   704
+   448,
+   768
   ],
   "skill_amplify_damage": [
-   128,
-   704
+   512,
+   768
   ],
   "skill_weaken": [
-   192,
-   704
+   576,
+   768
   ],
   "skill_iron_maiden": [
-   256,
-   704
+   640,
+   768
   ],
   "skill_life_tap": [
-   320,
-   704
+   704,
+   768
   ],
   "skill_decrepify": [
-   384,
-   704
+   0,
+   832
   ],
   "skill_lower_resist": [
-   448,
-   704
+   64,
+   832
   ],
   "skill_raise_skeleton": [
-   512,
-   704
+   128,
+   832
   ],
   "skill_skeleton_mastery": [
-   576,
-   704
+   192,
+   832
   ],
   "skill_clay_golem": [
-   640,
-   704
+   256,
+   832
   ],
   "skill_golem_mastery": [
-   704,
-   704
+   320,
+   832
   ],
   "skill_summon_resist": [
-   0,
-   768
+   384,
+   832
   ],
   "skill_revive": [
-   64,
-   768
+   448,
+   832
   ],
   "skill_teeth": [
-   128,
-   768
+   512,
+   832
   ],
   "skill_bone_armor": [
-   192,
-   768
+   576,
+   832
   ],
   "skill_corpse_explosion": [
-   256,
-   768
+   640,
+   832
   ],
   "skill_bone_spear": [
-   320,
-   768
+   704,
+   832
   ],
   "skill_bone_spirit": [
-   384,
-   768
+   0,
+   896
   ],
   "skill_poison_nova": [
-   448,
-   768
+   64,
+   896
   ],
   "skill_sacrifice": [
-   512,
-   768
+   128,
+   896
   ],
   "skill_zeal": [
-   576,
-   768
+   192,
+   896
   ],
   "skill_charge": [
-   640,
-   768
+   256,
+   896
   ],
   "skill_vengeance": [
-   704,
-   768
+   320,
+   896
   ],
   "skill_blessed_hammer": [
-   0,
-   832
+   384,
+   896
   ],
   "skill_fist_of_heavens": [
-   64,
-   832
+   448,
+   896
   ],
   "skill_prayer": [
-   128,
-   832
+   512,
+   896
   ],
   "skill_resist_fire": [
-   192,
-   832
+   576,
+   896
   ],
   "skill_defiance": [
-   256,
-   832
+   640,
+   896
   ],
   "skill_holy_shield": [
-   320,
-   832
+   704,
+   896
   ],
   "skill_resist_lightning": [
-   384,
-   832
+   0,
+   960
   ],
   "skill_salvation": [
-   448,
-   832
+   64,
+   960
   ],
   "skill_might": [
-   512,
-   832
+   128,
+   960
   ],
   "skill_holy_fire": [
-   576,
-   832
+   192,
+   960
   ],
   "skill_holy_shock": [
-   640,
-   832
+   256,
+   960
   ],
   "skill_holy_freeze": [
-   704,
-   832
+   320,
+   960
   ],
   "skill_fanaticism": [
-   0,
-   896
+   384,
+   960
   ],
   "skill_conviction": [
-   64,
-   896
+   448,
+   960
   ],
   "skill_bash": [
-   128,
-   896
+   512,
+   960
   ],
   "skill_double_swing": [
-   192,
-   896
+   576,
+   960
   ],
   "skill_leap": [
-   256,
-   896
+   640,
+   960
   ],
   "skill_concentrate": [
-   320,
-   896
+   704,
+   960
   ],
   "skill_whirlwind": [
-   384,
-   896
+   0,
+   1024
   ],
   "skill_berserk": [
-   448,
-   896
+   64,
+   1024
   ],
   "skill_sword_mastery": [
-   512,
-   896
+   128,
+   1024
   ],
   "skill_axe_mastery": [
-   576,
-   896
+   192,
+   1024
   ],
   "skill_mace_mastery": [
-   640,
-   896
+   256,
+   1024
   ],
   "skill_iron_skin": [
-   704,
-   896
+   320,
+   1024
   ],
   "skill_increased_stamina": [
-   0,
-   960
+   384,
+   1024
   ],
   "skill_increased_speed": [
-   64,
-   960
+   448,
+   1024
   ],
   "skill_howl": [
-   128,
-   960
+   512,
+   1024
   ],
   "skill_find_potion": [
-   192,
-   960
+   576,
+   1024
   ],
   "skill_shout": [
-   256,
-   960
+   640,
+   1024
   ],
   "skill_battle_cry": [
-   320,
-   960
+   704,
+   1024
   ],
   "skill_battle_orders": [
-   384,
-   960
+   0,
+   1088
   ],
   "skill_war_cry": [
-   448,
-   960
+   64,
+   1088
   ]
  },
  "icon_size": 64,

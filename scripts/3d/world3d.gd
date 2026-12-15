@@ -2642,6 +2642,31 @@ func _roll_drops(a: Actor) -> void:
 			it["identified"] = false
 		var off := Vector3(rng.randf_range(-1.6, 1.6), 0, rng.randf_range(-1.6, 1.6))
 		_drop_item_at(it, a.position + off)
+	# socketables / charms / jewels (magic find does not affect these)
+	var rank_bonus: float = 1.0
+	if a.boss:
+		rank_bonus = 4.0
+	elif a.unique or a.champion:
+		rank_bonus = 2.2
+	if rng.randf() < 0.055 * rank_bonus:
+		var ridx: int = clampi(int(float(lvl) / 4.0) + rng.randi_range(0, 4), 0, ItemsDB.RUNE_ORDER.size() - 1)
+		_drop_item_at(ItemGen.make_rune(str(ItemsDB.RUNE_ORDER[ridx]).replace("rune_", "")), a.position + Vector3(rng.randf_range(-1.2, 1.2), 0, rng.randf_range(-1.2, 1.2)))
+	if rng.randf() < 0.10 * rank_bonus:
+		var gt: String = str(ItemsDB.GEM_TYPES[rng.randi_range(0, ItemsDB.GEM_TYPES.size() - 1)])
+		var gg: int = clampi(rng.randi_range(0, 1) + (1 if lvl > 20 else 0) + (1 if (a.boss or a.unique) and lvl > 30 else 0), 0, 3)
+		_drop_item_at(ItemGen.make_gem(gt, gg), a.position + Vector3(rng.randf_range(-1.2, 1.2), 0, rng.randf_range(-1.2, 1.2)))
+	if rng.randf() < 0.05 * rank_bonus:
+		_drop_item_at(ItemGen.make_jewel(lvl, rng), a.position + Vector3(rng.randf_range(-1.2, 1.2), 0, rng.randf_range(-1.2, 1.2)))
+	if rng.randf() < 0.07 * rank_bonus:
+		var cbase: String = "charm_small"
+		var cr: float = rng.randf()
+		if cr > 0.75:
+			cbase = "charm_grand"
+		elif cr > 0.4:
+			cbase = "charm_large"
+		var ch: Dictionary = ItemGen.make_charm(cbase, lvl, rng)
+		if not ch.is_empty():
+			_drop_item_at(ch, a.position + Vector3(rng.randf_range(-1.2, 1.2), 0, rng.randf_range(-1.2, 1.2)))
 	if rng.randf() < gold_chance:
 		var gf: float = 1.0 + float(Game.character["derived"].get("gf", 0.0)) / 100.0
 		var amount: int = int((rng.randi_range(8, 25) + lvl * rng.randi_range(2, 5)) * (6.0 if (a.boss or a.unique) else 1.0) * gf)
@@ -3227,6 +3252,15 @@ func _finish_quest(qid: String) -> void:
 		elif unlock == "cain":
 			Game.character["unlocks"]["cain"] = true
 			message.emit("迪卡德·凯恩回到了罗格营地")
+		elif unlock == "imbue":
+			Game.character["unlocks"]["imbue"] = true
+			message.emit("恰西可以为你注入白色装备了（每难度一次）")
+		elif unlock == "socket":
+			Game.character["unlocks"]["socket"] = true
+			message.emit("拉扎鲁克可以为你打孔了（每难度一次）")
+		elif unlock == "personalize":
+			Game.character["unlocks"]["personalize"] = true
+			message.emit("安亚可以为你命名物品了（每难度一次）")
 		elif unlock == "next_act":
 			var na: int = int(rw.get("next_act", int(q.get("act", 1)) + 1))
 			Game.character["unlocks"]["next_act"] = maxi(int(Game.character["unlocks"].get("next_act", 1)), na)
@@ -3697,6 +3731,30 @@ func _quest_monster_hooks(a: Actor) -> void:
 		if not hi.is_empty():
 			_drop_item_at(hi, a.position)
 			message.emit("海法斯托丢下了地狱熔炉之锤。")
+	# Countess: rune drops every kill (tier scales with difficulty)
+	if a.id == "the_countess":
+		var lo: int = diff * 8
+		var hi2: int = mini(lo + rng.randi_range(5, 9), ItemsDB.RUNE_ORDER.size() - 1)
+		for i in rng.randi_range(2, 3):
+			var ridx: int = clampi(rng.randi_range(lo, hi2), 0, ItemsDB.RUNE_ORDER.size() - 1)
+			_drop_item_at(ItemGen.make_rune(str(ItemsDB.RUNE_ORDER[ridx]).replace("rune_", "")), a.position + Vector3(rng.randf_range(-1.2, 1.2), 0, rng.randf_range(-1.2, 1.2)))
+		message.emit("女伯爵掉落了符文。")
+	# act bosses: essence (first kill per difficulty) + rare unique charms
+	var ess_map: Dictionary = {"andariel": "essence_andariel", "duriel": "essence_duriel", "mephisto": "essence_mephisto", "diablo": "essence_diablo", "baal": "essence_baal"}
+	if ess_map.has(a.id):
+		var dk: String = "ess_%s_%d" % [a.id, diff]
+		var unl: Dictionary = Game.character.get("unlocks", {})
+		Game.character["unlocks"] = unl
+		if not bool(unl.get(dk, false)):
+			unl[dk] = true
+			_drop_item_at(ItemGen.base_item(str(ess_map[a.id])), a.position + Vector3(rng.randf_range(-1.0, 1.0), 0, rng.randf_range(-1.0, 1.0)))
+			message.emit("Boss 掉落：%s" % str(ItemsDB.BASES[ess_map[a.id]]["name"]))
+		if rng.randf() < 0.06:
+			_drop_item_at(ItemGen.make_unique("gheeds_fortune"), a.position + Vector3(rng.randf_range(-1.4, 1.4), 0, rng.randf_range(1.0, 1.8)))
+		if a.id == "diablo" and rng.randf() < 0.08:
+			_drop_item_at(ItemGen.make_unique("annihilus"), a.position + Vector3(1.4, 0, 0))
+		if a.id == "baal" and rng.randf() < 0.08:
+			_drop_item_at(ItemGen.make_unique("hellfire_torch"), a.position + Vector3(-1.4, 0, 0))
 
 
 func _make_super_unique(a: Actor, su: Dictionary) -> void:

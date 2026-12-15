@@ -244,6 +244,27 @@ func _build_root() -> void:
 					else:
 						_set_line("……他只是警惕地看着你。", UITheme.DIM)
 				, UITheme.GOLD_HI)
+			"imbue_item":
+				_opt_btn("注入一件白色装备（每难度一次）", func():
+					if Game.imbue_first():
+						_set_line("注入完成。希望它配得上你的征战。", Color(0.85, 0.9, 0.75))
+					else:
+						_set_line("……现在没有能注入的白色装备。", UITheme.DIM)
+				)
+			"socket_service":
+				_opt_btn("为一件装备打孔（每难度一次）", func():
+					if Game.socket_service_first():
+						_set_line("孔打好了。符文会让它更强。", Color(0.85, 0.9, 0.75))
+					else:
+						_set_line("……没有能打孔的装备。", UITheme.DIM)
+				)
+			"personalize":
+				_opt_btn("为一件物品命名（每难度一次）", func():
+					if Game.personalize_first():
+						_set_line("愿这个名字随你征战。", Color(0.85, 0.9, 0.75))
+					else:
+						_set_line("……没有能命名的物品。", UITheme.DIM)
+				)
 			"talk":
 				_opt_btn("结束对话", func(): ui.close_panel("dialog"))
 			_:

@@ -464,6 +464,104 @@ def ico_gold(pile=True):
     p.ellipse(48, 50, 5, 3, cols[1], outline=(70, 48, 16), width=1.0)
     return done(p)
 
+def ico_rune(stone=(176, 158, 124), glyph=(58, 38, 26)):
+    p = mk()
+    p.poly([(18, 20), (46, 16), (52, 28), (50, 48), (26, 54), (14, 42)], stone, outline=OUT, width=2.2)
+    p.poly([(22, 24), (42, 21), (46, 30), (44, 44), (28, 48), (20, 39)], shade(stone, 1.14))
+    p.line([(32, 26), (32, 44)], glyph, 2.4)
+    p.line([(32, 30), (26, 33)], glyph, 2.0)
+    p.line([(32, 34), (38, 31)], glyph, 2.0)
+    p.line([(32, 38), (27, 42)], glyph, 2.0)
+    p.line([(32, 40), (37, 43)], glyph, 2.0)
+    p.poly([(46, 16), (52, 28), (47, 26)], shade(stone, 0.72), outline=OUT, width=1.2)
+    p.arc(18, 22, 40, 48, 190, 250, (235, 228, 210), width=1.4)
+    return done(p)
+
+def ico_gem(col=(210, 50, 60), hi=(255, 180, 180)):
+    p = mk()
+    p.poly([(32, 10), (48, 24), (44, 50), (32, 58), (20, 50), (16, 24)], shade(col, 0.82), outline=OUT, width=2.0)
+    p.poly([(32, 12), (46, 25), (32, 34), (18, 25)], col, outline=OUT, width=1.4)
+    p.poly([(18, 26), (32, 35), (22, 49)], shade(col, 1.18))
+    p.poly([(32, 35), (46, 26), (42, 49)], shade(col, 0.9))
+    p.poly([(22, 50), (32, 36), (42, 50), (32, 57)], shade(col, 0.62))
+    p.line([(32, 12), (32, 35)], hi, 1.4)
+    p.line([(22, 49), (32, 35)], hi, 1.2)
+    p.ellipse(25, 21, 3.0, 2.2, (255, 255, 255))
+    return done(p)
+
+def ico_charm(style="small", col=(150, 110, 70), trim=(214, 186, 120), glint=(120, 200, 240)):
+    p = mk()
+    if style == "small":
+        p.ellipse(32, 34, 14, 16, col, outline=OUT, width=2.0)
+        p.ellipse(32, 34, 10, 12, None, outline=trim, width=2.2)
+        p.ellipse(32, 34, 4.2, 5.2, glint, outline=OUT, width=1.2)
+    elif style == "large":
+        p.poly([(22, 10), (42, 10), (48, 44), (32, 56), (16, 44)], col, outline=OUT, width=2.0)
+        p.poly([(25, 15), (39, 15), (43, 42), (32, 51), (21, 42)], None, outline=trim, width=2.0)
+        p.poly([(32, 22), (38, 33), (32, 44), (26, 33)], glint, outline=OUT, width=1.3)
+    else:
+        p.poly([(20, 8), (44, 8), (50, 40), (42, 56), (22, 56), (14, 40)], col, outline=OUT, width=2.2)
+        p.poly([(24, 13), (40, 13), (45, 39), (39, 50), (25, 50), (19, 39)], None, outline=trim, width=2.0)
+        p.ellipse(32, 30, 5, 5, glint, outline=OUT, width=1.4)
+        p.line([(32, 24), (32, 36)], trim, 1.6)
+        p.line([(27, 30), (37, 30)], trim, 1.6)
+    return done(p)
+
+def ico_jewel(col=(120, 190, 240)):
+    p = mk()
+    p.ellipse(32, 34, 16, 18, (196, 168, 84), outline=OUT, width=2.2)
+    p.ellipse(32, 34, 12, 14, None, outline=(240, 214, 130), width=2.0)
+    p.poly([(32, 22), (40, 34), (32, 46), (24, 34)], col, outline=OUT, width=1.4)
+    p.line([(32, 22), (32, 34)], (255, 255, 255), 1.3)
+    p.ellipse(28, 30, 2.2, 3.0, (255, 255, 255))
+    return done(p)
+
+def ico_orb(col=(90, 150, 240), metal=(214, 184, 100)):
+    p = mk()
+    p.ellipse(32, 26, 16, 16, shade(col, 0.5), outline=OUT, width=2.2)
+    p.ellipse(32, 26, 13, 13, col)
+    p.ellipse(26, 20, 4.5, 3.2, (255, 255, 255))
+    p.ellipse(37, 31, 3.5, 5.0, shade(col, 0.7))
+    p.poly([(20, 28), (18, 42), (26, 52), (34, 40)], metal, outline=OUT, width=1.8)
+    p.poly([(32, 44), (32, 58), (38, 54), (42, 46)], metal, outline=OUT, width=1.6)
+    return done(p)
+
+def ico_head(col=(170, 160, 140), glow=(150, 220, 120)):
+    p = mk()
+    p.ellipse(32, 28, 15, 15, col, outline=OUT, width=2.2)
+    p.poly([(21, 34), (43, 34), (41, 52), (24, 52)], shade(col, 0.9), outline=OUT, width=1.8)
+    p.ellipse(26, 26, 4.0, 4.6, (24, 18, 16), outline=OUT, width=1.2)
+    p.ellipse(38, 26, 4.0, 4.6, (24, 18, 16), outline=OUT, width=1.2)
+    p.ellipse(26, 26, 1.8, 2.0, glow)
+    p.ellipse(38, 26, 1.8, 2.0, glow)
+    p.poly([(32, 32), (29, 38), (35, 38)], (24, 18, 16))
+    for k in range(4):
+        p.line([(26 + k * 4, 44), (26 + k * 4, 51)], (58, 46, 34), 1.6)
+    return done(p)
+
+def ico_pelt(col=(120, 94, 62), trim=(190, 160, 100), horn=(212, 204, 176)):
+    p = mk()
+    p.poly([(16, 20), (24, 12), (32, 18), (40, 12), (48, 20), (46, 38), (32, 54), (18, 38)], col, outline=OUT, width=2.2)
+    p.poly([(32, 18), (42, 26), (40, 40), (32, 48), (24, 40), (22, 26)], shade(col, 1.1), outline=trim, width=1.8)
+    p.poly([(14, 16), (22, 8), (24, 18)], horn, outline=OUT, width=1.6)
+    p.poly([(50, 16), (42, 8), (40, 18)], horn, outline=OUT, width=1.6)
+    p.ellipse(26, 30, 3.4, 2.6, (20, 16, 14))
+    p.ellipse(38, 30, 3.4, 2.6, (20, 16, 14))
+    p.ellipse(32, 42, 5.0, 4.0, (30, 22, 18))
+    p.ellipse(32, 40, 2.6, 2.2, (200, 70, 60))
+    return done(p)
+
+def ico_claw(col=(190, 194, 204), hi=(244, 246, 250), grip=(96, 64, 40)):
+    p = mk()
+    p.line([(22, 54), (28, 30)], grip, 5.0)
+    p.line([(40, 56), (35, 32)], grip, 5.0)
+    p.poly([(28, 30), (18, 14), (26, 22), (30, 26)], col, outline=OUT, width=1.6)
+    p.poly([(32, 28), (32, 10), (36, 22), (35, 28)], hi, outline=OUT, width=1.6)
+    p.poly([(36, 30), (48, 16), (42, 26), (38, 30)], col, outline=OUT, width=1.6)
+    p.ellipse(31, 46, 5.5, 8.0, grip, outline=OUT, width=1.8)
+    p.line([(22, 54), (40, 56)], hi, 1.4)
+    return done(p)
+
 # item icon registry ---------------------------------------------------------
 def build_item_icons():
     D = {}
@@ -561,6 +659,25 @@ def build_item_icons():
     D["tome_tp"] = ico_tome((40, 56, 110), (190, 170, 110), (150, 190, 250))
     D["tome_id"] = ico_tome((110, 40, 36), (200, 170, 90), (240, 220, 160))
     D["gold"] = ico_gold()
+    # ---- bestiary v4 item kinds: runes, gems, charms, jewels, class items ----
+    D["rune"] = ico_rune()
+    D["gem_ruby"] = ico_gem((206, 52, 62), (255, 180, 180))
+    D["gem_sapphire"] = ico_gem((60, 110, 224), (170, 210, 255))
+    D["gem_emerald"] = ico_gem((56, 164, 96), (170, 250, 190))
+    D["gem_diamond"] = ico_gem((208, 214, 224), (255, 255, 255))
+    D["gem_topaz"] = ico_gem((222, 180, 60), (255, 244, 180))
+    D["gem_amethyst"] = ico_gem((150, 90, 210), (224, 190, 255))
+    D["gem_skull"] = ico_gem((214, 208, 190), (255, 255, 240))
+    D["charm_small"] = ico_charm("small")
+    D["charm_large"] = ico_charm("large")
+    D["charm_grand"] = ico_charm("grand")
+    D["jewel"] = ico_jewel()
+    D["orb"] = ico_orb()
+    D["head"] = ico_head()
+    D["pelt"] = ico_pelt()
+    D["claw"] = ico_claw()
+    D["scepter"] = ico_mace((214, 184, 100), (250, 232, 160), wood=(96, 64, 40), style="mace", head_r=8.0)
+    D["pal_shield"] = ico_shield((180, 160, 110), trim=(220, 196, 130), style="kite")
     return D
 
 # ---------------------------------------------------------------------------
