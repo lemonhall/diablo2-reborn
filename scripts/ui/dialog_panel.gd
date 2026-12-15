@@ -523,7 +523,16 @@ func _build_merc() -> void:
 	var act: int = int(nd.get("act", 1))
 	var unlocked: bool = bool(Game.character["unlocks"].get("merc", false))
 	if not unlocked:
-		content_vb.add_child(UITheme.label("先证明你的实力吧。等你帮我们解决了血鸦，再来谈佣兵的事。", 18, UITheme.DIM))
+		var q1s: int = world._quest_state("q1_den") if world != null else 0
+		var q2s: int = world._quest_state("q2_raven") if world != null else 0
+		if q2s == 2:
+			content_vb.add_child(UITheme.label("血鸦已经倒下了。先点上面的「复命：姐妹们的墓地」交掉任务，再来谈雇佣的事。", 18, UITheme.GOLD))
+		elif q2s == 1:
+			content_vb.add_child(UITheme.label("血鸦还活着，她在埋骨之地（从冰冷之原过去）等你。击败她后回来找卡夏复命。", 18, UITheme.DIM))
+		elif q1s < 3:
+			content_vb.add_child(UITheme.label("先证明你的实力：去邪恶洞窟清掉所有怪物，回来找阿卡拉复命；之后卡夏才会让你去处理血鸦。", 18, UITheme.DIM))
+		else:
+			content_vb.add_child(UITheme.label("去营地找卡夏，接受「姐妹们的墓地」任务，解决血鸦后回来复命，就能雇佣佣兵了。", 18, UITheme.DIM))
 		_back_row()
 		return
 	var merc = Game.character.get("mercenary")
