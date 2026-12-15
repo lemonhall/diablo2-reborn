@@ -733,12 +733,20 @@ static func _chest(gold: bool) -> Node3D:
 	var metal := _gold() if gold else _iron()
 	var s := 1.35 if gold else 1.0
 	root.scale = Vector3(s, s, s)
+	# body
 	root.add_child(MeshKit.box(Vector3(1.1, 0.55, 0.7), w, Vector3(0, 0.3, 0)))
-	root.add_child(MeshKit.cylinder(0.35, 0.35, 1.16, w, Vector3(0, 0.6, 0), Vector3(0, 0, 90), 14))
 	for x in [-0.42, 0.0, 0.42]:
-		root.add_child(MeshKit.box(Vector3(0.08, 0.62, 0.73), metal, Vector3(x, 0.32, 0)))
-		root.add_child(MeshKit.torus(0.36, 0.385, metal, Vector3(x, 0.6, 0), Vector3(0, 0, 90), Vector3(1, 1, 1)))
+		root.add_child(MeshKit.box(Vector3(0.08, 0.5, 0.73), metal, Vector3(x, 0.28, 0)))
 	root.add_child(MeshKit.box(Vector3(0.14, 0.18, 0.06), _gold(), Vector3(0, 0.42, 0.37)))
+	# lid: separate pivot at the back top edge so it can be swung open
+	var lid := Node3D.new()
+	lid.name = "Lid"
+	lid.position = Vector3(0, 0.58, -0.35)
+	root.add_child(lid)
+	lid.add_child(MeshKit.cylinder(0.35, 0.35, 1.16, w, Vector3(0, 0.02, 0.35), Vector3(0, 0, 90), 14))
+	for x2 in [-0.42, 0.0, 0.42]:
+		lid.add_child(MeshKit.box(Vector3(0.08, 0.07, 0.72), metal, Vector3(x2, 0.30, 0.35)))
+		lid.add_child(MeshKit.torus(0.36, 0.385, metal, Vector3(x2, 0.02, 0.35), Vector3(0, 0, 90), Vector3(1, 1, 1)))
 	if gold:
 		root.add_child(MeshKit.torus(0.38, 0.46, _gold(), Vector3(0, 0.03, 0)))
 		FX3D.add_light(root, Color(1.0, 0.75, 0.35), 1.0, 5.0, Vector3(0, 1.0, 0), 0.15)

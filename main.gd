@@ -146,6 +146,13 @@ func _run_scenario() -> void:
 		var go_a: Actor = world._make_ally("golem", world.hero.position + Vector3(-1.2, 0, 0.8), int(Game.character["level"]))
 		if go_a != null:
 			go_a.ally_expire = 60.0
+	if args.has("demo_chest") and world != null and world.hero != null:
+		var dc_node: Node3D = PropFactory.make("chest1", 42)
+		dc_node.position = world.hero.position + Vector3(2.4, 0, 1.3)
+		world.props_root.add_child(dc_node)
+		var dc_ch: Dictionary = world._register_chest(dc_node, dc_node.position)
+		if args.has("demo_chest_open"):
+			world._open_chest(dc_ch)
 	if args.has("demo_stash"):
 		var ds_rng := RandomNumberGenerator.new()
 		ds_rng.seed = 77
@@ -1193,6 +1200,26 @@ func _run_autotest() -> void:
 		world._pickup_ground_item(ent)
 		drop_ok = drop_ok and relocate_ok and Game.character["inv"].has(drop_it2)
 	print("AUTOTEST ground_drop reachable=", drop_ok, " relocated=", relocate_ok)
+	# ---------- openable chests
+	var cnode: Node3D = PropFactory.make("chest1", 42)
+	cnode.position = world.hero.position + Vector3(3.4, 0, 1.0)
+	world.props_root.add_child(cnode)
+	var ch_ref: Dictionary = world._register_chest(cnode, cnode.position)
+	var obj_hit: Dictionary = world._object_at(cnode.position)
+	var chest_detect: bool = str(obj_hit.get("kind", "")) == "chest"
+	var drops_before: int = world.world_items.size()
+	world._open_chest(ch_ref)
+	await _wait_frames(30)
+	var chest_opened: bool = bool(ch_ref.get("opened", false))
+	var drops_after: int = world.world_items.size()
+	var lid_rot: float = 0.0
+	var lid_node = ch_ref.get("lid")
+	if lid_node != null and is_instance_valid(lid_node):
+		lid_rot = float(lid_node.rotation.x)
+	var drops_now: int = world.world_items.size()
+	world._open_chest(ch_ref)
+	var double_open_ok: bool = world.world_items.size() == drops_now
+	print("AUTOTEST chest detect=", chest_detect, " opened=", chest_opened, " loot=", drops_after - drops_before, " lid_open=", lid_rot < -0.5, " no_double=", double_open_ok)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9

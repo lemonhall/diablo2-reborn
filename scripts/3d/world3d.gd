@@ -25,6 +25,7 @@ var ground_fx: Array = []
 var world_items: Array = []
 var corpses: Array = []
 var exits: Array = []
+var chests: Array = []
 var waypoint_obj: Dictionary = {}
 var stash_obj: Dictionary = {}
 var env: WorldEnvironment
@@ -198,6 +199,7 @@ func _clear_area() -> void:
 	world_items.clear()
 	corpses.clear()
 	exits.clear()
+	chests.clear()
 	waypoint_obj = {}
 	stash_obj = {}
 	delay_queue.clear()
@@ -440,6 +442,8 @@ func _place_area_props() -> void:
 		if name.begins_with("portal") or name == "waypoint" or name == "campfire":
 			pass
 		props_root.add_child(node)
+		if prop_name == "chest1":
+			_register_chest(node, node.position)
 	# walls
 	var wall_variants := {}
 	for i in map.walls.size():
@@ -1669,6 +1673,64 @@ func _actor_at(p: Vector3, teams: Array, max_extra: float = 0.55) -> Actor:
 	return best
 
 
+func _register_chest(node: Node3D, pos: Vector3) -> Dictionary:
+	var lid = node.get_node_or_null("Lid")
+	var lbl := _make_world_label("宝箱", Color(0.95, 0.82, 0.5), 1.05)
+	lbl.position = Vector3(0, 1.28, 0)
+	node.add_child(lbl)
+	var ch := {"pos": pos, "node": node, "lid": lid, "label": lbl, "opened": false}
+	chests.append(ch)
+	return ch
+
+
+func _open_chest(ch: Dictionary) -> void:
+	if ch == null or bool(ch.get("opened", false)):
+		return
+	ch["opened"] = true
+	var lid = ch.get("lid")
+	if lid != null and is_instance_valid(lid):
+		var tw := create_tween()
+		tw.tween_property(lid, "rotation:x", -1.18, 0.38).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var lbl = ch.get("label")
+	if lbl != null and is_instance_valid(lbl):
+		lbl.text = "空宝箱"
+		lbl.modulate = Color(0.55, 0.52, 0.45, 0.8)
+	var pos: Vector3 = ch["pos"]
+	var lvl: int = int(area.level) + diff * 35
+	var mf: float = float(Game.character["derived"].get("mf", 0.0))
+	var gf: float = 1.0 + float(Game.character["derived"].get("gf", 0.0)) / 100.0
+	Audio.sfx("chest", 0.04, -4.0)
+	_fx_nova_visual(pos + Vector3(0, 0.45, 0), 1.1, Color(1.0, 0.82, 0.4), "holy")
+	var gold_amt: int = int((rng.randi_range(10, 28) + lvl * rng.randi_range(2, 5)) * gf * 1.35)
+	_drop_item_at({"gold": gold_amt, "uid": -1}, pos + Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(0.4, 0.9)))
+	var n_items: int = 1 + (1 if rng.randf() < 0.35 else 0)
+	for _ci in n_items:
+		var it := ItemGen.make_random(lvl + rng.randi_range(-1, 2), [], rng, mf + 40.0)
+		if not it.is_empty():
+			_drop_item_at(it, pos + Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(0.4, 1.1)))
+	if rng.randf() < 0.45:
+		_drop_item_at(ItemGen.make_consumable("potion_heal" if lvl >= 8 else "potion_minor_heal"), pos + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(0.5, 1.1)))
+	if rng.randf() < 0.35:
+		var r3: float = rng.randf()
+		if r3 < 0.35:
+			var gtype: String = str(ItemsDB.GEM_TYPES[rng.randi_range(0, ItemsDB.GEM_TYPES.size() - 1)])
+			_drop_item_at(ItemGen.make_gem(gtype, rng.randi_range(0, 1)), pos + Vector3(rng.randf_range(-0.7, 0.7), 0, rng.randf_range(0.5, 1.1)))
+		elif r3 < 0.6:
+			var ridx: int = clampi(int(float(lvl) / 4.0) + rng.randi_range(0, 3), 0, ItemsDB.RUNE_ORDER.size() - 1)
+			_drop_item_at(ItemGen.make_rune(str(ItemsDB.RUNE_ORDER[ridx]).replace("rune_", "")), pos + Vector3(rng.randf_range(-0.7, 0.7), 0, rng.randf_range(0.5, 1.1)))
+		else:
+			var cbase: String = "charm_small"
+			var cr: float = rng.randf()
+			if cr > 0.75:
+				cbase = "charm_grand"
+			elif cr > 0.4:
+				cbase = "charm_large"
+			var chm: Dictionary = ItemGen.make_charm(cbase, lvl, rng)
+			if not chm.is_empty():
+				_drop_item_at(chm, pos + Vector3(rng.randf_range(-0.7, 0.7), 0, rng.randf_range(0.5, 1.1)))
+	_message_throttled("打开了宝箱")
+
+
 func _ground_item_at(p: Vector3) -> Dictionary:
 	for it in world_items:
 		if it["pos"].distance_to(p) < 1.3:
@@ -1681,6 +1743,9 @@ func _object_at(p: Vector3) -> Dictionary:
 	for e in exits:
 		if Vector2(e["pos"].x - p.x, e["pos"].z - p.z).length() < 2.2:
 			return {"kind": "exit", "ref": e, "pos": e["pos"]}
+	for ch in chests:
+		if ch != null and is_instance_valid(ch.get("node")) and Vector2(ch["pos"].x - p.x, ch["pos"].z - p.z).length() < 1.8:
+			return {"kind": "chest", "ref": ch, "pos": ch["pos"]}
 	if not waypoint_obj.is_empty() and Vector2(waypoint_obj["pos"].x - p.x, waypoint_obj["pos"].z - p.z).length() < 2.4:
 		return {"kind": "waypoint", "pos": waypoint_obj["pos"]}
 	if not stash_obj.is_empty() and Vector2(stash_obj["pos"].x - p.x, stash_obj["pos"].z - p.z).length() < 2.0:
@@ -1753,6 +1818,8 @@ func _try_resolve_interact() -> void:
 			npc_interact.emit(ip["target"])
 		"item":
 			_pickup_ground_item(ip["entry"])
+		"chest":
+			_open_chest(ip["ref"])
 		"exit":
 			_use_exit(ip["ref"])
 		"waypoint":
