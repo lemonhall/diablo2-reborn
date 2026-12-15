@@ -1429,6 +1429,7 @@ func _hero_update(delta: float) -> void:
 	# aura pulse / persistence
 	_update_hero_aura(delta)
 	_update_mercenary_aura(delta)
+	_update_bone_armor_fx(delta)
 	# movement along path
 	if not hero.is_dead:
 		_follow_path(hero, delta)
@@ -3545,6 +3546,60 @@ func complete_quest_now(qid: String) -> void:
 # ===========================================================================
 func _hero_melee_range() -> float:
 	return 2.45
+
+
+var _bone_armor_fx: Node3D = null
+
+
+func _clear_bone_armor_fx() -> void:
+	if _bone_armor_fx != null and is_instance_valid(_bone_armor_fx):
+		_bone_armor_fx.queue_free()
+	_bone_armor_fx = null
+
+
+func _make_bone_armor_fx() -> void:
+	_clear_bone_armor_fx()
+	if hero == null or not is_instance_valid(hero):
+		return
+	var fx := Node3D.new()
+	fx.name = "BoneArmorFx"
+	var bubble := MeshKit.sphere(1.10, MatLib.ghost(Color(0.72, 0.84, 1.0), 0.20, 1.1), Vector3(0, 1.0, 0))
+	bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fx.add_child(bubble)
+	var ring_mat := MatLib.additive(Color(0.72, 0.86, 1.0, 0.55), 1.25)
+	var ring1 := MeshKit.torus(0.92, 1.02, ring_mat, Vector3(0, 0.18, 0))
+	ring1.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fx.add_child(ring1)
+	var ring2 := MeshKit.torus(0.72, 0.80, ring_mat, Vector3(0, 1.78, 0))
+	ring2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	fx.add_child(ring2)
+	var bone_mat := MatLib.solid(Color(0.87, 0.85, 0.76), 0.55, 0.0, 0.35)
+	for i in 6:
+		var ang := float(i) / 6.0 * TAU
+		var shard := MeshKit.box(Vector3(0.10, 0.42, 0.07), bone_mat, Vector3(cos(ang) * 0.92, 0.78 + 0.5 * float(i % 2), sin(ang) * 0.92), Vector3(0.18 * float(i % 2), -ang, 0.22 * float(i % 2)))
+		shard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fx.add_child(shard)
+	FX3D.add_light(fx, Color(0.7, 0.82, 1.0), 0.65, 3.2, Vector3(0, 1.0, 0), 0.2)
+	hero.add_child(fx)
+	_bone_armor_fx = fx
+
+
+func _update_bone_armor_fx(delta: float) -> void:
+	if _bone_armor_fx != null and not is_instance_valid(_bone_armor_fx):
+		_bone_armor_fx = null
+	if hero == null or not is_instance_valid(hero):
+		return
+	var active: bool = hero.buffs.has("bone_armor") and not hero.is_dead
+	if not active:
+		if _bone_armor_fx != null:
+			_clear_bone_armor_fx()
+		return
+	if _bone_armor_fx == null:
+		_make_bone_armor_fx()
+	if _bone_armor_fx != null:
+		_bone_armor_fx.rotate_y(delta * 1.1)
+		var pulse: float = 1.0 + 0.035 * sin(Time.get_ticks_msec() * 0.006)
+		_bone_armor_fx.scale = Vector3(pulse, 1.0, pulse)
 
 
 func _skill_apply_buff(source: String, mods: Dictionary, duration: float, absorb: float = 0.0) -> void:

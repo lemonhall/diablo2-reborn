@@ -131,6 +131,16 @@ func _run_scenario() -> void:
 		world.enter_area(area_id)
 	if args.has("mobs") and world != null:
 		world._debug_spawn_mobs_near_hero(int(args["mobs"]))
+	if args.has("demo_bone") and world != null and world.hero != null:
+		world.hero.buffs["bone_armor"] = {"t": 48.0, "mods": {"def_pct": 30.0}, "absorb": 60.0}
+	if args.has("demo_summons") and world != null and world.hero != null:
+		for si in 2:
+			var sk_a: Actor = world._make_ally("skeleton", world.hero.position + Vector3(1.0 + si * 0.8, 0, 0.6 + si * 0.4), int(Game.character["level"]))
+			if sk_a != null:
+				sk_a.ally_expire = 45.0 - si * 7.0
+		var go_a: Actor = world._make_ally("golem", world.hero.position + Vector3(-1.2, 0, 0.8), int(Game.character["level"]))
+		if go_a != null:
+			go_a.ally_expire = 60.0
 	if args.has("drop_demo") and world != null and world.hero != null:
 		var dd_rng := RandomNumberGenerator.new()
 		dd_rng.seed = 99
@@ -931,6 +941,21 @@ func _run_autotest() -> void:
 	Game.add_item(amu_t, "inv")
 	var amu_ok: bool = Game.equip_item(amu_t) and str(Game.character["equip"].get("amulet", {}).get("base", "")) == "amulet"
 	print("AUTOTEST charm passive_life=", charm_life, " not_equippable=", charm_no_equip, " removed_restores=", charm_back, " amulet_equip=", amu_ok)
+	# ---------- bone armor fx + summon timer plumbing
+	Game.new_character("necromancer", "骨甲测试", false)
+	Game.current_slot = 9
+	world.enter_area("rogue_encampment")
+	await _wait_frames(2)
+	world.hero.buffs["bone_armor"] = {"t": 12.0, "mods": {}, "absorb": 30.0}
+	world._update_bone_armor_fx(0.016)
+	var fx_on: bool = world._bone_armor_fx != null and is_instance_valid(world._bone_armor_fx) and world._bone_armor_fx.get_parent() == world.hero
+	world.hero.buffs.erase("bone_armor")
+	world._update_bone_armor_fx(0.016)
+	var fx_off: bool = world._bone_armor_fx == null
+	var skel2: Actor = world._make_ally("skeleton", world.hero.position + Vector3(1.0, 0, 0.5), 1)
+	skel2.ally_expire = 33.0
+	var summon_ok: bool = skel2.ally_kind == "skeleton" and skel2.ally_expire > 30.0
+	print("AUTOTEST bone_armor_fx on=", fx_on, " off=", fx_off, " summon_timer=", summon_ok)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9

@@ -281,6 +281,35 @@ func _draw() -> void:
 				var sec: int = int(ceil(float(bf2["t"])))
 				draw_string(f_small, Vector2(bx2 + 4, by3 + 66), "%ds" % sec, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.9, 0.88, 0.8))
 			bx2 += 58.0
+	# summoned allies: icon + count + remaining seconds (top-left, after buffs)
+	var summon_icon := {"skeleton": "raise_skeleton", "golem": "clay_golem", "revive": "revive", "valkyrie": "valkyrie"}
+	var summon_counts := {}
+	var summon_times := {}
+	if world != null:
+		for sa in world.actors:
+			if sa == null or not is_instance_valid(sa) or sa.team != 1 or sa.is_dead:
+				continue
+			var ak: String = str(sa.ally_kind)
+			if not summon_icon.has(ak):
+				continue
+			summon_counts[ak] = int(summon_counts.get(ak, 0)) + 1
+			summon_times[ak] = maxf(float(summon_times.get(ak, 0.0)), float(sa.ally_expire))
+	for ak2 in ["skeleton", "golem", "revive", "valkyrie"]:
+		if not summon_counts.has(ak2):
+			continue
+		var skicon: String = str(summon_icon[ak2])
+		if not SkillsDB.SKILLS.has(skicon):
+			continue
+		draw_rect(Rect2(bx2 - 2, by3 - 2, 52, 52), Color(0.05, 0.06, 0.1, 0.72))
+		draw_rect(Rect2(bx2 - 2, by3 - 2, 52, 52), Color(0.55, 0.7, 0.95, 0.5), false, 1.5)
+		draw_texture_rect(Assets.icon("skill_" + skicon), Rect2(bx2 + 3, by3 + 3, 42, 42), false)
+		var cnt: int = int(summon_counts[ak2])
+		var exp_t: float = float(summon_times.get(ak2, 0.0))
+		var stxt: String = "×%d" % cnt
+		if exp_t > 0.0:
+			stxt = "%ds ×%d" % [int(ceil(exp_t)), cnt]
+		draw_string(f_small, Vector2(bx2 + 2, by3 + 68), stxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.75, 0.86, 1.0))
+		bx2 += 58.0
 	# mercenary hp
 	if world.hero != null:
 		for a in world.actors:
