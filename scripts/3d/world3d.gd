@@ -853,10 +853,6 @@ func _spawn_area_monsters() -> void:
 		return
 	var count: int = int(area.get("count", 26))
 	var area_lvl: int = int(area.level)
-	if area_lvl <= 3:
-		count = int(round(float(count) * 0.55))
-	elif area_lvl <= 8:
-		count = int(round(float(count) * 0.7))
 	var min_spawn_dist: float = 12.0 if area_lvl <= 8 else 9.0
 	var tiles: Array = map.spawn_tiles
 	var idx := 0
