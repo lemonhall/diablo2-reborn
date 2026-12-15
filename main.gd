@@ -142,6 +142,12 @@ func _run_scenario() -> void:
 		var go_a: Actor = world._make_ally("golem", world.hero.position + Vector3(-1.2, 0, 0.8), int(Game.character["level"]))
 		if go_a != null:
 			go_a.ally_expire = 60.0
+	if args.has("demo_stash"):
+		var ds_rng := RandomNumberGenerator.new()
+		ds_rng.seed = 77
+		for _dsi in 8:
+			Game.add_item(ItemGen.make_random(12, [], ds_rng, 120.0), "stash")
+		Game.sort_stash()
 	if args.has("demo_staff") and world != null:
 		var st_rng := RandomNumberGenerator.new()
 		st_rng.seed = 7
@@ -1054,6 +1060,22 @@ func _run_autotest() -> void:
 	await _wait_frames(2)
 	var kept_after_area: bool = Game.character["inv"].has(staff_pick)
 	print("AUTOTEST wild_pickup picked=", wild_picked, " kept_after_town=", kept_after_area)
+	# ---------- 40x20 stash capacity + sort
+	Game.new_character("necromancer", "储物箱测试", false)
+	Game.current_slot = 9
+	Game.character["stash"] = []
+	for si3 in 800:
+		var st_it: Dictionary = ItemGen.make_consumable("potion_minor_heal")
+		st_it["ix"] = si3 % 40
+		st_it["iy"] = int(float(si3) / 40.0)
+		Game.character["stash"].append(st_it)
+	var stash_full_ok: bool = Game.STASH_COLS == 40 and Game.STASH_ROWS == 20 and Game.character["stash"].size() == 800 and Game.character["stash"][799].get("iy") == 19 and Game.character["stash"][799].get("ix") == 39
+	Game.character["stash"].reverse()
+	var stash_sorted_ok: bool = Game.sort_stash()
+	var stash_cells := {}
+	for si4 in Game.character["stash"]:
+		stash_cells[int(si4.get("iy", 0)) * 40 + int(si4.get("ix", 0))] = true
+	print("AUTOTEST stash_big cols=", Game.STASH_COLS, " rows=", Game.STASH_ROWS, " count=", Game.character["stash"].size(), " fits_800=", stash_full_ok, " sort_ok=", stash_sorted_ok, " unique_cells=", stash_cells.size())
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9

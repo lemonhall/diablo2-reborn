@@ -14,6 +14,9 @@ var held: Dictionary = {}
 var tooltip_layer: Control
 var close_btn: Button
 var sort_btn: Button
+var inv_tab_btn: Button
+var stash_tab_btn: Button
+var stash_view := "stash"
 var _panel_rect := Rect2()
 var _inv_origin := Vector2.ZERO
 var _equip_origin := Vector2.ZERO
@@ -40,13 +43,22 @@ func _ready() -> void:
 	sort_btn = UITheme.small_button("整理背包", 15, 96, 30)
 	sort_btn.focus_mode = Control.FOCUS_NONE
 	sort_btn.pressed.connect(func():
-		if Game.sort_inventory():
-			ui.hud.add_message("背包已整理")
+		var sorted_ok := Game.sort_stash() if mode == "stash" else Game.sort_inventory()
+		if sorted_ok:
+			ui.hud.add_message("储物箱已整理" if mode == "stash" else "背包已整理")
 		else:
-			ui.hud.add_message("背包放不下全部物品，请先卖掉/丢弃一些")
+			ui.hud.add_message("放不下全部物品，请先卖掉/丢弃一些")
 		Audio.sfx("ui_click", 0.05, -8.0)
 		refresh())
 	add_child(sort_btn)
+	inv_tab_btn = UITheme.small_button("背包", 15, 100, 30)
+	inv_tab_btn.focus_mode = Control.FOCUS_NONE
+	inv_tab_btn.pressed.connect(func(): _switch_stash_view("inv"))
+	add_child(inv_tab_btn)
+	stash_tab_btn = UITheme.small_button("储物箱", 15, 100, 30)
+	stash_tab_btn.focus_mode = Control.FOCUS_NONE
+	stash_tab_btn.pressed.connect(func(): _switch_stash_view("stash"))
+	add_child(stash_tab_btn)
 	tooltip_layer = UICommon.make_tooltip_layer(self)
 	resized.connect(_layout)
 	call_deferred("_layout")
@@ -54,9 +66,19 @@ func _ready() -> void:
 
 func set_mode(m: String) -> void:
 	mode = m
+	if m == "stash":
+		stash_view = "stash"
 	held = {}
 	_clear_tooltip()
 	_layout()
+
+
+func _switch_stash_view(v: String) -> void:
+	stash_view = v
+	held = {}
+	_clear_tooltip()
+	Audio.sfx("ui_click", 0.05, -8.0)
+	refresh()
 
 
 func on_close() -> void:
@@ -82,18 +104,28 @@ func _layout() -> void:
 			_equip_slots.append({"slot": sl, "rect": Rect2(_equip_origin + EQUIP_POS[sl], Vector2(CELL, CELL))})
 	else:
 		_panel_rect = Rect2((w - 1540.0) * 0.5, (h - 780.0) * 0.5, 1540.0, 780.0)
-		_inv_origin = _panel_rect.position + Vector2(20, 100)
-		_stash_origin = _panel_rect.position + Vector2(1200, 100)
+		_inv_origin = _panel_rect.position + Vector2(30, 100)
+		_stash_origin = _inv_origin
 	close_btn.position = Vector2(_panel_rect.end.x - 124, _panel_rect.position.y + 18)
 	close_btn.size = Vector2(104, 30)
 	sort_btn.position = Vector2(_panel_rect.end.x - 124 - 104, _panel_rect.position.y + 18)
 	sort_btn.size = Vector2(96, 30)
-	sort_btn.visible = (mode == "inv")
+	sort_btn.visible = true
+	inv_tab_btn.position = Vector2(_panel_rect.position.x + 130, _panel_rect.position.y + 18)
+	inv_tab_btn.size = Vector2(110, 30)
+	stash_tab_btn.position = Vector2(_panel_rect.position.x + 248, _panel_rect.position.y + 18)
+	stash_tab_btn.size = Vector2(110, 30)
+	inv_tab_btn.visible = (mode == "stash")
+	stash_tab_btn.visible = (mode == "stash")
+	var inv_active: bool = (mode == "inv" or stash_view == "inv")
+	inv_tab_btn.modulate = Color(1.15, 1.05, 0.8) if inv_active and mode == "stash" else Color(0.85, 0.82, 0.76)
+	stash_tab_btn.modulate = Color(1.15, 1.05, 0.8) if (not inv_active) and mode == "stash" else Color(0.85, 0.82, 0.76)
 	queue_redraw()
 
 
 func refresh() -> void:
 	_layout()
+	sort_btn.text = "整理储物箱" if (mode == "stash" and stash_view == "stash") else "整理背包"
 
 
 func _grid_rect(origin: Vector2, ix: int, iy: int, w: int, h: int) -> Rect2:
@@ -119,25 +151,17 @@ func _hit_test(pos: Vector2) -> Dictionary:
 			if r.has_point(pos):
 				var it2 = Game.character["belt"][i]
 				return {"kind": "belt", "belt_idx": i, "item": it2 if it2 is Dictionary else null}
-	# inventory grid
-	if Rect2(_inv_origin, Vector2(Game.INV_COLS * INV_CELL, Game.INV_ROWS * INV_CELL)).has_point(pos):
-		for it in Game.character["inv"]:
-			if it is Dictionary:
-				if not held.is_empty() and held.get("item") == it and held.get("src", "") == "inv":
-					continue
-				if _inv_rect(it).has_point(pos):
-					return {"kind": "inv", "item": it, "ix": int(it.get("ix", 0)), "iy": int(it.get("iy", 0))}
-		return {"kind": "inv", "item": null, "ix": -1, "iy": -1}
-	if mode == "stash" and Rect2(_stash_origin, Vector2(6 * CELL, 8 * CELL)).has_point(pos):
-		for it in Game.character["stash"]:
-			if it is Dictionary:
-				if not held.is_empty() and held.get("item") == it and held.get("src", "") == "stash":
-					continue
-				var isz3: Vector2i = Game._item_size(it)
-				var r3 := _grid_rect(_stash_origin, int(it.get("ix", 0)), int(it.get("iy", 0)), isz3.x, isz3.y)
-				if r3.has_point(pos):
-					return {"kind": "stash", "item": it, "ix": int(it.get("ix", 0)), "iy": int(it.get("iy", 0))}
-		return {"kind": "stash", "item": null, "ix": -1, "iy": -1}
+	# big 40x20 grid (inventory in inv mode, or the active tab in stash mode)
+	if mode == "inv" or mode == "stash":
+		var gkey: String = "inv" if mode == "inv" else stash_view
+		if Rect2(_inv_origin, Vector2(Game.INV_COLS * INV_CELL, Game.INV_ROWS * INV_CELL)).has_point(pos):
+			for it in Game.character[gkey]:
+				if it is Dictionary:
+					if not held.is_empty() and held.get("item") == it and held.get("src", "") == gkey:
+						continue
+					if _inv_rect(it).has_point(pos):
+						return {"kind": gkey, "item": it, "ix": int(it.get("ix", 0)), "iy": int(it.get("iy", 0))}
+			return {"kind": gkey, "item": null, "ix": -1, "iy": -1}
 	return {"kind": "", "item": null}
 
 
@@ -375,32 +399,23 @@ func _draw() -> void:
 		# hint
 		draw_string(f_small, Vector2(_inv_origin.x, _inv_origin.y + Game.INV_ROWS * INV_CELL + 24), "左键拖动 · 右键使用/装备 · Shift+左键快速装备 · 拖出面板取消", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UITheme.DIM)
 	else:
-		# ---- stash mode: inventory left, stash right
-		draw_string(f_mid, Vector2(_inv_origin.x, _inv_origin.y - 14), "背包 (%d×%d)" % [Game.INV_COLS, Game.INV_ROWS], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UITheme.GOLD)
+		# ---- stash mode: one big 40x20 grid; switch between 背包 / 储物箱 with the tabs
+		var panel_title: String = "背包 (%d×%d)" if stash_view == "inv" else "储物箱 (%d×%d)"
+		draw_string(f_mid, Vector2(_inv_origin.x, _inv_origin.y - 14), panel_title % [Game.INV_COLS, Game.INV_ROWS], HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UITheme.GOLD)
 		for cy in Game.INV_ROWS:
 			for cx in Game.INV_COLS:
 				draw_texture_rect(Assets.tex("ui_slot.png"), Rect2(_inv_origin.x + cx * INV_CELL, _inv_origin.y + cy * INV_CELL, INV_CELL, INV_CELL), false)
-		for it in Game.character["inv"]:
+		for it in Game.character[stash_view]:
 			if it is Dictionary:
-				if not held.is_empty() and held.get("item") == it and held.get("src", "") == "inv":
+				if not held.is_empty() and held.get("item") == it and held.get("src", "") == stash_view:
 					continue
 				_draw_item(it, _inv_rect(it), true, 1.0, INV_CELL)
-		draw_string(f_mid, Vector2(_stash_origin.x, _stash_origin.y - 14), "储物箱 (6×8)", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, UITheme.GOLD)
-		for cy in 8:
-			for cx in 6:
-				draw_texture_rect(Assets.tex("ui_slot.png"), Rect2(_stash_origin.x + cx * CELL, _stash_origin.y + cy * CELL, CELL, CELL), false)
-		for it in Game.character["stash"]:
-			if it is Dictionary:
-				if not held.is_empty() and held.get("item") == it and held.get("src", "") == "stash":
-					continue
-				var isz4: Vector2i = Game._item_size(it)
-				var r4 := _grid_rect(_stash_origin, int(it.get("ix", 0)), int(it.get("iy", 0)), isz4.x, isz4.y)
-				_draw_item(it, r4, true)
-		draw_string(f_small, Vector2(_inv_origin.x, _inv_origin.y + Game.INV_ROWS * INV_CELL + 24), "Shift+左键 在背包与储物箱之间快速移动", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UITheme.DIM)
+		draw_string(f_small, Vector2(_inv_origin.x, _inv_origin.y + Game.INV_ROWS * INV_CELL + 24), "Shift+左键 在背包与储物箱之间快速移动 · 点击上方页签切换", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UITheme.DIM)
 	# held item at cursor
 	if not held.is_empty():
 		var m: Vector2 = get_local_mouse_position()
-		var hcell: float = INV_CELL if str(held.get("src", "inv")) == "inv" else CELL
+		var hsrc: String = str(held.get("src", "inv"))
+		var hcell: float = CELL if (hsrc == "belt" or hsrc == "equip") else INV_CELL
 		var hsz: Vector2i = Game._item_size(held["item"])
 		var hrect := Rect2(m - Vector2(float(hsz.x) * hcell * 0.5, float(hsz.y) * hcell * 0.5), Vector2(float(hsz.x) * hcell, float(hsz.y) * hcell))
 		draw_rect(hrect.grow(2), Color(1, 1, 1, 0.2))

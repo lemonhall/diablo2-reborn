@@ -10,8 +10,8 @@ const SAVE_DIR := "user://saves/"
 const SETTINGS_PATH := "user://settings.json"
 const INV_COLS := 40
 const INV_ROWS := 20
-const STASH_COLS := 6
-const STASH_ROWS := 8
+const STASH_COLS := 40
+const STASH_ROWS := 20
 
 var character: Dictionary = {}
 var has_character := false
@@ -729,8 +729,16 @@ func _find_free_and_set(key: String, item: Dictionary) -> bool:
 
 
 func sort_inventory(extra_item: Dictionary = {}) -> bool:
-	# repack the whole inventory: big/multi-cell items first, row-major from the top-left
-	var old_list: Array = character["inv"].duplicate()
+	return sort_grid("inv", extra_item)
+
+
+func sort_stash() -> bool:
+	return sort_grid("stash")
+
+
+func sort_grid(grid_key: String, extra_item: Dictionary = {}) -> bool:
+	# repack one grid: big/multi-cell items first, row-major from the top-left
+	var old_list: Array = character[grid_key].duplicate()
 	var old_pos: Array = []
 	for it0 in old_list:
 		old_pos.append([it0, int(it0.get("ix", -1)), int(it0.get("iy", -1))])
@@ -747,8 +755,8 @@ func sort_inventory(extra_item: Dictionary = {}) -> bool:
 		if sa.y != sb.y:
 			return sa.y > sb.y
 		return sa.x > sb.x)
-	var cols: int = _cols("inv")
-	var rows: int = _rows("inv")
+	var cols: int = _cols(grid_key)
+	var rows: int = _rows(grid_key)
 	var total_area := 0
 	for it_a in items:
 		var sza: Vector2i = _item_size(it_a)
@@ -801,7 +809,7 @@ func sort_inventory(extra_item: Dictionary = {}) -> bool:
 			extra_item["iy"] = -1
 		inventory_changed.emit()
 		return false
-	character["inv"] = placed
+	character[grid_key] = placed
 	inventory_changed.emit()
 	return true
 
