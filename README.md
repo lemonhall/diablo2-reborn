@@ -30,7 +30,10 @@
 | T | 技能面板：学习技能、绑定到左/右键/QWER |
 | J | 任务日志 |
 | Esc | 关闭面板 / 暂停（音量、存档、返回标题、退出） |
-| Alt | 显示地面物品名称 |
+| Alt | 临时显示附近（30 格内）怪物名字+血条，以及地面掉落名称（按品质着色） |
+| L | 切换“名称常显”：掉落名称与怪物名字/血条一直显示（写入设置，再按关闭） |
+| B | 赫拉迪克方块面板（符文/宝石升级、打孔、橙色合成、洗词缀、底材升级、洗点令牌） |
+| X | 切换主副武器（当前武器/盾与备用武器/盾互换） |
 
 ## 内容与系统
 
@@ -77,6 +80,7 @@
   - 普通怪前期缩放：≤3 级伤害 ×0.7、生命 ×0.85；4–6 级 ×0.82/×0.92；≤10 级伤害 ×0.92；前期 Boss 生命 ×0.8、伤害 ×0.85；
   - 怪物不再隔墙警惕（需要视线），前期仇恨范围 ×0.8；群组警报半径 7→4；脱战距离 20 格（unique/champion 26，Boss 不脱战），回巢后 2.5 秒内不再重新仇恨；
   - 新角色 **+1 初始技能点**（法师可直接学火弹接上右键默认技能），腰带预装 3 瓶初级治疗 + 1 瓶初级法力，进入游戏提示按 T 学技能、按 1–4 喝药。
+- **名称显示（D2 手感）**：**按住 Alt** 临时显示 30 格内怪物名字+血条与地面掉落名称；**按 L** 切换“名称常显”（掉落名称 + 怪物名字/血条一直显示，`settings.always_labels` 会存盘，再按 L 关闭）。地面掉落名字按品质着色：白（普通/超强）、蓝（魔法/宝石）、黄（稀有）、金褐（暗金）、绿（套装）、橙（合成）、金（符文之语）、橙黄（符文）；任务物品常显并带光柱。标题页提示已加入 Alt/L。
 - **程序化树木 v2**：树皮换成纵向沟壑贴图；橡树/秋叶橡树=弯曲树干 + 5 根板根 + 4-5 条主枝（各有 2 条副枝）+ 每枝一簇随机朝向的叶卡；松树/雪松=11 层下垂松枝（每层 4 主枝 + 3 短内枝，不再用叠锥）；枯树/雪枯树=递归三级弯曲枝杈；棕榈=12-15 片弓形羽叶（含枯叶）；沼泽树=板根 + 深色叶冠 + 垂挂苔藓卡；灌木=叶簇+花。新增 `card_leaves/card_leaves_gold/card_leaves_dark/card_pine_bough(_snow)/card_palm_frond(_dry)/card_moss` 贴图（生成脚本 `tools/gen_cards2.py`，含新 bark 贴图）；每棵树按材质合并成约 5 个 MeshInstance，每类树保留 8 个缓存变体，进图耗时仍约 0.5-0.7 秒。
 - **环境塑造 v2（五批升级）**：
   1. **光照/氛围**：重调雪地（不过曝）、地狱（去全红、熔岩自发光边缘）、洞穴/地牢（可读性、更亮的英雄灯）；接入 `WorldDB` 里定义多年的 `biome.particles`（雪 / 落叶 / 飘尘 / 火星 / 沼泽萤光，跟随英雄的 GPU 粒子）；`biome.modulate` 参与地面着色；地牢/洞穴沿墙自动挂火把（每区最多 16 支，带真实光源）并在出生点保底 2 支；城镇灯柱 / 房屋门窗光源。
@@ -134,7 +138,7 @@ powershell -File tools\run_godot.ps1 -GodotArgs "--resolution 1600x900 --quit-af
 
 环境升级验证图：`shots/env2_den_of_evil.png`（洞穴提亮 + 壁挂火把）、`env3_bloody_foothills.png`（雪地修正 + 雪草/贴花）、`env3_great_marsh.png`（沼泽草丛/蕨/粒子）、`env_final_rogue_town.png`、`env_final_lut.png`（城镇广场+房屋/摊/灯柱/栅栏）、`env_final_forest.png`（落叶/落叶贴花/草簇/地形起伏）、`showcase_vignettes1.png`（断墙/石拱/营地/倒木/石阵/墓群）、`showcase_vignettes2.png`（方尖碑/墙幡/骷髅壁饰/房屋/摊/栅栏）；改版前对照见 `env_den_of_evil.png`、`env_river_of_flame.png`、`env_bloody_foothills.png`、`env_lut_gholein.png`、`env_rocky_waste.png`、`env_spider_forest.png`。
 
-补齐区域验证图（`--scenario=play --area=<id>`）：`shots/areas_canyon_of_the_magi.png`（术士的峡谷 + 小站）、`areas_tal_rashas_tomb_1.png`、`areas_sewers_3.png`、`areas_cathedral.png`、`areas_lower_kurast.png`、`areas_tower_cellar_5.png`、`areas_frozen_river.png`、`areas_arreat_summit.png`（山顶 + 小站）、`areas_worldstone_chamber.png`、`areas_halls_of_vaught.png`。支线任务物品截图：`shots/quest_halls_of_the_dead_3.png`（赫拉迪克方块）、`quest_claw_viper_temple_2.png`（蝮蛇护符）、`quest_spider_cavern.png`（卡利姆之眼），均带金色光柱与常显名称。怪物图鉴 v3 模型特写：`shots/bestiary_new1.png`（利爪蝮蛇/洞穴蝙蝠/墓穴猎犬/腐化罗格战士/骷髅法师/幽光）、`bestiary_new2.png`（怨灵/石像鬼/沼泽潜伏者/骸骨领主/死亡领主/地狱领主/熔岩魔像/毁灭仆从）。装备系统截图：`shots/equip_inv_v4.png`（背包里的符文/宝石/护身符/珠宝/潜行符文之语护甲）、`equip_cube_v4.png`（赫拉迪克方块面板）、`preview_icons.png`（新增的符文、宝石、护身符、珠宝、宝珠、头颅图标）。佣兵系统截图：`shots/merc_rogue_v5.png`（卡夏的佣兵页：已雇罗格、装备槽、可装备物品、雇佣/解雇）、`merc_desert_v5.png`（格雷兹：四种沙漠佣兵光环与价格）。
+补齐区域验证图（`--scenario=play --area=<id>`）：`shots/areas_canyon_of_the_magi.png`（术士的峡谷 + 小站）、`areas_tal_rashas_tomb_1.png`、`areas_sewers_3.png`、`areas_cathedral.png`、`areas_lower_kurast.png`、`areas_tower_cellar_5.png`、`areas_frozen_river.png`、`areas_arreat_summit.png`（山顶 + 小站）、`areas_worldstone_chamber.png`、`areas_halls_of_vaught.png`。支线任务物品截图：`shots/quest_halls_of_the_dead_3.png`（赫拉迪克方块）、`quest_claw_viper_temple_2.png`（蝮蛇护符）、`quest_spider_cavern.png`（卡利姆之眼），均带金色光柱与常显名称。怪物图鉴 v3 模型特写：`shots/bestiary_new1.png`（利爪蝮蛇/洞穴蝙蝠/墓穴猎犬/腐化罗格战士/骷髅法师/幽光）、`bestiary_new2.png`（怨灵/石像鬼/沼泽潜伏者/骸骨领主/死亡领主/地狱领主/熔岩魔像/毁灭仆从）。装备系统截图：`shots/equip_inv_v4.png`（背包里的符文/宝石/护身符/珠宝/潜行符文之语护甲）、`equip_cube_v4.png`（赫拉迪克方块面板）、`preview_icons.png`（新增的符文、宝石、护身符、珠宝、宝珠、头颅图标）。佣兵系统截图：`shots/merc_rogue_v5.png`（卡夏的佣兵页：已雇罗格、装备槽、可装备物品、雇佣/解雇）、`merc_desert_v5.png`（格雷兹：四种沙漠佣兵光环与价格）。名称显示截图：`shots/labels_reveal2.png`（L/Alt 常显模式下，白/蓝/金/宝石色的地面掉落名称与提示）。
 
 角色设计对比与动画姿态表见 `shots/showcase_before.png`（旧版）、`shots/showcase_v2_heroes.png`、`shots/showcase_v2_monsters1.png`、`shots/showcase_v2_monsters2.png`、`shots/showcase_v2_poses.png`；非类人怪物 v2 见 `shots/showcase_v2_creatures1.png`（硬毛老鼠/蜘蛛/圣甲虫）、`shots/showcase_v2_creatures2.png`（血鹰/魔虫）、`shots/showcase_v2_spider.png`、`shots/showcase_v2_maggot.png`。
 

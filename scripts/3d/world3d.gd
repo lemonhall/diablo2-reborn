@@ -2892,9 +2892,9 @@ func spawn_ground_item(item: Dictionary, pos: Vector3, scatter: bool = true) -> 
 		sp2.modulate = Color(1.05, 1.05, 1.05, 1.0)
 		node.add_child(sp2)
 		var nm := ItemGen.display_name(item)
-		var lbl := _label_node(nm, ItemGen.rarity_color(item), 1.0)
+		var lbl := _label_node(nm, ItemGen.rarity_color(item), 1.15)
 		lbl.position = Vector3(0, 1.1, 0)
-		lbl.visible = alt_down
+		lbl.visible = alt_down or bool(Game.settings.get("always_labels", false))
 		node.add_child(lbl)
 		entry["label"] = lbl
 		entry["icon"] = sp2
@@ -2946,7 +2946,7 @@ func _update_world_items(delta: float) -> void:
 			if it["kind"] == "gold":
 				it["label"].visible = true
 			else:
-				it["label"].visible = alt_down or bool(it.get("quest_label", false))
+				it["label"].visible = alt_down or bool(Game.settings.get("always_labels", false)) or bool(it.get("quest_label", false))
 		if it["node"] and is_instance_valid(it["node"]):
 			it["node"].position.y = TerrainBuilder.cell_height(map, clampi(int(it["pos"].x / CELL), 0, map.w - 1), clampi(int(it["pos"].z / CELL), 0, map.h - 1))
 		keep.append(it)
@@ -3192,14 +3192,18 @@ func _separate_actors() -> void:
 func _update_bars(delta: float) -> void:
 	var hov: Actor = null
 	if hero != null:
+		var reveal: bool = alt_down or bool(Game.settings.get("always_labels", false))
 		for a in actors:
 			if a == null or not is_instance_valid(a):
 				continue
 			if a.team == 3:
 				continue
-			var always: bool = a == hero.target or a.boss or (a.unique and not a.is_dead and hero.dist_to(a.position) < 12.0) or (a.has_meta("dummy") and hero.dist_to(a.position) < 14.0)
+			var dist_h: float = hero.dist_to(a.position)
+			var always: bool = a == hero.target or a.boss or (a.unique and not a.is_dead and dist_h < 12.0) or (a.has_meta("dummy") and dist_h < 14.0)
+			if reveal and a != hero and dist_h < 30.0:
+				always = true
 			a.refresh_bars(delta, always)
-			if a.team == 2 and not a.is_dead and a.hp < a.max_hp and hero.dist_to(a.position) < 9.0:
+			if a.team == 2 and not a.is_dead and a.hp < a.max_hp and dist_h < 9.0:
 				a.bar_t = maxf(a.bar_t, 0.2)
 
 

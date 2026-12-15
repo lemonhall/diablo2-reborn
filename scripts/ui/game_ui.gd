@@ -243,6 +243,12 @@ func _input(event: InputEvent) -> void:
 	elif kc == KEY_B:
 		toggle_panel("craft")
 		get_viewport().set_input_as_handled()
+	elif kc == KEY_L:
+		if open_stack.is_empty():
+			Game.settings["always_labels"] = not bool(Game.settings.get("always_labels", false))
+			Game.save_settings()
+			hud.add_message("掉落与怪物名称：" + ("始终显示（再按 L 关闭）" if bool(Game.settings["always_labels"]) else "按住 Alt 临时显示"))
+			get_viewport().set_input_as_handled()
 	elif kc == KEY_X:
 		if open_stack.is_empty():
 			Game.swap_weapons()

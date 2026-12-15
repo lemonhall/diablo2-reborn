@@ -18,7 +18,7 @@ var has_character := false
 var current_slot := 0
 var world = null
 var main = null
-var settings: Dictionary = {"music": 0.65, "sfx": 0.8, "damage_numbers": true, "screen_shake": true}
+var settings: Dictionary = {"music": 0.65, "sfx": 0.8, "damage_numbers": true, "screen_shake": true, "always_labels": false}
 var runtime_mods: Dictionary = {}     # source -> {stat: value}
 var _equip_cache: Dictionary = {}
 

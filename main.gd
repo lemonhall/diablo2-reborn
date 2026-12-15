@@ -114,6 +114,8 @@ func _run_scenario() -> void:
 		Game.add_item(ItemGen.make_jewel(20, drng), "inv")
 		Game.add_item(ItemGen.make_charm("charm_small", 20, drng), "inv")
 		Game.add_item(ItemGen.make_charm("charm_grand", 20, drng), "inv")
+	if args.has("reveal"):
+		Game.settings["always_labels"] = true
 	if args.has("unlock_merc"):
 		Game.character["unlocks"]["merc"] = true
 	if args.has("demo_merc"):
@@ -129,6 +131,14 @@ func _run_scenario() -> void:
 		world.enter_area(area_id)
 	if args.has("mobs") and world != null:
 		world._debug_spawn_mobs_near_hero(int(args["mobs"]))
+	if args.has("drop_demo") and world != null and world.hero != null:
+		var dd_rng := RandomNumberGenerator.new()
+		dd_rng.seed = 99
+		world.spawn_ground_item(ItemGen.make_unique("the_gnasher"), world.hero.position + Vector3(1.4, 0, 0.4), false)
+		world.spawn_ground_item(ItemGen.make_rare("short_bow", 6, dd_rng), world.hero.position + Vector3(-1.2, 0, 1.0), false)
+		world.spawn_ground_item(ItemGen.make_magic("short_sword", 6, dd_rng), world.hero.position + Vector3(0.4, 0, 1.8), false)
+		world.spawn_ground_item(ItemGen.base_item("gem_ruby_2"), world.hero.position + Vector3(2.2, 0, 1.6), false)
+		world.spawn_ground_item(ItemGen.base_item("cap"), world.hero.position + Vector3(-2.2, 0, 0.2), false)
 	if args.has("pos") and world != null and world.hero != null:
 		var pp: PackedStringArray = str(args["pos"]).split(",")
 		if pp.size() >= 2:
@@ -792,6 +802,44 @@ func _run_autotest() -> void:
 				early_uniq += 1
 			early_min_d = minf(early_min_d, world.hero.dist_to(ea.position))
 	print("AUTOTEST early game skill_pt=", skill_pt_ok, " belt=", belt_ok, " blood_moor_monsters=", early_n, " uniques=", early_uniq, " min_dist=", snappedf(early_min_d, 0.1))
+	# ---------- label reveal (Alt / L toggle) and loot name colours
+	var old_always: bool = bool(Game.settings.get("always_labels", false))
+	Game.settings["always_labels"] = true
+	var loot_it: Dictionary = ItemGen.make_magic("long_sword", 8, e_rng)
+	world.spawn_ground_item(loot_it, world.hero.position + Vector3(1.8, 0, 0), false)
+	world._update_world_items(0.016)
+	var loot_entry: Dictionary = {}
+	for wi5 in world.world_items:
+		if wi5.get("item") == loot_it:
+			loot_entry = wi5
+	var loot_vis := false
+	if not loot_entry.is_empty() and loot_entry.get("label", null) != null:
+		loot_vis = bool(loot_entry["label"].visible)
+	Game.settings["always_labels"] = false
+	world._update_world_items(0.016)
+	var loot_hidden := false
+	if not loot_entry.is_empty() and loot_entry.get("label", null) != null:
+		loot_hidden = not bool(loot_entry["label"].visible)
+	# monster names revealed while the setting (or Alt) is on
+	var witness: Actor = null
+	Game.settings["always_labels"] = true
+	world._update_bars(0.016)
+	for ea2 in world.actors:
+		if ea2 != null and is_instance_valid(ea2) and ea2.team == 2 and not ea2.is_dead and not ea2.unique and not ea2.boss and not ea2.champion and world.hero.dist_to(ea2.position) < 28.0:
+			witness = ea2
+			break
+	var reveal_ok: bool = witness != null and witness.name_label != null and witness.name_label.visible
+	Game.settings["always_labels"] = false
+	world._update_bars(0.016)
+	var hide_ok: bool = witness != null and witness.name_label != null and not witness.name_label.visible
+	Game.settings["always_labels"] = old_always
+	var col_magic: Color = ItemGen.rarity_color(loot_it)
+	var col_norm: Color = ItemGen.rarity_color(ItemGen.base_item("short_sword"))
+	print("AUTOTEST labels loot_vis=", loot_vis and loot_hidden, " monster_reveal=", reveal_ok and hide_ok, " magic_blue=", col_magic.b > col_magic.r, " normal_white=", col_norm.r > 0.8)
+	if not loot_entry.is_empty():
+		world.world_items.erase(loot_entry)
+		if loot_entry.get("node", null) != null:
+			loot_entry["node"].queue_free()
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9
