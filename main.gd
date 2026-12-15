@@ -339,6 +339,44 @@ func _run_autotest() -> void:
 		print("AUTOTEST area ", aid, " ms=", Time.get_ticks_msec() - t0, " actors=", world.actors.size(), " hero=", world.hero != null)
 	print("AUTOTEST waypoints OK areas=", wpc, " missing=", wp_missing)
 	print("AUTOTEST areas OK count=", okc)
+	# ---------- bestiary validation
+	var mbad := 0
+	var used_types := {}
+	for maid in WorldDB.AREAS:
+		var mar: Dictionary = WorldDB.AREAS[maid]
+		for mid in mar.get("monsters", []):
+			if not MonstersDB.TYPES.has(str(mid)):
+				print("AUTOTEST bad area monster ", maid, " ", str(mid))
+				mbad += 1
+			else:
+				used_types[str(mid)] = true
+		if mar.has("boss") and not MonstersDB.TYPES.has(str(mar["boss"].get("type", ""))):
+			print("AUTOTEST bad area boss ", maid)
+			mbad += 1
+		for su in mar.get("super_uniques", []):
+			if not MonstersDB.TYPES.has(str(su.get("type", ""))):
+				print("AUTOTEST bad super unique ", maid, " ", str(su.get("type", "")))
+				mbad += 1
+	var sprite_ok := {}
+	var sprite_bad := 0
+	for mtid in MonstersDB.TYPES:
+		var mtd: Dictionary = MonstersDB.TYPES[mtid]
+		var spn: String = str(mtd.get("sprite", ""))
+		if not CharBuilder.SPECS.has(spn):
+			print("AUTOTEST bad monster sprite ", mtid, " ", spn)
+			mbad += 1
+			continue
+		if sprite_ok.has(spn):
+			continue
+		var mmodel: ActorModel = CharBuilder.build(spn, Color.WHITE, 1.0)
+		if mmodel == null or mmodel.get_child_count() == 0:
+			print("AUTOTEST bad monster model ", spn)
+			mbad += 1
+		else:
+			sprite_ok[spn] = true
+		if mmodel != null:
+			mmodel.queue_free()
+	print("AUTOTEST bestiary OK bad=", mbad, " types=", MonstersDB.TYPES.size(), " used=", used_types.size(), " sprites=", sprite_ok.size())
 	# ---------- quest data validation
 	var qbad := 0
 	for qid in QuestDB.QUESTS:
@@ -452,6 +490,16 @@ func _run_autotest() -> void:
 		Game.add_item(pot, "inv")
 		anya_ok = world.on_interact_frozen_anya(anya_actor)
 	print("AUTOTEST quest frozen_anya spawned=", anya_actor != null, " rescued=", anya_ok, " state=", world._quest_state("q23_prison"))
+	# ---------- super unique spawn smoke
+	Game.new_character("paladin", "图鉴测试", false)
+	world.enter_area("cold_plains")
+	await _wait_frames(3)
+	var su_names: Array = []
+	for su_actor2 in world.actors:
+		if su_actor2 != null and is_instance_valid(su_actor2) and su_actor2.team == 2 and su_actor2.unique and not su_actor2.boss:
+			su_names.append(str(su_actor2.display_name))
+	var su_found: bool = su_names.has("冷鸦") and su_names.has("毕须博须")
+	print("AUTOTEST super_unique spawned=", su_found, " names=", su_names)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9

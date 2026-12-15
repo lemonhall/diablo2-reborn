@@ -895,6 +895,20 @@ func _spawn_area_monsters() -> void:
 		if ua:
 			_make_unique(ua, type_id2)
 			area_monster_total += 1
+	# named super uniques (fixed per area)
+	for su in area.get("super_uniques", []):
+		if idx >= tiles.size():
+			break
+		var t3: Vector2i = tiles[idx]
+		idx += 1
+		if t3.x < 0 or Vector2(t3 - hero_tile).length() < 12.0:
+			continue
+		var su_type: String = str(su.get("type", ""))
+		var su_actor := _spawn_monster(su_type, t3)
+		if su_actor == null:
+			continue
+		_make_super_unique(su_actor, su)
+		area_monster_total += 1
 	# boss
 	if area.has("boss"):
 		var bdef: Dictionary = area["boss"]
@@ -3683,3 +3697,28 @@ func _quest_monster_hooks(a: Actor) -> void:
 		if not hi.is_empty():
 			_drop_item_at(hi, a.position)
 			message.emit("海法斯托丢下了地狱熔炉之锤。")
+
+
+func _make_super_unique(a: Actor, su: Dictionary) -> void:
+	_make_unique(a, a.id)
+	a.display_name = str(su.get("name", a.display_name))
+	a.unique_title = str(su.get("title", a.unique_title))
+	if su.has("tint") or su.has("scale"):
+		var tt = su.get("tint", null)
+		var tc: Color = a.tint
+		if tt is Array and tt.size() >= 3:
+			tc = Color(float(tt[0]), float(tt[1]), float(tt[2]))
+		var tdef: Dictionary = a.type_def
+		var sc0: float = float(tdef.get("scale", 1.0))
+		var sc: float = float(su.get("scale", sc0))
+		if a.model and is_instance_valid(a.model):
+			a.model.queue_free()
+			a.model = CharBuilder.build(a.sprite_name, tc, sc * 1.15)
+			a.add_child(a.model)
+			a.tint = tc
+			a.height = maxf(1.3, a.model.scale.y * 1.85) * 1.12
+	if a.name_label:
+		a.name_label.text = a.display_name
+		a.name_label.modulate = Color(1.0, 0.72, 0.3)
+		a.name_label.position.y = a.height + 0.58
+	a.aggro_range = maxf(a.aggro_range, 9.5)

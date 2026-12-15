@@ -82,6 +82,38 @@ const TYPES := {
 	"nihlathak": {"name": "尼拉塞克", "sprite": "npc_oldman", "tint": [0.7, 0.62, 0.82], "scale": 1.4, "hp": 1800, "def": 110, "ar": 150, "dmg": [20, 38], "xp": 4200, "speed": 118, "kind": "caster", "range": 440, "aggro": 640, "cd": 1.5, "proj": "magic_orb", "proj_speed": 420, "boss": true, "abilities": ["cold_nova", "summon_zombies", "teleport"], "boss_title": "哈洛加斯的背叛者"},
 	"high_council": {"name": "最高议会", "sprite": "bandit", "tint": [1.0, 0.86, 0.62], "scale": 1.45, "hp": 1500, "def": 100, "ar": 140, "dmg": [22, 40], "xp": 2500, "speed": 128, "kind": "melee", "cd": 1.0, "aggro": 700, "boss": true, "abilities": ["fire_nova", "charge", "fire_hit"], "boss_title": "崔凡克的守护者"},
 	"hephasto": {"name": "海法斯托", "sprite": "brute", "tint": [0.95, 0.78, 0.62], "scale": 1.7, "hp": 1600, "def": 110, "ar": 150, "dmg": [26, 46], "xp": 2800, "speed": 118, "kind": "melee", "cd": 1.15, "aggro": 680, "boss": true, "abilities": ["fire_nova", "charge"], "boss_title": "地狱熔炉的守卫"},
+	# ------------------------- bestiary v3: missing families -------------------------
+	"dried_corpse": {"name": "干尸", "sprite": "zombie", "tint": [0.95, 0.85, 0.66], "hp": 26, "def": 22, "ar": 36, "dmg": [5, 11], "xp": 40, "speed": 74, "kind": "melee", "cd": 1.3, "aggro": 300, "abilities": ["poison_hit"]},
+	"greater_mummy": {"name": "大木乃伊", "sprite": "mummy", "tint": [0.9, 0.86, 0.72], "scale": 1.12, "hp": 70, "def": 46, "ar": 64, "dmg": [11, 20], "xp": 110, "speed": 78, "kind": "caster", "range": 380, "aggro": 420, "cd": 1.8, "proj": "magic_orb", "proj_speed": 360, "abilities": ["resurrect"]},
+	"claw_viper": {"name": "利爪蝮蛇", "sprite": "viper", "hp": 34, "def": 26, "ar": 52, "dmg": [8, 16], "xp": 64, "speed": 140, "kind": "melee", "cd": 1.0, "abilities": ["poison_hit"]},
+	"salamander": {"name": "蝾螈", "sprite": "viper", "tint": [1.0, 0.68, 0.5], "scale": 1.08, "hp": 46, "def": 34, "ar": 62, "dmg": [11, 20], "xp": 92, "speed": 142, "kind": "melee", "cd": 1.05, "abilities": ["fire_hit"]},
+	"rogue_brute": {"name": "腐化罗格战士", "sprite": "rogue_melee", "hp": 34, "def": 28, "ar": 52, "dmg": [8, 16], "xp": 60, "speed": 134, "kind": "melee", "cd": 1.05},
+	"blood_clan": {"name": "血氏族羊头人", "sprite": "goatman", "tint": [1.0, 0.78, 0.72], "hp": 48, "def": 42, "ar": 58, "dmg": [10, 21], "xp": 86, "speed": 138, "kind": "melee", "cd": 1.1},
+	"skeleton_mage": {"name": "骷髅法师", "sprite": "skeleton_mage", "hp": 30, "def": 22, "ar": 44, "dmg": [7, 13], "xp": 70, "speed": 96, "kind": "caster", "range": 380, "aggro": 400, "cd": 1.8, "proj": "fireball", "proj_speed": 380},
+	"frost_mage": {"name": "冰霜法师", "sprite": "skeleton_mage", "tint": [0.72, 0.88, 1.08], "hp": 44, "def": 30, "ar": 56, "dmg": [10, 17], "xp": 100, "speed": 98, "kind": "caster", "range": 390, "aggro": 420, "cd": 1.75, "proj": "ice_orb", "proj_speed": 380, "abilities": ["cold_hit"]},
+	"storm_mage": {"name": "风暴法师", "sprite": "skeleton_mage", "tint": [0.88, 0.88, 1.12], "hp": 48, "def": 30, "ar": 60, "dmg": [11, 18], "xp": 108, "speed": 100, "kind": "caster", "range": 400, "aggro": 440, "cd": 1.7, "proj": "lightning_bolt", "proj_speed": 460, "abilities": ["lightning_hit"]},
+	"gloam": {"name": "幽光", "sprite": "gloam", "hp": 52, "def": 36, "ar": 70, "dmg": [9, 17], "xp": 120, "speed": 135, "kind": "caster", "range": 400, "aggro": 460, "cd": 1.6, "proj": "lightning_bolt", "proj_speed": 480, "abilities": ["lightning_hit"]},
+	"gargoyle_trap": {"name": "石像鬼陷阱", "sprite": "gargoyle", "hp": 90, "def": 90, "ar": 60, "dmg": [12, 22], "xp": 110, "speed": 70, "kind": "melee", "cd": 1.4, "aggro": 320},
+	"reanimated_horde": {"name": "复生尸兵", "sprite": "zombie", "tint": [0.82, 0.88, 0.82], "scale": 1.05, "hp": 90, "def": 64, "ar": 84, "dmg": [16, 30], "xp": 180, "speed": 96, "kind": "melee", "cd": 1.25, "abilities": ["charge"]},
+	"blunderbore": {"name": "巨汉", "sprite": "brute", "tint": [0.9, 0.82, 0.78], "scale": 1.5, "hp": 180, "def": 90, "ar": 98, "dmg": [28, 52], "xp": 330, "speed": 100, "kind": "melee", "cd": 1.5, "aggro": 340, "abilities": ["stun_hit"]},
+	"wraith": {"name": "怨灵", "sprite": "wraith", "hp": 90, "def": 64, "ar": 92, "dmg": [14, 26], "xp": 250, "speed": 128, "kind": "caster", "range": 380, "aggro": 440, "cd": 1.6, "proj": "magic_orb", "proj_speed": 380, "abilities": ["life_leech", "teleport"]},
+	"death_lord": {"name": "死亡领主", "sprite": "death_lord", "hp": 200, "def": 110, "ar": 118, "dmg": [32, 60], "xp": 420, "speed": 112, "kind": "melee", "cd": 1.15, "abilities": ["stun_hit", "cold_hit"]},
+	"hell_lord": {"name": "地狱领主", "sprite": "hell_lord", "hp": 240, "def": 120, "ar": 124, "dmg": [36, 68], "xp": 500, "speed": 112, "kind": "melee", "cd": 1.3, "abilities": ["fire_hit", "stun_hit"]},
+	"arachnid": {"name": "蛛魔", "sprite": "spider", "tint": [0.7, 0.85, 0.55], "hp": 96, "def": 64, "ar": 100, "dmg": [18, 32], "xp": 220, "speed": 150, "kind": "melee", "cd": 0.9, "abilities": ["poison_hit"]},
+	"minions_of_destruction": {"name": "毁灭仆从", "sprite": "minion", "hp": 280, "def": 140, "ar": 130, "dmg": [40, 74], "xp": 600, "speed": 118, "kind": "melee", "cd": 1.2, "abilities": ["charge", "stun_hit"]},
+	"bone_warlord": {"name": "骸骨领主", "sprite": "bone_warlord", "hp": 160, "def": 96, "ar": 110, "dmg": [24, 46], "xp": 340, "speed": 112, "kind": "melee", "cd": 1.1, "abilities": ["stun_hit"]},
+	"soul_killer": {"name": "灵魂杀手", "sprite": "fallen", "tint": [0.72, 0.86, 0.98], "scale": 0.95, "hp": 34, "def": 30, "ar": 60, "dmg": [8, 15], "xp": 62, "speed": 142, "kind": "ranged", "range": 340, "aggro": 400, "cd": 1.2, "proj": "quill", "proj_speed": 470, "abilities": ["flee"]},
+	"bramble_hulk": {"name": "刺木巨怪", "sprite": "brute", "tint": [0.68, 0.82, 0.66], "scale": 1.22, "hp": 110, "def": 70, "ar": 78, "dmg": [19, 36], "xp": 180, "speed": 98, "kind": "melee", "cd": 1.45, "abilities": ["stun_hit"], "aggro": 340},
+	"hell_witch": {"name": "地狱女巫", "sprite": "succubus", "tint": [1.0, 0.72, 0.86], "hp": 96, "def": 70, "ar": 100, "dmg": [18, 32], "xp": 300, "speed": 134, "kind": "caster", "range": 400, "aggro": 440, "cd": 1.5, "proj": "fireball", "proj_speed": 380, "abilities": ["life_leech", "fire_hit"]},
+	# ------------------------- bestiary v3: beyond the original -------------------------
+	"cave_bat": {"name": "洞穴蝙蝠", "sprite": "bat", "scale": 0.8, "hp": 16, "def": 10, "ar": 30, "dmg": [4, 9], "xp": 24, "speed": 175, "kind": "melee", "cd": 0.9, "aggro": 320, "abilities": ["flee"]},
+	"storm_bat": {"name": "雷蝠", "sprite": "bat", "tint": [0.7, 0.8, 1.15], "scale": 0.9, "hp": 30, "def": 18, "ar": 52, "dmg": [8, 14], "xp": 60, "speed": 180, "kind": "melee", "cd": 0.85, "abilities": ["lightning_hit"]},
+	"grave_hound": {"name": "墓穴猎犬", "sprite": "hound", "hp": 40, "def": 30, "ar": 48, "dmg": [9, 17], "xp": 60, "speed": 150, "kind": "melee", "cd": 1.0, "abilities": ["charge"]},
+	"hell_hound": {"name": "地狱犬", "sprite": "hound", "tint": [1.0, 0.62, 0.48], "scale": 1.15, "hp": 130, "def": 76, "ar": 100, "dmg": [20, 36], "xp": 260, "speed": 150, "kind": "melee", "cd": 1.0, "abilities": ["fire_hit"]},
+	"frost_wolf": {"name": "霜狼", "sprite": "hound", "tint": [0.85, 0.94, 1.08], "scale": 1.12, "hp": 110, "def": 70, "ar": 96, "dmg": [18, 32], "xp": 210, "speed": 160, "kind": "melee", "cd": 0.95, "abilities": ["cold_hit"]},
+	"magma_golem": {"name": "熔岩魔像", "sprite": "magma_golem", "hp": 220, "def": 120, "ar": 100, "dmg": [30, 56], "xp": 420, "speed": 86, "kind": "melee", "cd": 1.6, "abilities": ["fire_hit"]},
+	"bog_lurker": {"name": "沼泽潜伏者", "sprite": "bog_lurker", "hp": 80, "def": 54, "ar": 78, "dmg": [14, 26], "xp": 160, "speed": 104, "kind": "melee", "cd": 1.25, "abilities": ["poison_hit"]},
+	"ice_wraith": {"name": "冰霜怨灵", "sprite": "wraith", "tint": [0.74, 0.9, 1.1], "hp": 100, "def": 70, "ar": 96, "dmg": [16, 28], "xp": 270, "speed": 124, "kind": "caster", "range": 390, "aggro": 450, "cd": 1.6, "proj": "ice_orb", "proj_speed": 380, "abilities": ["life_leech", "cold_hit"]},
 }
 
 const AFFIXES := {
@@ -100,5 +132,5 @@ const AFFIXES := {
 }
 
 const CHAMPION_PREFIX := ["精英", "狂暴", "幽灵", "狂热", "祝福"]
-const UNIQUE_NAMES := ["腐败之握", "血爪", "碎骨者", "暗影之牙", "火焰之舌", "寒冰之握", "树头木拳", "拉卡尼休", "骨灰", "皮叔", "冰拳", "黑舌", "石背", "血喉", "铁颚", "灰烬之手", "黑暗织者", "裂颅者", "毒牙", "灰烬领主"]
-const UNIQUE_TITLES := ["粉碎者", "嗜血者", "守护者", "行刑者", "诅咒者", "毁灭者", "迷宫之王", "黑暗先锋"]
+const UNIQUE_NAMES := ["腐败之握", "血爪", "碎骨者", "暗影之牙", "火焰之舌", "寒冰之握", "树头木拳", "拉卡尼休", "骨灰", "皮叔", "冰拳", "黑舌", "石背", "血喉", "铁颚", "灰烬之手", "黑暗织者", "裂颅者", "毒牙", "灰烬领主", "霜牙", "炎爪", "墓穴行者", "雷霆之翼", "腐沼领主", "骨语者", "血月", "灰烬使者", "虚空之眼", "裂地者", "寒霜女王", "黑焰", "蛇信", "夜啸", "断角", "狂血", "幽影", "熔火之心", "腐根", "石皮"]
+const UNIQUE_TITLES := ["粉碎者", "嗜血者", "守护者", "行刑者", "诅咒者", "毁灭者", "迷宫之王", "黑暗先锋", "荒原的徘徊者", "寒冰的使者", "烈焰的仆从", "墓穴的守卫", "深渊的传令官", "荒野的猎手", "古墓的唤醒者", "沼泽的吞噬者", "腐化的祭司", "雷云之子"]
