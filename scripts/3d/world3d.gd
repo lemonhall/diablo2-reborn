@@ -3557,29 +3557,46 @@ func _clear_bone_armor_fx() -> void:
 	_bone_armor_fx = null
 
 
+func _make_bone_shard(mat: Material, length: float = 0.42, thick: float = 0.045) -> Node3D:
+	var b := Node3D.new()
+	var shaft := MeshKit.cylinder(thick, thick * 0.85, length, mat, Vector3.ZERO, Vector3.ZERO, 8)
+	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.add_child(shaft)
+	for sgn in [-1.0, 1.0]:
+		var knob := MeshKit.sphere(thick * 1.5, mat, Vector3(0, sgn * (length * 0.5 + thick * 0.3), 0))
+		knob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.add_child(knob)
+	return b
+
+
 func _make_bone_armor_fx() -> void:
 	_clear_bone_armor_fx()
 	if hero == null or not is_instance_valid(hero):
 		return
 	var fx := Node3D.new()
 	fx.name = "BoneArmorFx"
-	var bubble := MeshKit.sphere(1.10, MatLib.ghost(Color(0.72, 0.84, 1.0), 0.20, 1.1), Vector3(0, 1.0, 0))
-	bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	fx.add_child(bubble)
-	var ring_mat := MatLib.additive(Color(0.72, 0.86, 1.0, 0.55), 1.25)
-	var ring1 := MeshKit.torus(0.92, 1.02, ring_mat, Vector3(0, 0.18, 0))
-	ring1.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	fx.add_child(ring1)
-	var ring2 := MeshKit.torus(0.72, 0.80, ring_mat, Vector3(0, 1.78, 0))
-	ring2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	fx.add_child(ring2)
-	var bone_mat := MatLib.solid(Color(0.87, 0.85, 0.76), 0.55, 0.0, 0.35)
-	for i in 6:
-		var ang := float(i) / 6.0 * TAU
-		var shard := MeshKit.box(Vector3(0.10, 0.42, 0.07), bone_mat, Vector3(cos(ang) * 0.92, 0.78 + 0.5 * float(i % 2), sin(ang) * 0.92), Vector3(0.18 * float(i % 2), -ang, 0.22 * float(i % 2)))
-		shard.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		fx.add_child(shard)
-	FX3D.add_light(fx, Color(0.7, 0.82, 1.0), 0.65, 3.2, Vector3(0, 1.0, 0), 0.2)
+	var bone_mat := MatLib.solid(Color(0.88, 0.86, 0.76), 0.5, 0.0, 0.35)
+	var bones: Array = []
+	# two counter-rotating orbits of floating bones around the hero
+	for layer in 2:
+		var orbit := Node3D.new()
+		orbit.name = "Orbit%d" % layer
+		fx.add_child(orbit)
+		var n: int = 4 if layer == 0 else 3
+		var rad: float = 0.80 if layer == 0 else 0.58
+		var y_base: float = 0.95 if layer == 0 else 1.55
+		for i in n:
+			var ang: float = float(i) / float(n) * TAU + (0.0 if layer == 0 else 0.55)
+			var shard := _make_bone_shard(bone_mat, 0.46 if layer == 0 else 0.36, 0.05 if layer == 0 else 0.04)
+			shard.position = Vector3(cos(ang) * rad, y_base, sin(ang) * rad)
+			shard.rotation = Vector3(0.35 * cos(ang + 1.0), -ang, 0.30 * sin(ang * 2.0))
+			shard.set_meta("base_y", y_base)
+			shard.set_meta("phase", ang * 1.7)
+			orbit.add_child(shard)
+			bones.append(shard)
+		fx.set_meta("orbit%d" % layer, orbit)
+	fx.set_meta("bones", bones)
+	FX3D.add_light(fx, Color(0.72, 0.82, 1.0), 0.45, 2.8, Vector3(0, 1.2, 0), 0.2)
 	hero.add_child(fx)
 	_bone_armor_fx = fx
 
@@ -3596,10 +3613,22 @@ func _update_bone_armor_fx(delta: float) -> void:
 		return
 	if _bone_armor_fx == null:
 		_make_bone_armor_fx()
-	if _bone_armor_fx != null:
-		_bone_armor_fx.rotate_y(delta * 1.1)
-		var pulse: float = 1.0 + 0.035 * sin(Time.get_ticks_msec() * 0.006)
-		_bone_armor_fx.scale = Vector3(pulse, 1.0, pulse)
+	if _bone_armor_fx == null:
+		return
+	var o0 = _bone_armor_fx.get_meta("orbit0", null)
+	if o0 != null and is_instance_valid(o0):
+		o0.rotate_y(delta * 1.75)
+	var o1 = _bone_armor_fx.get_meta("orbit1", null)
+	if o1 != null and is_instance_valid(o1):
+		o1.rotate_y(-delta * 1.15)
+	var tm: float = float(Time.get_ticks_msec()) / 1000.0
+	for bnode in _bone_armor_fx.get_meta("bones", []):
+		if bnode != null and is_instance_valid(bnode):
+			var base_y: float = float(bnode.get_meta("base_y", 1.0))
+			var ph: float = float(bnode.get_meta("phase", 0.0))
+			bnode.position.y = base_y + sin(tm * 2.2 + ph) * 0.07
+			bnode.rotate_y(delta * 0.8)
+			bnode.rotate_x(delta * 0.35)
 
 
 func _skill_apply_buff(source: String, mods: Dictionary, duration: float, absorb: float = 0.0) -> void:
