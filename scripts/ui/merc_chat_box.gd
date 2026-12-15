@@ -28,6 +28,7 @@ var base_edit: LineEdit
 var model_edit: LineEdit
 var key_edit: LineEdit
 var temp_edit: LineEdit
+var mic_edit: OptionButton = null
 var _settings_open := false
 var _stream_buf := ""
 var _stream_lbl: Label = null
@@ -39,8 +40,8 @@ var speech_btn: Button = null
 
 func _ready() -> void:
 	position = Vector2(16, 196)
-	size = Vector2(460, 300)
-	custom_minimum_size = Vector2(460, 300)
+	size = Vector2(460, 330)
+	custom_minimum_size = Vector2(460, 330)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_load_config()
 	var bg := ColorRect.new()
@@ -51,7 +52,7 @@ func _ready() -> void:
 	add_child(bg)
 	var vb := VBoxContainer.new()
 	vb.position = Vector2(10, 6)
-	vb.size = Vector2(440, 288)
+	vb.size = Vector2(440, 318)
 	vb.add_theme_constant_override("separation", 4)
 	add_child(vb)
 	var head := HBoxContainer.new()
@@ -109,13 +110,25 @@ func _ready() -> void:
 	settings_body.add_theme_constant_override("separation", 4)
 	settings_body.visible = false
 	vb.add_child(settings_body)
-	var note := UITheme.label("借用 OpenAgentic 运行时（存档+佣兵 JSONL 会话/事件流/工具循环），底层直连 DeepSeek Chat Completions API。默认模型 deepseek-flash；若接口提示没有它，改成 deepseek-chat。API Key 只存本机 user://merc_ai_config.json（或环境变量 DEEPSEEK_API_KEY / DSF_API_KEY）。\n语音：按住 V 或「按住说」；TTS 音色/桥地址在配置文件的 speech_voice / speech_rate / voice_bridge / asr_language（或 MERC_TTS_VOICE 等），语音桥 tools/voice_bridge.mjs 会自动启动。", 11, UITheme.DIM)
+	var note := UITheme.label("借用 OpenAgentic 运行时（存档+佣兵 JSONL 会话/事件流/工具循环），底层直连 DeepSeek Chat Completions API。默认模型 deepseek-flash；若接口提示没有它，改成 deepseek-chat。API Key 只存本机 user://merc_ai_config.json（或环境变量 DEEPSEEK_API_KEY / DSF_API_KEY）。\n语音：按住 V 或「按住说」；麦克风在下方选择。TTS 音色/桥地址在配置文件的 speech_voice / speech_rate / voice_bridge / asr_language（或 MERC_TTS_VOICE 等），语音桥 tools/voice_bridge.mjs 会自动启动。", 11, UITheme.DIM)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	settings_body.add_child(note)
 	base_edit = _add_field(settings_body, "接口地址", 26)
 	model_edit = _add_field(settings_body, "模型", 26)
 	key_edit = _add_field(settings_body, "API Key", 26, true)
 	temp_edit = _add_field(settings_body, "温度", 26)
+	var mic_row := HBoxContainer.new()
+	mic_row.add_theme_constant_override("separation", 6)
+	settings_body.add_child(mic_row)
+	var mic_lbl := UITheme.label("麦克风", 12, UITheme.BONE)
+	mic_lbl.custom_minimum_size = Vector2(72, 0)
+	mic_row.add_child(mic_lbl)
+	mic_edit = OptionButton.new()
+	mic_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mic_edit.custom_minimum_size = Vector2(0, 26)
+	mic_edit.add_theme_font_override("font", UITheme.font(12, "ui"))
+	mic_edit.add_theme_font_size_override("font_size", 12)
+	mic_row.add_child(mic_edit)
 	voice = MercVoiceScript.new()
 	voice.connect("recording_changed", Callable(self, "_on_voice_recording"))
 	voice.connect("transcript_ready", Callable(self, "_on_voice_transcript"))
@@ -156,7 +169,7 @@ func _add_field(parent: VBoxContainer, title: String, edit_height: float, secret
 func _load_config() -> void:
 	config = {"api_base_url": DEFAULT_BASE, "model": DEFAULT_MODEL, "api_key": "", "temperature": 1.0,
 		"voice_bridge": "http://127.0.0.1:8790", "asr_language": "zh", "speech_enabled": true,
-		"speech_voice": "zh-CN-XiaoyiNeural", "speech_rate": "+8%"}
+		"speech_voice": "zh-CN-XiaoyiNeural", "speech_rate": "+8%", "mic_device": "Default"}
 	if FileAccess.file_exists(CFG_PATH):
 		var f := FileAccess.open(CFG_PATH, FileAccess.READ)
 		if f != null:
@@ -165,7 +178,7 @@ func _load_config() -> void:
 				for k in config.keys():
 					if d.has(k):
 						config[k] = d[k]
-	for pair in [["DEEPSEEK_API_KEY", "api_key"], ["DSF_API_KEY", "api_key"], ["DEEPSEEK_BASE_URL", "api_base_url"], ["DSF_BASE_URL", "api_base_url"], ["DEEPSEEK_MODEL", "model"], ["DSF_MODEL", "model"], ["MERC_VOICE_BRIDGE", "voice_bridge"], ["MERC_ASR_LANG", "asr_language"], ["MERC_TTS_VOICE", "speech_voice"], ["MERC_TTS_RATE", "speech_rate"]]:
+	for pair in [["DEEPSEEK_API_KEY", "api_key"], ["DSF_API_KEY", "api_key"], ["DEEPSEEK_BASE_URL", "api_base_url"], ["DSF_BASE_URL", "api_base_url"], ["DEEPSEEK_MODEL", "model"], ["DSF_MODEL", "model"], ["MERC_VOICE_BRIDGE", "voice_bridge"], ["MERC_ASR_LANG", "asr_language"], ["MERC_TTS_VOICE", "speech_voice"], ["MERC_TTS_RATE", "speech_rate"], ["MERC_MIC_DEVICE", "mic_device"]]:
 		var ev := OS.get_environment(str(pair[0]))
 		if ev.strip_edges() != "":
 			config[str(pair[1])] = ev.strip_edges()
@@ -204,6 +217,10 @@ func refresh() -> void:
 		voice.set("tts_rate", str(config.get("speech_rate", "+8%")))
 		voice.set("language", str(config.get("asr_language", "zh")))
 		voice.set("bridge_url", str(config.get("voice_bridge", "http://127.0.0.1:8790")).rstrip("/"))
+		voice.set("mic_device", str(config.get("mic_device", "Default")))
+		voice.call("apply_input_device")
+		voice.set("mic_device", str(config.get("mic_device", "Default")))
+		voice.call("apply_input_device")
 	if not _settings_open:
 		status_lbl.text = "DeepSeek · 模型：%s · 状态自动带入" % str(config.get("model", ""))
 	if msg_box.get_child_count() == 0:
@@ -233,6 +250,18 @@ func _open_settings() -> void:
 	model_edit.text = str(config.get("model", DEFAULT_MODEL))
 	key_edit.text = str(config.get("api_key", ""))
 	temp_edit.text = str(config.get("temperature", 1.0))
+	if mic_edit != null:
+		mic_edit.clear()
+		var devs: PackedStringArray = AudioServer.get_input_device_list()
+		if devs.is_empty():
+			devs = PackedStringArray(["Default"])
+		var want := str(config.get("mic_device", "Default"))
+		var sel := 0
+		for i in devs.size():
+			mic_edit.add_item(str(devs[i]))
+			if str(devs[i]) == want:
+				sel = i
+		mic_edit.selected = sel
 	_settings_open = true
 	chat_body.visible = false
 	settings_body.visible = true
@@ -302,6 +331,8 @@ func _save_settings() -> void:
 	config["api_key"] = key_edit.text.strip_edges()
 	var ts := temp_edit.text.strip_edges()
 	config["temperature"] = clampf(float(ts), 0.0, 1.5) if ts.is_valid_float() else 1.0
+	if mic_edit != null and mic_edit.item_count > 0 and mic_edit.selected >= 0:
+		config["mic_device"] = mic_edit.get_item_text(mic_edit.selected)
 	_save_config_file()
 	_load_config()
 	_show_chat()
@@ -311,6 +342,8 @@ func _save_settings() -> void:
 		voice.set("tts_rate", str(config.get("speech_rate", "+8%")))
 		voice.set("language", str(config.get("asr_language", "zh")))
 		voice.set("bridge_url", str(config.get("voice_bridge", "http://127.0.0.1:8790")).rstrip("/"))
+		voice.set("mic_device", str(config.get("mic_device", "Default")))
+		voice.call("apply_input_device")
 
 
 func _save_id() -> String:

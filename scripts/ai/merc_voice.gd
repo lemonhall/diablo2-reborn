@@ -11,6 +11,7 @@ signal speak_finished
 
 var bridge_url := "http://127.0.0.1:8790"
 var language := "zh"
+var mic_device := "Default"
 var tts_enabled := true
 var tts_voice := "zh-CN-XiaoyiNeural"
 var tts_rate := "+8%"
@@ -40,6 +41,10 @@ func setup(cfg: Dictionary) -> void:
 	language = str(cfg.get("asr_language", "zh")).strip_edges()
 	if language == "":
 		language = "zh"
+	mic_device = str(cfg.get("mic_device", "Default")).strip_edges()
+	if mic_device == "":
+		mic_device = "Default"
+	apply_input_device()
 	tts_enabled = bool(cfg.get("speech_enabled", true))
 	tts_voice = str(cfg.get("speech_voice", "zh-CN-XiaoyiNeural")).strip_edges()
 	if tts_voice == "":
@@ -125,9 +130,19 @@ func _on_health_done(result: int, code: int, _headers: PackedStringArray, body: 
 		_try_spawn_bridge()
 
 
+func apply_input_device() -> void:
+	var dev := mic_device.strip_edges()
+	if dev != "" and dev != "Default" and dev in AudioServer.get_input_device_list():
+		AudioServer.set_input_device(dev)
+	elif dev == "Default":
+		AudioServer.set_input_device("Default")
+	AudioServer.set_input_device_active(true)
+
+
 func _setup_recording() -> bool:
 	if _record_ready:
 		return true
+	apply_input_device()
 	if DisplayServer.get_name() == "headless":
 		return false
 	var bus_name := "MercVoiceMic"
@@ -149,6 +164,20 @@ func _setup_recording() -> bool:
 	return true
 
 
+func _pcm16_peak(raw: PackedByteArray) -> int:
+	var peak := 0
+	var i := 0
+	var n := raw.size()
+	while i + 1 < n:
+		var v: int = raw.decode_s16(i)
+		if v < 0:
+			v = -v
+		if v > peak:
+			peak = v
+		i += 2
+	return peak
+
+
 func is_recording() -> bool:
 	return recording
 
@@ -160,6 +189,7 @@ func start_recording() -> void:
 		voice_status.emit("没有可用的麦克风（或语音输入被禁用）")
 		return
 	_ensure_bridge()
+	apply_input_device()
 	_record_effect.set_recording_active(false)
 	_record_player.play()
 	_record_effect.set_recording_active(true)
@@ -183,6 +213,10 @@ func stop_recording() -> void:
 		rec = _record_effect.get_recording()
 	if rec == null or rec.get_length() < 0.25:
 		voice_status.emit("没录到声音，再试一次")
+		return
+	var peak := _pcm16_peak(rec.data)
+	if peak < 200:
+		voice_status.emit("麦克风没有声音（峰值 %d）：检查耳机/麦克风是否静音、Windows 默认输入设备，或在「设置」→麦克风里换一个设备" % peak)
 		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://voice"))
 	var wav_path := "user://voice/merc_input.wav"

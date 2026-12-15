@@ -924,8 +924,17 @@ func _run_autotest() -> void:
 	var conv_ok: bool = conv_msgs is Array and conv_msgs.size() == 4 and str(conv_msgs[0].get("role", "")) == "system" and str(conv_msgs[1].get("role", "")) == "user" and str(conv_msgs[2].get("role", "")) == "assistant" and conv_msgs[2].has("tool_calls") and str(conv_msgs[3].get("role", "")) == "tool"
 	var voice_node = chatbox.get("voice") if chatbox != null else null
 	var voice_ok: bool = voice_node != null and chatbox.get("mic_btn") != null and chatbox.get("speech_btn") != null and FileAccess.file_exists(ProjectSettings.globalize_path("res://tools/voice_bridge.mjs")) and FileAccess.file_exists(ProjectSettings.globalize_path("res://scripts/ai/merc_voice.gd"))
-	var chat_ok: bool = chat_open and chat_framework and conv_ok and voice_ok and chat_prompt.contains("佣兵") and chat_prompt.contains(str(Game.character.get("name", ""))) and chat_prompt.contains("罗格营地") and chat_prompt.contains("merc_hold") and chat_prompt.contains("战术指令工具") and not GameUI.PANEL_SCRIPTS.has("chat")
-	print("AUTOTEST merc_chat hud_box=", chat_open, " context=", chat_ok, " framework=", chat_framework, " provider_conv=", conv_ok, " voice=", voice_ok)
+	var silence_guard_ok := false
+	if voice_node != null:
+		var sp := PackedByteArray()
+		sp.resize(200)
+		sp.fill(0)
+		var lp := PackedByteArray()
+		lp.resize(2)
+		lp.encode_s16(0, 1200)
+		silence_guard_ok = int(voice_node.call("_pcm16_peak", sp)) == 0 and int(voice_node.call("_pcm16_peak", lp)) == 1200
+	var chat_ok: bool = chat_open and chat_framework and conv_ok and voice_ok and silence_guard_ok and chat_prompt.contains("佣兵") and chat_prompt.contains(str(Game.character.get("name", ""))) and chat_prompt.contains("罗格营地") and chat_prompt.contains("merc_hold") and chat_prompt.contains("战术指令工具") and not GameUI.PANEL_SCRIPTS.has("chat")
+	print("AUTOTEST merc_chat hud_box=", chat_open, " context=", chat_ok, " framework=", chat_framework, " provider_conv=", conv_ok, " voice=", voice_ok, " silence_guard=", silence_guard_ok)
 	# aura merc: might raises hero dmg_pct (30 + 8*lvl = 100 at lvl 10)
 	var before_em: Dictionary = Game.equip_mods()
 	Game.character["mercenary"] = {"type": "desert_might", "name": "测试", "level": 10, "alive": true, "hired": true, "hp": 0.0, "equip": {"helm": null, "armor": null, "weapon": null}}

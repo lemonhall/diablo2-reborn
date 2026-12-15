@@ -92,7 +92,14 @@ function transcribeWav(wavBuffer, language) {
     const n = Math.floor(raw.length / 2);
     if (n < 1600) return '';
     const samples = new Float32Array(n);
-    for (let i = 0; i < n; i += 1) samples[i] = raw.readInt16LE(i * 2) / 32768;
+    let peak = 0;
+    for (let i = 0; i < n; i += 1) {
+      const v = raw.readInt16LE(i * 2);
+      const av = v < 0 ? -v : v;
+      if (av > peak) peak = av;
+      samples[i] = v / 32768;
+    }
+    if (peak < 200) return '';
     return recognize(samples, language || 'zh');
   } finally {
     try { fs.unlinkSync(wavPath); } catch { /* ignore */ }
