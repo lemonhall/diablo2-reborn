@@ -1009,6 +1009,10 @@ func use_potion(item: Dictionary) -> bool:
 				world.hero.cure_freeze()
 		"stamina":
 			character["stamina"] = float(d["stamina"])
+	# the live hero in the world owns the real hp/mana pools; push the restored values into it
+	if world != null and world.hero != null and is_instance_valid(world.hero) and not world.hero.is_dead:
+		world.hero.hp = clampf(float(character["life"]), 1.0, world.hero.max_hp)
+		world.hero.mana = clampf(float(character["mana"]), 0.0, world.hero.max_mana)
 	# consume one
 	var belt_slot := -1
 	for i in 4:

@@ -875,6 +875,24 @@ func _run_autotest() -> void:
 			req_ok = (rq as Label).text.find("骷髅复生") >= 0
 	game_ui.close_panel("skill")
 	print("AUTOTEST skillpanel necro_tab=", tab_ok, " raise_learnable=", raise_learnable, " req_text=", req_ok)
+	# ---------- potions heal the live hero pool (not just the saved character sheet)
+	Game.new_character("sorceress", "药水测试", false)
+	Game.current_slot = 9
+	world.enter_area("rogue_encampment")
+	await _wait_frames(2)
+	var pmax: float = world.hero.max_hp
+	world.hero.hp = pmax * 0.35
+	Game.character["life"] = world.hero.hp
+	world.hero.mana = world.hero.max_mana * 0.5
+	Game.character["mana"] = world.hero.mana
+	var potion_item = Game.character["belt"][0]
+	var before_hp: float = world.hero.hp
+	var pot_ok: bool = (potion_item is Dictionary) and Game.use_potion(potion_item) and world.hero.hp > before_hp + 20.0 and absf(world.hero.hp - float(Game.character["life"])) < 0.5
+	var pmana_before: float = world.hero.mana
+	var mana_potion: Dictionary = ItemGen.make_consumable("potion_minor_mana", 1)
+	Game.character["inv"].append(mana_potion)
+	var mana_ok: bool = Game.use_potion(mana_potion) and world.hero.mana > pmana_before + 10.0
+	print("AUTOTEST potions heal=", pot_ok, " hp=", snappedf(world.hero.hp, 0.1), "/", snappedf(pmax, 0.1), " mana=", mana_ok)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9
