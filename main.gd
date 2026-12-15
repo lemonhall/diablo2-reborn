@@ -132,7 +132,8 @@ func _run_scenario() -> void:
 	if args.has("mobs") and world != null:
 		world._debug_spawn_mobs_near_hero(int(args["mobs"]))
 	if args.has("demo_bone") and world != null and world.hero != null:
-		world.hero.buffs["bone_armor"] = {"t": 48.0, "mods": {"def_pct": 30.0}, "absorb": 60.0}
+		var demo_abs: float = 18.0 if args.has("demo_bone_hit") else 60.0
+		world.hero.buffs["bone_armor"] = {"t": 48.0, "mods": {"def_pct": 30.0}, "absorb": demo_abs, "absorb_max": 60.0}
 	if args.has("demo_summons") and world != null and world.hero != null:
 		for si in 2:
 			var sk_a: Actor = world._make_ally("skeleton", world.hero.position + Vector3(1.0 + si * 0.8, 0, 0.6 + si * 0.4), int(Game.character["level"]))
@@ -946,16 +947,28 @@ func _run_autotest() -> void:
 	Game.current_slot = 9
 	world.enter_area("rogue_encampment")
 	await _wait_frames(2)
-	world.hero.buffs["bone_armor"] = {"t": 12.0, "mods": {}, "absorb": 30.0}
+	world.hero.buffs["bone_armor"] = {"t": 12.0, "mods": {}, "absorb": 30.0, "absorb_max": 30.0}
 	world._update_bone_armor_fx(0.016)
 	var fx_on: bool = world._bone_armor_fx != null and is_instance_valid(world._bone_armor_fx) and world._bone_armor_fx.get_parent() == world.hero
-	world.hero.buffs.erase("bone_armor")
+	var bones_full := 0
+	var bones_third := 0
+	if world._bone_armor_fx != null:
+		for bn1 in world._bone_armor_fx.get_meta("bones", []):
+			if bn1 != null and bn1.visible:
+				bones_full += 1
+	world.hero.buffs["bone_armor"]["absorb"] = 10.0
 	world._update_bone_armor_fx(0.016)
-	var fx_off: bool = world._bone_armor_fx == null
+	if world._bone_armor_fx != null:
+		for bn2 in world._bone_armor_fx.get_meta("bones", []):
+			if bn2 != null and bn2.visible:
+				bones_third += 1
+	world.hero.buffs["bone_armor"]["absorb"] = 0.0
+	world._update_bone_armor_fx(0.016)
+	var fx_off: bool = world._bone_armor_fx == null and not world.hero.buffs.has("bone_armor")
 	var skel2: Actor = world._make_ally("skeleton", world.hero.position + Vector3(1.0, 0, 0.5), 1)
 	skel2.ally_expire = 33.0
 	var summon_ok: bool = skel2.ally_kind == "skeleton" and skel2.ally_expire > 30.0
-	print("AUTOTEST bone_armor_fx on=", fx_on, " off=", fx_off, " summon_timer=", summon_ok)
+	print("AUTOTEST bone_armor_fx on=", fx_on, " bones_full=", bones_full, " bones_third=", bones_third, " off_at_zero=", fx_off, " summon_timer=", summon_ok)
 	# ---------- combat smoke
 	Game.new_character("paladin", "战斗测试", false)
 	Game.current_slot = 9

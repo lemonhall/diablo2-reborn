@@ -277,7 +277,7 @@ func _draw() -> void:
 		if SkillsDB.SKILLS.has(sid2):
 			draw_rect(Rect2(bx2 - 2, by3 - 2, 52, 52), Color(0, 0, 0, 0.72))
 			draw_texture_rect(Assets.icon("skill_" + sid2), Rect2(bx2 + 3, by3 + 3, 42, 42), false)
-			if float(bf2["t"]) >= 0.0:
+			if float(bf2["t"]) >= 0.0 and sid2 != "bone_armor":
 				var sec: int = int(ceil(float(bf2["t"])))
 				draw_string(f_small, Vector2(bx2 + 4, by3 + 66), "%ds" % sec, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.9, 0.88, 0.8))
 			bx2 += 58.0

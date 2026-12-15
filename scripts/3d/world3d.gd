@@ -3563,7 +3563,7 @@ func _make_bone_shard(mat: Material, length: float = 0.42, thick: float = 0.045)
 	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	b.add_child(shaft)
 	for sgn in [-1.0, 1.0]:
-		var knob := MeshKit.sphere(thick * 1.5, mat, Vector3(0, sgn * (length * 0.5 + thick * 0.3), 0))
+		var knob := MeshKit.sphere(thick * 1.45, mat, Vector3(0, sgn * (length * 0.5 + thick * 0.3), 0))
 		knob.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		b.add_child(knob)
 	return b
@@ -3575,7 +3575,7 @@ func _make_bone_armor_fx() -> void:
 		return
 	var fx := Node3D.new()
 	fx.name = "BoneArmorFx"
-	var bone_mat := MatLib.solid(Color(0.88, 0.86, 0.76), 0.5, 0.0, 0.35)
+	var bone_mat := MatLib.solid(Color(0.86, 0.84, 0.74), 0.55, 0.0, 0.25)
 	var bones: Array = []
 	# two counter-rotating orbits of floating bones around the hero
 	for layer in 2:
@@ -3587,7 +3587,7 @@ func _make_bone_armor_fx() -> void:
 		var y_base: float = 0.95 if layer == 0 else 1.55
 		for i in n:
 			var ang: float = float(i) / float(n) * TAU + (0.0 if layer == 0 else 0.55)
-			var shard := _make_bone_shard(bone_mat, 0.46 if layer == 0 else 0.36, 0.05 if layer == 0 else 0.04)
+			var shard := _make_bone_shard(bone_mat, 0.32 if layer == 0 else 0.25, 0.036 if layer == 0 else 0.030)
 			shard.position = Vector3(cos(ang) * rad, y_base, sin(ang) * rad)
 			shard.rotation = Vector3(0.35 * cos(ang + 1.0), -ang, 0.30 * sin(ang * 2.0))
 			shard.set_meta("base_y", y_base)
@@ -3607,6 +3607,13 @@ func _update_bone_armor_fx(delta: float) -> void:
 	if hero == null or not is_instance_valid(hero):
 		return
 	var active: bool = hero.buffs.has("bone_armor") and not hero.is_dead
+	if active:
+		var bb: Dictionary = hero.buffs["bone_armor"]
+		if bb.has("absorb") and float(bb.get("absorb", 0.0)) <= 0.0:
+			hero.buffs.erase("bone_armor")
+			Game.clear_runtime_mods("buff:bone_armor")
+			_message_throttled("白骨装甲被击碎了")
+			active = false
 	if not active:
 		if _bone_armor_fx != null:
 			_clear_bone_armor_fx()
@@ -3615,6 +3622,16 @@ func _update_bone_armor_fx(delta: float) -> void:
 		_make_bone_armor_fx()
 	if _bone_armor_fx == null:
 		return
+	var bb2: Dictionary = hero.buffs.get("bone_armor", {})
+	var ratio: float = 1.0
+	if bb2.has("absorb") and float(bb2.get("absorb_max", 0.0)) > 0.0:
+		ratio = clampf(float(bb2["absorb"]) / float(bb2["absorb_max"]), 0.0, 1.0)
+	var bones_arr: Array = _bone_armor_fx.get_meta("bones", [])
+	var n_show: int = int(ceil(float(bones_arr.size()) * ratio))
+	for bi in bones_arr.size():
+		var bn = bones_arr[bi]
+		if bn != null and is_instance_valid(bn):
+			bn.visible = bi < n_show
 	var o0 = _bone_armor_fx.get_meta("orbit0", null)
 	if o0 != null and is_instance_valid(o0):
 		o0.rotate_y(delta * 1.75)
@@ -3635,6 +3652,7 @@ func _skill_apply_buff(source: String, mods: Dictionary, duration: float, absorb
 	var entry: Dictionary = {"t": duration, "mods": mods.duplicate()}
 	if absorb > 0.0:
 		entry["absorb"] = absorb
+		entry["absorb_max"] = absorb
 	hero.buffs[source] = entry
 	Game.set_runtime_mods("buff:" + source, mods)
 
