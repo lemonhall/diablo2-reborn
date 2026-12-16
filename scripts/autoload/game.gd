@@ -950,6 +950,7 @@ func equip_item(item: Dictionary) -> bool:
 	item["ix"] = -1; item["iy"] = -1
 	recalc_stats()
 	Audio.sfx("equip")
+	MercMemory.on_player_equipped(item)
 	return true
 
 
@@ -1243,6 +1244,7 @@ func socket_item(target: Dictionary, gem_item: Dictionary) -> bool:
 	var rw := ItemGen.runeword_of(target)
 	if not rw.is_empty():
 		message.emit("符文之语激活：%s" % str(rw["rw"].get("name", "")))
+		MercMemory.on_runeword_formed(target, rw)
 	else:
 		message.emit("已镶嵌：%s" % ItemGen.display_name(gem_item))
 	Audio.sfx("quest", 0.03, -8.0)
@@ -1697,7 +1699,8 @@ func hire_mercenary(mtype: String) -> bool:
 	var names: Array = md.get("names", ["佣兵"])
 	var nm: String = str(names[randi() % names.size()])
 	character["mercenary"] = {"type": mtype, "name": nm, "level": lvl, "alive": true, "hired": true, "hp": 0.0,
-		"equip": {"helm": null, "armor": null, "weapon": null}, "memory": {"events": []}}
+		"equip": {"helm": null, "armor": null, "weapon": null}, "memory": {"events": [], "milestones": {}}}
+	MercMemory.on_hired()
 	recalc_stats()
 	if world != null and world.has_method("_respawn_mercenary"):
 		world._respawn_mercenary(false)
@@ -1748,6 +1751,7 @@ func revive_mercenary(cost: int) -> bool:
 	if world != null and world.has_method("_respawn_mercenary"):
 		world._respawn_mercenary(false)
 	message.emit("佣兵复活了")
+	MercMemory.on_merc_revived(cost)
 	Audio.sfx("quest", 0.03, -8.0)
 	return true
 

@@ -16,6 +16,7 @@ const CLASS_COLORS := {}
 
 var hero: Actor = null
 var _merc_potion_t := 0.0
+var _mem_lowhp_t := 0.0
 var actors: Array = []
 var actors_root: Node3D
 var props_root: Node3D
@@ -225,6 +226,7 @@ func enter_area(id: String, from_area: String = "", dest_pos = null) -> void:
 	diff = int(Game.character.get("difficulty", 0))
 	Game.character["area"] = area_id
 	MercOrders.on_area_change()
+	MercMemory.on_enter_area(area_id, area)
 	Game.runtime_mods.clear()
 	in_town = str(area["kind"]) == "town"
 	cam_dist = 23.0 if in_town else 19.5
@@ -480,6 +482,7 @@ func _place_area_props() -> void:
 		if not (area_id in Game.character["waypoints"]):
 			Game.character["waypoints"].append(area_id)
 			message.emit("发现传送小站：" + str(area["name"]))
+			MercMemory.on_waypoint_found(area_id, str(area["name"]))
 		var wp: Vector3 = tile_center(map.waypoint.x, map.waypoint.y)
 		var wn: Node3D = PropFactory.make("waypoint", 5)
 		wn.position = wp
@@ -1444,6 +1447,7 @@ func _update_merc_potions(delta: float) -> void:
 	Audio.sfx("swallow" if eff == "heal" else "potion", 0.05, -8.0)
 	FX3D.burst(fx_root, mactor.position + Vector3(0, mactor.height * 0.6, 0), Color(0.9, 0.35, 0.35), 8, 2.0, 0.5, 0.2, "p_glow_green.png", Vector3(0, 1.0, 0), true)
 	message.emit("佣兵喝下了%s，恢复 %d 生命" % [ItemGen.display_name(pot), int(round(healed))])
+	MercMemory.on_merc_potion(ItemGen.display_name(pot), int(round(healed)), int(round(mactor.hp / maxf(1.0, mactor.max_hp) * 100.0)))
 	Game.inventory_changed.emit()
 	Game.stats_changed.emit()
 
@@ -1564,6 +1568,12 @@ func _hero_update(delta: float) -> void:
 	_update_mercenary_aura(delta)
 	_update_merc_potions(delta)
 	_update_bone_armor_fx(delta)
+	# silent near-death memory (throttled; never triggers a reply)
+	if _mem_lowhp_t > 0.0:
+		_mem_lowhp_t -= delta
+	if _mem_lowhp_t <= 0.0 and not hero.is_dead and hero.max_hp > 0.0 and hero.hp > 0.0 and hero.hp / hero.max_hp < 0.2:
+		_mem_lowhp_t = 45.0
+		MercMemory.on_player_low_hp(hero.hp / hero.max_hp)
 	# movement along path
 	if not hero.is_dead:
 		_follow_path(hero, delta)
@@ -2421,7 +2431,7 @@ func _kill_actor(dst: Actor, killer: Actor) -> void:
 			if dst.unique or dst.boss or dst.champion:
 				Game.character["stats"]["bosses"] = int(Game.character["stats"].get("bosses", 0)) + 1
 			# silent text-eyes memory: kills/bosses enter the merc's memory, no LLM turn
-			MercMemory.on_monster_killed(dst)
+			MercMemory.on_monster_killed(dst, killer)
 		Audio.sfx("death1" if rng.randf() < 0.5 else "death2", 0.15, -8.0)
 		if dst.model.kind == "humanoid" and dst.boss:
 			Audio.sfx("boss_roar2", 0.05, -4.0)
@@ -2438,6 +2448,8 @@ func _kill_actor(dst: Actor, killer: Actor) -> void:
 		if dst.ally_kind == "merc":
 			var merc = Game.character.get("mercenary")
 			if merc is Dictionary:
+				# record while she is still alive (MercMemory only records awake mercs)
+				MercMemory.on_merc_downed(killer)
 				merc["alive"] = false
 				merc["hp"] = 0.0
 			Game.recalc_stats()
@@ -2448,12 +2460,13 @@ func _kill_actor(dst: Actor, killer: Actor) -> void:
 	elif dst.team == 0:
 		# hero death
 		if hero.hp <= 0.0:
-			_hero_death()
+			_hero_death(killer)
 
 
-func _hero_death() -> void:
+func _hero_death(killer = null) -> void:
 	hero.is_dead = true
 	hero.model.die()
+	MercMemory.on_player_died(killer)
 	Game.character["stats"]["deaths"] = int(Game.character["stats"].get("deaths", 0)) + 1
 	Audio.sfx("death2", 0.05, -2.0)
 	_damage_flash(0.9)
@@ -3367,6 +3380,7 @@ func _use_town_portal(ex: Dictionary) -> void:
 
 
 func resurrect_hero() -> void:
+	MercMemory.on_player_revived()
 	if in_town:
 		_revive_hero_at(hero.position)
 		return
@@ -3644,6 +3658,7 @@ func start_quest(qid: String) -> bool:
 	_set_quest_state(qid, 1)
 	Game.character["quests"][qid]["progress"] = 0
 	message.emit("新任务：" + str(q["name"]))
+	MercMemory.on_quest_started(qid, str(q.get("name", qid)))
 	Audio.sfx("quest", 0.02, -10.0)
 	quest_changed.emit()
 	_quest_check_progress(qid)
@@ -3676,6 +3691,7 @@ func _finish_quest(qid: String) -> void:
 		return
 	_set_quest_state(qid, 3)
 	Game.character["quests"][qid]["progress"] = 1
+	MercMemory.on_quest_finished(qid, str(q.get("name", qid)))
 	var rw: Dictionary = q.get("reward", {})
 	if rw.has("skill"):
 		Game.character["skill_points"] = int(Game.character["skill_points"]) + int(rw["skill"])
@@ -3806,6 +3822,7 @@ func _complete_objective(qid: String, q: Dictionary) -> void:
 	else:
 		_set_quest_state(qid, 2)
 		message.emit("任务目标完成：" + str(q["name"]) + "（回去复命）")
+		MercMemory.on_quest_objective_ready(qid, str(q.get("name", qid)))
 		Audio.sfx("quest", 0.02, -10.0)
 		quest_changed.emit()
 

@@ -917,7 +917,7 @@ func _run_autotest() -> void:
 		var configured_ok: bool = bool(chatbox.call("_configure_agent"))
 		if oa_node != null:
 			var oa_tools = oa_node.get("tools")
-			chat_framework = configured_ok and str(oa_node.get("save_id")) == ("slot_%d" % int(Game.current_slot)) and oa_node.get("provider") != null and str(oa_node.get("model")) != "" and oa_tools != null and oa_tools.has_method("names") and oa_tools.names().has("get_game_state") and oa_tools.names().has("merc_hold") and oa_tools.names().has("merc_focus") and oa_tools.names().has("merc_attack")
+			chat_framework = configured_ok and str(oa_node.get("save_id")) == ("slot_%d" % int(Game.current_slot)) and oa_node.get("provider") != null and str(oa_node.get("model")) != "" and oa_tools != null and oa_tools.has_method("names") and oa_tools.names().has("get_game_state") and oa_tools.names().has("merc_hold") and oa_tools.names().has("merc_focus") and oa_tools.names().has("merc_attack") and oa_tools.names().has("remember_this")
 	var prov_script = load("res://scripts/ai/deepseek_chat_provider.gd")
 	var prov = prov_script.new("https://api.deepseek.com/chat/completions", "test-key", 1.0)
 	var conv_msgs = prov.call("_to_chat_messages", [{"role": "user", "content": "你好"}, {"type": "function_call", "call_id": "c1", "name": "get_game_state", "arguments": "{}"}, {"type": "function_call_output", "call_id": "c1", "output": "{\"text\":\"ok\"}"}], "系统提示")
@@ -939,7 +939,7 @@ func _run_autotest() -> void:
 	MercMemory.clear()
 	var mm_msg0: int = int(chatbox.get("msg_box").get_child_count()) if chatbox != null and chatbox.get("msg_box") != null else 0
 	var mm_normal: bool = MercMemory.on_monster_killed({"display_name": "沉沦魔"}) and MercMemory.on_monster_killed({"display_name": "沉沦魔"}) and MercMemory.on_monster_killed({"display_name": "僵尸"})
-	var mm_boss: bool = MercMemory.on_monster_killed({"display_name": "安达利尔", "boss": true, "unique": true, "unique_title": "痛苦女王"})
+	var mm_boss: bool = MercMemory.on_monster_killed({"id": "andariel", "display_name": "安达利尔", "boss": true, "unique": true, "unique_title": "痛苦女王"})
 	var mm_item: Dictionary = ItemGen.make_unique("gheeds_fortune")
 	var mm_drop: bool = not mm_item.is_empty() and MercMemory.on_item_dropped(mm_item)
 	var mm_plain: bool = MercMemory.on_item_dropped(ItemGen.base_item("short_bow"))
@@ -957,6 +957,32 @@ func _run_autotest() -> void:
 	var mm_json_ok: bool = JSON.stringify(Game.character["mercenary"].get("memory", {})).length() > 2
 	var mm_ok: bool = mm_normal and mm_boss and mm_drop and not mm_plain and mm_kill_ok and mm_decay and mm_silent and mm_json_ok and mm_ctx.contains("击杀首领：安达利尔") and mm_ctx.contains("掉落：暗金") and mm_ctx.contains("沉沦魔 ×2") and not mm_ctx.contains("short_bow")
 	print("AUTOTEST merc_memory kill=", mm_kill_ok, " boss=", mm_boss, " drop=", mm_drop, " trivial_ignored=", not mm_plain, " decay=", mm_decay, " silent=", mm_silent, " context=", mm_ok)
+	# expanded memory: milestones, remember_this tool, self/player events, quests/areas/NPCs
+	var mm_hired: bool = MercMemory.on_hired()
+	var mm_ms_ok: bool = mm_hired and (Game.character["mercenary"]["memory"]["milestones"] as Dictionary).has("boss_andariel") and (Game.character["mercenary"]["memory"]["milestones"] as Dictionary).has("first_unique")
+	var mm_note_ok: bool = MercMemory.remember_note("玩家说他怕蜘蛛", 3) and MercMemory.render_context().contains("记下的事：玩家说他怕蜘蛛")
+	chatbox.set("_turn_note_used", false)
+	var mm_tool1: Dictionary = chatbox.call("_tool_remember", {"text": "你答应下次打 BOSS 不会丢下我", "importance": 4})
+	var mm_tool2: Dictionary = chatbox.call("_tool_remember", {"text": "第二条不该写进去", "importance": 3})
+	var mm_turn_limit: bool = bool(mm_tool1.get("ok", false)) and not bool(mm_tool2.get("ok", true))
+	var mm_dead: bool = MercMemory.on_player_died({"display_name": "安达利尔"}) and MercMemory.on_player_died({"display_name": "安达利尔"})
+	var mm_potion: bool = MercMemory.on_merc_potion("治疗药剂", 12, 30) and MercMemory.on_merc_potion("治疗药剂", 10, 45)
+	var mm_quest: bool = MercMemory.on_quest_started("q_test", "测试任务") and MercMemory.on_quest_finished("q_test", "测试任务")
+	var mm_wp: bool = MercMemory.on_waypoint_found("test_area", "测试小站")
+	var mm_area: bool = MercMemory.on_enter_area("test_area", {"name": "测试之地", "act": 2, "kind": "town"})
+	var mm_npc: bool = MercMemory.on_met_npc({"npc_id": "cain", "display_name": "迪卡·凯恩"})
+	var mm_downed: bool = MercMemory.on_merc_downed({"display_name": "安达利尔"})
+	var mm_revived: bool = MercMemory.on_merc_revived(120)
+	var mm_rw: bool = MercMemory.on_runeword_formed(ItemGen.base_item("short_sword"), {"id": "test_rw", "rw": {"name": "测试符文"}})
+	var mm_eq_it: Dictionary = ItemGen.base_item("short_sword")
+	mm_eq_it["rarity"] = "unique"
+	var mm_eq: bool = MercMemory.on_player_equipped(mm_eq_it)
+	var mm_ms2: Dictionary = Game.character["mercenary"]["memory"]["milestones"]
+	var mm_more_ok: bool = mm_ms2.has("quest_q_test") and mm_ms2.has("wp_test_area") and mm_ms2.has("act_2") and mm_ms2.has("town_test_area") and mm_ms2.has("npc_cain") and mm_ms2.has("runeword_test_rw") and mm_ms2.has("first_unique_weapon")
+	var mm_ctx2: String = MercMemory.render_context()
+	var mm_text_ok: bool = mm_ctx2.contains("我喝下了你背包里的") and mm_ctx2.contains("你被安达利尔打倒了") and mm_ctx2.contains("第一次见到：迪卡·凯恩") and mm_ctx2.contains("我被打倒了") and mm_ctx2.contains("把我复活了")
+	var mm2_ok: bool = mm_ms_ok and mm_note_ok and mm_turn_limit and mm_dead and mm_potion and mm_quest and mm_wp and mm_area and mm_npc and mm_downed and mm_revived and mm_rw and mm_eq and mm_more_ok and mm_text_ok
+	print("AUTOTEST merc_memory2 milestones=", mm_ms_ok, " note=", mm_note_ok, " tool_limit=", mm_turn_limit, " death=", mm_dead, " potion=", mm_potion, " quest=", mm_quest, " explore=", mm_wp and mm_area and mm_npc, " self=", mm_downed and mm_revived, " gear=", mm_rw and mm_eq, " context=", mm2_ok)
 	# aura merc: might raises hero dmg_pct (30 + 8*lvl = 100 at lvl 10)
 	var before_em: Dictionary = Game.equip_mods()
 	Game.character["mercenary"] = {"type": "desert_might", "name": "测试", "level": 10, "alive": true, "hired": true, "hp": 0.0, "equip": {"helm": null, "armor": null, "weapon": null}}

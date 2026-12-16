@@ -229,6 +229,7 @@ func close_all() -> void:
 
 
 func open_dialog(actor) -> void:
+	MercMemory.on_met_npc(actor)
 	for k in open_stack.duplicate():
 		close_panel(k)
 	var p := _load_panel("dialog")

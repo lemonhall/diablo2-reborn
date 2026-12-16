@@ -34,6 +34,7 @@ var _settings_open := false
 var _stream_buf := ""
 var _stream_lbl: Label = null
 var _tool_ready := false
+var _turn_note_used := false
 var voice: Node = null
 var mic_btn: Button = null
 var speech_btn: Button = null
@@ -395,9 +396,12 @@ func _configure_agent() -> bool:
 			oa.register_tool(tool_script.new("merc_regroup", "让佣兵撤回玩家身边并暂时停手不攻击。玩家说「撤回来」「别打了」「回到我身边」「先躲一下」时用。", func(input: Dictionary, _ctx: Dictionary):
 				return MercOrdersScript.set_order("regroup", "auto", float(input.get("duration_sec", 6.0)))
 			, {"type": "object", "properties": {"duration_sec": {"type": "number", "description": "停手秒数，默认 6 秒"}}}))
+			oa.register_tool(tool_script.new("remember_this", "把玩家刚刚说的一件值得长期记住的事写进你的记忆。仅当玩家明确说“记住…”或告诉你值得记住的个人喜好、经历、称呼、约定、共同经历时调用；每轮最多一次、每天最多 8 条。text 用简短中文记下要记住的事；importance 2=普通、3=重要、4=绝不能忘。普通闲聊、临时游戏状态、数值不要记录。", func(input: Dictionary, _ctx: Dictionary):
+				return _tool_remember(input)
+			, {"type": "object", "properties": {"text": {"type": "string", "description": "要记住的事，简短中文"}, "importance": {"type": "integer", "enum": [2, 3, 4], "description": "2=普通/3=重要/4=绝不能忘"}}, "required": ["text"]}))
 		oa.set_approver(func(q: Dictionary, _ctx: Dictionary) -> bool:
 			var tn := str(q.get("tool_name", ""))
-			return tn == "get_game_state" or tn.begins_with("merc_")
+			return tn == "get_game_state" or tn == "remember_this" or tn.begins_with("merc_")
 		)
 		_tool_ready = true
 	oa.system_prompt = _build_system_prompt()
@@ -435,7 +439,20 @@ func _on_send() -> void:
 	_start_turn(text, nm)
 
 
+func _tool_remember(input: Dictionary) -> Dictionary:
+	if _turn_note_used:
+		return {"ok": false, "message": "这一轮已经记过一件事了，不要重复调用；先回应玩家。"}
+	var txt := str(input.get("text", "")).strip_edges()
+	if txt == "":
+		return {"ok": false, "message": "要记的内容为空。"}
+	if not MercMemoryScript.remember_note(txt, int(input.get("importance", 3))):
+		return {"ok": false, "message": "现在没有可以记录的记忆（佣兵不在场或内容无效）。"}
+	_turn_note_used = true
+	return {"ok": true, "message": "已经记在心里了。"}
+
+
 func _start_turn(text: String, nm: String) -> void:
+	_turn_note_used = false
 	var oa = get_node_or_null("/root/OpenAgentic")
 	if oa == null:
 		_set_busy(false)
@@ -464,6 +481,9 @@ func _on_agent_event(ev: Dictionary, nm: String) -> void:
 			var tn := str(ev.get("name", ""))
 			if tn == "get_game_state":
 				status_lbl.text = "%s 正在观察周围……" % nm
+				_reset_stream()
+			elif tn == "remember_this":
+				status_lbl.text = "%s 把这件事记在了心里……" % nm
 				_reset_stream()
 			elif tn.begins_with("merc_"):
 				status_lbl.text = "%s 正在按你的指示行动……" % nm
@@ -636,6 +656,7 @@ func _build_system_prompt() -> String:
 	lines.append("你正在扮演《暗黑破坏神2：重生》中与玩家并肩作战的佣兵。始终以第一人称、符合角色身份的中文口语说话，每次回复 1 到 3 句，简短自然；可以聊战斗、当前处境、鼓励或提醒玩家，也可以像真正的战场同伴一样吐槽和闲聊。严禁提及“AI”“模型”“提示词”“系统消息”“API”“客服”等字眼，不要跳出角色，不要替玩家做决定，也不要改变任何游戏规则或数值。不要在回复里逐条复述下面的游戏状态，只在合适时自然引用。")
 	lines.append("【战术指令工具】当玩家用自然语言指挥你的战术动作时，你必须调用对应的工具，而不是只在嘴上答应：守在这/待命/别动→merc_hold；跟上/回来/跟我走→merc_follow；保护我/防守→merc_defend；冲上去/主动进攻→merc_attack；集火那个/先打法师→merc_focus；撤回来/别打了→merc_regroup。工具返回后，用角色口吻简短确认或回应。普通闲聊不要调用这些工具。")
 	lines.append("【你当前的战术指令】" + MercOrdersScript.describe(MercOrdersScript.current()) + "。")
+	lines.append("【记忆工具】当玩家告诉你值得长期记住的个人信息、约定、喜好、称呼、共同经历，或明确说“记住…”时，你可以在回答前调用 remember_this（每轮最多一次；importance 2=普通、3=重要、4=绝不能忘；text 用简短中文）。普通闲聊、临时位置/血量/任务状态不要调用，别把每句话都当日记。")
 	lines.append("【佣兵身份】%s（%s），等级 %d，%s。%s" % [mname, mtype, mlvl, mstate, aura_txt])
 	lines.append("【玩家】%s，%s，等级 %d；生命 %d，法力 %d；金币 %d；难度 %s。" % [str(c.get("name", "冒险者")), cls_name, int(c.get("level", 1)), hp_now, mp_now, int(c.get("gold", 0)), diff_name])
 	lines.append("【地点】%s（本区域存活敌人 %d 只，18 格内 %d 只）。" % [area_name, alive_total, nearby])
