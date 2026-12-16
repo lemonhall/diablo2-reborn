@@ -917,7 +917,7 @@ func _run_autotest() -> void:
 		var configured_ok: bool = bool(chatbox.call("_configure_agent"))
 		if oa_node != null:
 			var oa_tools = oa_node.get("tools")
-			chat_framework = configured_ok and str(oa_node.get("save_id")) == ("slot_%d" % int(Game.current_slot)) and oa_node.get("provider") != null and str(oa_node.get("model")) != "" and oa_tools != null and oa_tools.has_method("names") and oa_tools.names().has("get_game_state") and oa_tools.names().has("merc_hold") and oa_tools.names().has("merc_focus") and oa_tools.names().has("merc_attack") and oa_tools.names().has("merc_clear") and oa_tools.names().has("remember_this")
+			chat_framework = configured_ok and str(oa_node.get("save_id")) == ("slot_%d" % int(Game.current_slot)) and oa_node.get("provider") != null and str(oa_node.get("model")) != "" and oa_tools != null and oa_tools.has_method("names") and oa_tools.names().has("get_game_state") and oa_tools.names().has("merc_hold") and oa_tools.names().has("merc_focus") and oa_tools.names().has("merc_attack") and oa_tools.names().has("merc_clear") and oa_tools.names().has("merc_sell_junk") and oa_tools.names().has("remember_this")
 	var prov_script = load("res://scripts/ai/deepseek_chat_provider.gd")
 	var prov = prov_script.new("https://api.deepseek.com/chat/completions", "test-key", 1.0)
 	var conv_msgs = prov.call("_to_chat_messages", [{"role": "user", "content": "你好"}, {"type": "function_call", "call_id": "c1", "name": "get_game_state", "arguments": "{}"}, {"type": "function_call_output", "call_id": "c1", "output": "{\"text\":\"ok\"}"}], "系统提示")
@@ -933,7 +933,7 @@ func _run_autotest() -> void:
 		lp.resize(2)
 		lp.encode_s16(0, 1200)
 		silence_guard_ok = int(voice_node.call("_pcm16_peak", sp)) == 0 and int(voice_node.call("_pcm16_peak", lp)) == 1200
-	var chat_ok: bool = chat_open and chat_framework and conv_ok and voice_ok and silence_guard_ok and chat_prompt.contains("佣兵") and chat_prompt.contains(str(Game.character.get("name", ""))) and chat_prompt.contains("罗格营地") and chat_prompt.contains("merc_hold") and chat_prompt.contains("merc_clear") and chat_prompt.contains("战术指令工具") and not GameUI.PANEL_SCRIPTS.has("chat")
+	var chat_ok: bool = chat_open and chat_framework and conv_ok and voice_ok and silence_guard_ok and chat_prompt.contains("佣兵") and chat_prompt.contains(str(Game.character.get("name", ""))) and chat_prompt.contains("罗格营地") and chat_prompt.contains("merc_hold") and chat_prompt.contains("merc_clear") and chat_prompt.contains("merc_sell_junk") and chat_prompt.contains("战术指令工具") and not GameUI.PANEL_SCRIPTS.has("chat")
 	print("AUTOTEST merc_chat hud_box=", chat_open, " context=", chat_ok, " framework=", chat_framework, " provider_conv=", conv_ok, " voice=", voice_ok, " silence_guard=", silence_guard_ok)
 	# mercenary "text eyes": silent event memories with importance-based forgetting
 	MercMemory.clear()
@@ -1497,6 +1497,31 @@ func _run_autotest() -> void:
 			MercOrders.finish_clear("测试完成")
 			var mc_finish_ok: bool = str(Game.character["mercenary"].get("order", {}).get("mode", "")) == "follow"
 			print("AUTOTEST merc_clear order=", mc_order_ok, " nearest=", mc_pick_ok, " summon_lead=", mc_summon_lead_ok, " loot=", mc_loot_ok, " finish=", mc_finish_ok)
+			# sell-junk: low-value normal/magic equipment only; keep valuables
+			Game.character["inv"].erase(mc_loot_item)
+			var ms_junk: Dictionary = ItemGen.base_item("cap")
+			var ms_rare: Dictionary = ItemGen.base_item("short_sword")
+			ms_rare["rarity"] = "rare"
+			ms_rare["name"] = "测试稀有长剑"
+			ms_rare["identified"] = true
+			var ms_unid: Dictionary = ItemGen.base_item("short_sword")
+			ms_unid["rarity"] = "magic"
+			ms_unid["name"] = "未鉴定魔法短剑"
+			ms_unid["identified"] = false
+			var ms_sock: Dictionary = ItemGen.base_item("cap")
+			ms_sock["sockets"] = 1
+			var ms_eth: Dictionary = ItemGen.base_item("short_bow")
+			ms_eth["ethereal"] = true
+			Game.add_item(ms_junk, "inv")
+			Game.add_item(ms_rare, "inv")
+			Game.add_item(ms_unid, "inv")
+			Game.add_item(ms_sock, "inv")
+			Game.add_item(ms_eth, "inv")
+			var ms_gold0: int = int(Game.character["gold"])
+			var ms_res: Dictionary = MercTrader.sell_junk()
+			var ms_sold_gold: int = int(ms_res.get("gold", 0))
+			var ms_sell_ok: bool = bool(ms_res.get("ok", false)) and int(ms_res.get("count", -1)) == 1 and ms_sold_gold == ItemGen.sell_value(ms_junk) and not Game.character["inv"].has(ms_junk) and Game.character["inv"].has(ms_rare) and Game.character["inv"].has(ms_unid) and Game.character["inv"].has(ms_sock) and Game.character["inv"].has(ms_eth) and int(Game.character["gold"]) == ms_gold0 + ms_sold_gold
+			print("AUTOTEST merc_sell count=", int(ms_res.get("count", -1)), " gold=", ms_sold_gold, " kept_valuables=", ms_sell_ok)
 			MercOrders.set_order("follow")
 	print("AUTOTEST merc_orders focus=", tact_ok, " hold=", tact_hold_ok)
 	# ---------- combat smoke
