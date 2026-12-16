@@ -3,7 +3,7 @@ extends RefCounted
 ## Tactical orders for the hired mercenary. Stored in Game.character["mercenary"]["order"]
 ## (JSON-safe) so the order survives respawns and saves; consumed by AllyAI.
 
-const MODES := ["follow", "defend", "attack", "hold", "focus", "regroup"]
+const MODES := ["follow", "defend", "attack", "hold", "focus", "regroup", "clear"]
 const MODE_TEXT := {
 	"follow": "自由跟随",
 	"defend": "贴身保护你",
@@ -11,6 +11,7 @@ const MODE_TEXT := {
 	"hold": "原地固守",
 	"focus": "集火目标",
 	"regroup": "撤回你身边（暂不攻击）",
+	"clear": "全图清理（带队扫图并自动拾取）",
 }
 
 
@@ -164,13 +165,33 @@ static func release_focus() -> void:
 	Game.message.emit(str(merc.get("name", "佣兵")) + "：目标解决了，继续跟着你。")
 
 
+## Complete the full-map clearing order and return to following the player.
+static func finish_clear(reason: String = "") -> void:
+	var merc = Game.character.get("mercenary")
+	if not (merc is Dictionary):
+		return
+	var ord := current()
+	if str(ord.get("mode", "")) != "clear":
+		return
+	ord["mode"] = "follow"
+	ord["pick"] = "auto"
+	ord["target_id"] = -1
+	ord["until"] = 0.0
+	ord["pick_name"] = ""
+	ord["rev"] = int(ord.get("rev", 0)) + 1
+	merc["order"] = ord
+	var line := reason.strip_edges()
+	if line != "":
+		Game.message.emit("%s：%s" % [str(merc.get("name", "佣兵")), line])
+
+
 static func on_area_change() -> void:
 	# hold / focus anchors and targets don't survive changing maps; fall back to follow
 	var merc = Game.character.get("mercenary")
 	if not (merc is Dictionary):
 		return
 	var ord := current()
-	if str(ord.get("mode", "follow")) in ["hold", "focus", "regroup"]:
+	if str(ord.get("mode", "follow")) in ["hold", "focus", "regroup", "clear"]:
 		ord["mode"] = "follow"
 		ord["pick"] = "auto"
 		ord["target_id"] = -1

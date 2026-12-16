@@ -17,21 +17,30 @@ static func update(world: World3DGame, a: Actor, delta: float) -> void:
 	if a.ally_kind == "merc":
 		_update_merc(world, a, hero, delta)
 		return
+	# Full-map clear: the mercenary is the field commander, and every summon
+	# follows / attacks with it instead of staying near the player.
+	var clear_leader: Actor = _clear_leader(world)
 	# target selection
 	a.retarget_t -= delta
 	if a.retarget_t <= 0.0 or a.target == null or not is_instance_valid(a.target) or a.target.is_dead:
 		a.retarget_t = 0.5
 		var best: Actor = null
-		var bd := 13.0
-		for e in world.actors:
-			if e == null or not is_instance_valid(e) or e.is_dead or e.team != 2:
-				continue
-			if e.has_meta("dummy"):
-				continue
-			var d: float = e.dist_to(hero.position)
-			if d < bd and e.dist_to(a.position) < 16.0:
-				bd = d
-				best = e
+		if clear_leader != null:
+			if clear_leader.target is Actor and _target_allowed(a, clear_leader.target, hero, "clear", Vector3.ZERO):
+				best = clear_leader.target
+			else:
+				best = _nearest_enemy_to(world, clear_leader.position)
+		else:
+			var bd := 13.0
+			for e in world.actors:
+				if e == null or not is_instance_valid(e) or e.is_dead or e.team != 2:
+					continue
+				if e.has_meta("dummy"):
+					continue
+				var d: float = e.dist_to(hero.position)
+				if d < bd and e.dist_to(a.position) < 16.0:
+					bd = d
+					best = e
 		a.target = best
 	if a.target != null and not is_instance_valid(a.target):
 		a.target = null
@@ -62,13 +71,14 @@ static func update(world: World3DGame, a: Actor, delta: float) -> void:
 				if a.attack_cd <= 0.0 and a.can_act():
 					_ally_attack(world, a, tgt)
 	else:
-		# follow the hero
-		var dh: float = a.dist_to(hero.position)
+		# follow the hero (or the mercenary while a full-map clear is active)
+		var follow_goal: Vector3 = clear_leader.position if clear_leader != null else hero.position
+		var dh: float = a.dist_to(follow_goal)
 		if dh > a.follow_dist + 0.6:
 			a.repath_t -= delta
 			if a.repath_t <= 0.0 or a.path.is_empty():
 				a.repath_t = 0.45
-				world._move_actor_to(a, hero.position, true)
+				world._move_actor_to(a, follow_goal, true)
 		elif dh < 1.6:
 			a.path.clear()
 
@@ -145,6 +155,28 @@ static func _order_anchor(order: Dictionary) -> Vector3:
 	return Vector3.ZERO
 
 
+static func _clear_leader(world: World3DGame) -> Actor:
+	if str(MercOrders.current().get("mode", "")) != "clear":
+		return null
+	for a in world.actors:
+		if a != null and is_instance_valid(a) and a.ally_kind == "merc" and not a.is_dead:
+			return a
+	return null
+
+
+static func _nearest_enemy_to(world: World3DGame, pos: Vector3) -> Actor:
+	var best: Actor = null
+	var bd := 1e9
+	for e in world.actors:
+		if e == null or not is_instance_valid(e) or e.is_dead or e.team != 2 or e.has_meta("dummy"):
+			continue
+		var d: float = e.dist_to(pos)
+		if d < bd:
+			bd = d
+			best = e
+	return best
+
+
 static func _target_allowed(a: Actor, tgt, hero: Actor, mode: String, anchor: Vector3) -> bool:
 	if tgt == null or not (tgt is Actor) or not is_instance_valid(tgt) or tgt.is_dead or tgt.team != 2:
 		return false
@@ -158,6 +190,8 @@ static func _target_allowed(a: Actor, tgt, hero: Actor, mode: String, anchor: Ve
 		"attack":
 			return tgt.dist_to(hero.position) < 22.0 and tgt.dist_to(a.position) < 20.0
 		"focus":
+			return true
+		"clear":
 			return true
 		_:
 			return tgt.dist_to(hero.position) < 13.0 and tgt.dist_to(a.position) < 16.0
@@ -201,6 +235,8 @@ static func _pick_merc_target(world: World3DGame, a: Actor, hero: Actor, mode: S
 				bd3 = d3
 				best = e3
 		return best
+	if mode == "clear":
+		return _nearest_enemy_to(world, a.position)
 	# follow
 	var bd4 := 13.0
 	for e4 in world.actors:
@@ -289,6 +325,12 @@ static func _update_merc(world: World3DGame, a: Actor, hero: Actor, delta: float
 	if a.target != null and (not is_instance_valid(a.target) or a.target.is_dead):
 		a.target = null
 	var tgt: Actor = a.target
+	if mode == "clear" and (tgt == null or not is_instance_valid(tgt) or tgt.is_dead):
+		if _update_merc_clear_loot(world, a, delta):
+			return
+		var leftover: bool = world._has_remaining_loot()
+		MercOrders.finish_clear("全图清干净了，背包里装不下的掉落留在原地。" if leftover else "全图清干净了，掉落也收好了。")
+		return
 	if mode == "regroup":
 		a.target = null
 		tgt = null
@@ -342,3 +384,32 @@ static func _update_merc(world: World3DGame, a: Actor, hero: Actor, delta: float
 			world._move_actor_to(a, goal, true)
 	elif d_home < 1.4:
 		a.path.clear()
+
+
+## While the clear order has no enemies left, the mercenary visits remaining
+## ground loot and lets nearby allies auto-pick it. Returns true while it still
+## has a loot destination to handle.
+static func _update_merc_clear_loot(world: World3DGame, a: Actor, delta: float) -> bool:
+	var best: Dictionary = {}
+	var bd := 1e9
+	for it in world.world_items:
+		if not (it is Dictionary) or bool(it.get("auto_loot_blocked", false)):
+			continue
+		var p = it.get("pos", null)
+		if not (p is Vector3):
+			continue
+		var d: float = Vector2(float(p.x) - a.position.x, float(p.z) - a.position.z).length()
+		if d < bd:
+			bd = d
+			best = it
+	if best.is_empty():
+		return false
+	if bd <= 1.8:
+		a.path.clear()
+		world._auto_pickup_entry(best)
+		return true
+	a.repath_t -= delta
+	if a.repath_t <= 0.0 or a.path.is_empty():
+		a.repath_t = 0.35
+		world._move_actor_to(a, best["pos"], true)
+	return true

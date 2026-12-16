@@ -3226,11 +3226,18 @@ func _update_world_items(_delta: float) -> void:
 	# auto pickup gold & labels visibility
 	# iterate a copy: _pickup_ground_item() erases from world_items, and mutating the
 	# array while iterating made the loop skip (and silently drop) neighboring entries
+	var sweeping := _sweep_order_active()
 	var keep: Array = []
 	for it in world_items.duplicate():
 		if it["kind"] == "gold" and hero != null and not hero.is_dead:
 			if Vector2(it["pos"].x - hero.position.x, it["pos"].z - hero.position.z).length() < 1.5:
 				_pickup_ground_item(it)
+				continue
+		# Full-map clear: mercenaries and all their summons auto-pick loot they
+		# walk over (gold / potions to belt / items to inventory; full inventory
+		# marks the drop blocked instead of spamming failure messages).
+		if sweeping and not bool(it.get("auto_loot_blocked", false)) and _sweep_ally_near(it["pos"]):
+			if _pickup_ground_item(it, true):
 				continue
 		if it["label"] and is_instance_valid(it["label"]):
 			if it["kind"] == "gold":
@@ -3243,16 +3250,16 @@ func _update_world_items(_delta: float) -> void:
 	world_items = keep
 
 
-func _pickup_ground_item(entry: Dictionary) -> void:
+func _pickup_ground_item(entry: Dictionary, auto_loot: bool = false) -> bool:
 	if not world_items.has(entry):
-		return
+		return false
 	var item: Dictionary = entry["item"]
 	if entry["kind"] == "gold":
 		Game.gold_add(int(item["gold"]))
 		Audio.sfx("gold", 0.05, -6.0)
 		world_items.erase(entry)
 		entry["node"].queue_free()
-		return
+		return true
 	var ok := false
 	if str(ItemGen.base_of(item).get("kind", "")) == "potion":
 		ok = Game.add_item(item, "belt")
@@ -3271,12 +3278,45 @@ func _pickup_ground_item(entry: Dictionary) -> void:
 		world_items.erase(entry)
 		entry["node"].queue_free()
 		_on_item_picked(item)
-		if auto_packed:
+		if auto_packed and not auto_loot:
 			_message_throttled("已自动整理背包并拾取：" + ItemGen.display_name(item))
+		return true
+	if auto_loot:
+		# Inventory is full: leave the item on the ground; don't spam chat.
+		# A manual pickup attempt or inventory change can still take it later.
+		entry["auto_loot_blocked"] = true
+		return false
 	else:
 		var isz: Vector2i = Game._item_size(item)
 		message.emit("背包放不下 %s：需要 %d×%d 的连续空格（可卖掉/丢弃些东西）" % [ItemGen.display_name(item), isz.x, isz.y])
 		Audio.sfx("ui_deny", 0.05, -8.0)
+		return false
+
+
+func _auto_pickup_entry(entry: Dictionary) -> bool:
+	if not world_items.has(entry) or bool(entry.get("auto_loot_blocked", false)):
+		return false
+	return _pickup_ground_item(entry, true)
+
+
+func _sweep_order_active() -> bool:
+	return str(MercOrders.current().get("mode", "")) == "clear"
+
+
+func _sweep_ally_near(pos: Vector3, radius: float = 1.9) -> bool:
+	for a in actors:
+		if a == null or not is_instance_valid(a) or a.is_dead or a.team != 1 or a.ally_kind == "":
+			continue
+		if Vector2(pos.x - a.position.x, pos.z - a.position.z).length() <= radius:
+			return true
+	return false
+
+
+func _has_remaining_loot() -> bool:
+	for it in world_items:
+		if it is Dictionary:
+			return true
+	return false
 
 
 # ===========================================================================

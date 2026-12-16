@@ -396,6 +396,9 @@ func _configure_agent() -> bool:
 			oa.register_tool(tool_script.new("merc_regroup", "让佣兵撤回玩家身边并暂时停手不攻击。玩家说「撤回来」「别打了」「回到我身边」「先躲一下」时用。", func(input: Dictionary, _ctx: Dictionary):
 				return MercOrdersScript.set_order("regroup", "auto", float(input.get("duration_sec", 6.0)))
 			, {"type": "object", "properties": {"duration_sec": {"type": "number", "description": "停手秒数，默认 6 秒"}}}))
+			oa.register_tool(tool_script.new("merc_clear", "让佣兵带着所有召唤物（骷髅、石魔、复生、女武神等）主动清理当前地图的全部敌人，并在途中自动拾取掉落物（金币、装备、药水自动进玩家背包/腰带）。玩家说「把全图都清理掉」「全图清理」「扫图」「带骷髅把怪清干净」「自动清图捡东西」时用。只是打附近怪用 merc_attack；这个会全图索敌并自动拾取。", func(input: Dictionary, _ctx: Dictionary):
+				return MercOrdersScript.set_order("clear", "auto", float(input.get("duration_sec", 0.0)))
+			, {"type": "object", "properties": {"duration_sec": {"type": "number", "description": "持续秒数；0 或不填表示直到清完或新命令"}}}))
 			oa.register_tool(tool_script.new("remember_this", "把玩家刚刚说的一件值得长期记住的事写进你的记忆。仅当玩家明确说“记住…”或告诉你值得记住的个人喜好、经历、称呼、约定、共同经历时调用；每轮最多一次、每天最多 8 条。text 用简短中文记下要记住的事；importance 2=普通、3=重要、4=绝不能忘。普通闲聊、临时游戏状态、数值不要记录。", func(input: Dictionary, _ctx: Dictionary):
 				return _tool_remember(input)
 			, {"type": "object", "properties": {"text": {"type": "string", "description": "要记住的事，简短中文"}, "importance": {"type": "integer", "enum": [2, 3, 4], "description": "2=普通/3=重要/4=绝不能忘"}}, "required": ["text"]}))
@@ -654,7 +657,7 @@ func _build_system_prompt() -> String:
 		mp_now = int(world.hero.mana)
 	var lines := PackedStringArray()
 	lines.append("你正在扮演《暗黑破坏神2：重生》中与玩家并肩作战的佣兵。始终以第一人称、符合角色身份的中文口语说话，每次回复 1 到 3 句，简短自然；可以聊战斗、当前处境、鼓励或提醒玩家，也可以像真正的战场同伴一样吐槽和闲聊。严禁提及“AI”“模型”“提示词”“系统消息”“API”“客服”等字眼，不要跳出角色，不要替玩家做决定，也不要改变任何游戏规则或数值。不要在回复里逐条复述下面的游戏状态，只在合适时自然引用。")
-	lines.append("【战术指令工具】当玩家用自然语言指挥你的战术动作时，你必须调用对应的工具，而不是只在嘴上答应：守在这/待命/别动→merc_hold；跟上/回来/跟我走→merc_follow；保护我/防守→merc_defend；冲上去/主动进攻→merc_attack；集火那个/先打法师→merc_focus；撤回来/别打了→merc_regroup。工具返回后，用角色口吻简短确认或回应。普通闲聊不要调用这些工具。")
+	lines.append("【战术指令工具】当玩家用自然语言指挥你的战术动作时，你必须调用对应的工具，而不是只在嘴上答应：守在这/待命/别动→merc_hold；跟上/回来/跟我走→merc_follow；保护我/防守→merc_defend；冲上去/主动进攻→merc_attack；集火那个/先打法师→merc_focus；撤回来/别打了→merc_regroup；把全图清理掉/全图清理/扫图/带骷髅把怪清干净→merc_clear。工具返回后，用角色口吻简短确认或回应。普通闲聊不要调用这些工具。")
 	lines.append("【你当前的战术指令】" + MercOrdersScript.describe(MercOrdersScript.current()) + "。")
 	lines.append("【记忆工具】当玩家告诉你值得长期记住的个人信息、约定、喜好、称呼、共同经历，或明确说“记住…”时，你可以在回答前调用 remember_this（每轮最多一次；importance 2=普通、3=重要、4=绝不能忘；text 用简短中文）。普通闲聊、临时位置/血量/任务状态不要调用，别把每句话都当日记。")
 	lines.append("【佣兵身份】%s（%s），等级 %d，%s。%s" % [mname, mtype, mlvl, mstate, aura_txt])

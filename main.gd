@@ -917,7 +917,7 @@ func _run_autotest() -> void:
 		var configured_ok: bool = bool(chatbox.call("_configure_agent"))
 		if oa_node != null:
 			var oa_tools = oa_node.get("tools")
-			chat_framework = configured_ok and str(oa_node.get("save_id")) == ("slot_%d" % int(Game.current_slot)) and oa_node.get("provider") != null and str(oa_node.get("model")) != "" and oa_tools != null and oa_tools.has_method("names") and oa_tools.names().has("get_game_state") and oa_tools.names().has("merc_hold") and oa_tools.names().has("merc_focus") and oa_tools.names().has("merc_attack") and oa_tools.names().has("remember_this")
+			chat_framework = configured_ok and str(oa_node.get("save_id")) == ("slot_%d" % int(Game.current_slot)) and oa_node.get("provider") != null and str(oa_node.get("model")) != "" and oa_tools != null and oa_tools.has_method("names") and oa_tools.names().has("get_game_state") and oa_tools.names().has("merc_hold") and oa_tools.names().has("merc_focus") and oa_tools.names().has("merc_attack") and oa_tools.names().has("merc_clear") and oa_tools.names().has("remember_this")
 	var prov_script = load("res://scripts/ai/deepseek_chat_provider.gd")
 	var prov = prov_script.new("https://api.deepseek.com/chat/completions", "test-key", 1.0)
 	var conv_msgs = prov.call("_to_chat_messages", [{"role": "user", "content": "你好"}, {"type": "function_call", "call_id": "c1", "name": "get_game_state", "arguments": "{}"}, {"type": "function_call_output", "call_id": "c1", "output": "{\"text\":\"ok\"}"}], "系统提示")
@@ -933,7 +933,7 @@ func _run_autotest() -> void:
 		lp.resize(2)
 		lp.encode_s16(0, 1200)
 		silence_guard_ok = int(voice_node.call("_pcm16_peak", sp)) == 0 and int(voice_node.call("_pcm16_peak", lp)) == 1200
-	var chat_ok: bool = chat_open and chat_framework and conv_ok and voice_ok and silence_guard_ok and chat_prompt.contains("佣兵") and chat_prompt.contains(str(Game.character.get("name", ""))) and chat_prompt.contains("罗格营地") and chat_prompt.contains("merc_hold") and chat_prompt.contains("战术指令工具") and not GameUI.PANEL_SCRIPTS.has("chat")
+	var chat_ok: bool = chat_open and chat_framework and conv_ok and voice_ok and silence_guard_ok and chat_prompt.contains("佣兵") and chat_prompt.contains(str(Game.character.get("name", ""))) and chat_prompt.contains("罗格营地") and chat_prompt.contains("merc_hold") and chat_prompt.contains("merc_clear") and chat_prompt.contains("战术指令工具") and not GameUI.PANEL_SCRIPTS.has("chat")
 	print("AUTOTEST merc_chat hud_box=", chat_open, " context=", chat_ok, " framework=", chat_framework, " provider_conv=", conv_ok, " voice=", voice_ok, " silence_guard=", silence_guard_ok)
 	# mercenary "text eyes": silent event memories with importance-based forgetting
 	MercMemory.clear()
@@ -1472,6 +1472,31 @@ func _run_autotest() -> void:
 			var hres = MercOrders.set_order("hold")
 			var hord: Dictionary = Game.character["mercenary"].get("order", {})
 			tact_hold_ok = bool(hres.get("ok", false)) and str(hord.get("mode", "")) == "hold" and hord.get("anchor") is Array and (hord["anchor"] as Array).size() == 3
+			# full-map clear: merc + summons hunt together, auto-loot, then return to follow
+			var cres = MercOrders.set_order("clear")
+			var cord: Dictionary = Game.character["mercenary"].get("order", {})
+			var mc_order_ok: bool = bool(cres.get("ok", false)) and str(cord.get("mode", "")) == "clear"
+			var mc_leader: Actor = AllyAI._clear_leader(world)
+			var mc_target: Actor = AllyAI._pick_merc_target(world, tact_merc, world.hero, "clear", Vector3.ZERO, "auto")
+			var mc_pick_ok: bool = mc_leader == tact_merc and mc_target != null and mc_target.team == 2 and not mc_target.is_dead
+			tact_merc.target = tact_mob
+			var mc_skel: Actor = world._make_ally("skeleton", world._find_nearby_free(tact_merc.position, 1.2), 1)
+			mc_skel.retarget_t = 0.0
+			AllyAI.update(world, mc_skel, 0.016)
+			var mc_summon_lead_ok: bool = mc_skel.target == tact_mob
+			var mc_loot_item: Dictionary = ItemGen.base_item("cap")
+			world.spawn_ground_item(mc_loot_item, tact_merc.position, false)
+			var mc_loot_entry = world.world_items.back()
+			mc_loot_entry["pos"] = tact_merc.position
+			var mc_gold_before: int = int(Game.character["gold"])
+			world.spawn_ground_item({"gold": 7, "uid": -1}, tact_merc.position, false)
+			var mc_gold_entry = world.world_items.back()
+			mc_gold_entry["pos"] = tact_merc.position
+			await _wait_frames(2)
+			var mc_loot_ok: bool = Game.character["inv"].has(mc_loot_item) and not world.world_items.has(mc_loot_entry) and int(Game.character["gold"]) == mc_gold_before + 7 and not world.world_items.has(mc_gold_entry)
+			MercOrders.finish_clear("测试完成")
+			var mc_finish_ok: bool = str(Game.character["mercenary"].get("order", {}).get("mode", "")) == "follow"
+			print("AUTOTEST merc_clear order=", mc_order_ok, " nearest=", mc_pick_ok, " summon_lead=", mc_summon_lead_ok, " loot=", mc_loot_ok, " finish=", mc_finish_ok)
 			MercOrders.set_order("follow")
 	print("AUTOTEST merc_orders focus=", tact_ok, " hold=", tact_hold_ok)
 	# ---------- combat smoke
