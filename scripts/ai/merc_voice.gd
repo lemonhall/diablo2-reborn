@@ -31,6 +31,8 @@ var _bridge_pid := -1
 var _tts_queue: Array = []
 var _tts_busy := false
 var _tts_wanted := ""
+var _tts_gen := 0
+var _tts_active_gen := 0
 
 
 func setup(cfg: Dictionary) -> void:
@@ -152,7 +154,12 @@ func _setup_recording() -> bool:
 		AudioServer.set_bus_name(idx, bus_name)
 		AudioServer.set_bus_send(idx, "")
 	var bidx := AudioServer.get_bus_index(bus_name)
-	AudioServer.set_bus_send(bidx, "")
+	# In Godot 4.7.2 set_bus_send(bus, "") does NOT stop the bus from reaching Master
+	# (probe: bus_peak == master_peak with a test tone), which plays the player's own
+	# voice out of the speakers (sidetone -> acoustic feedback / howling).
+	# Muting the bus is what silences the monitor; AudioEffectRecord still captures
+	# the same audio (probe: rec_peak unchanged while muted).
+	AudioServer.set_bus_mute(bidx, true)
 	_record_effect = AudioEffectRecord.new()
 	_record_effect.format = 1  # AudioEffectRecord: 0=8bit, 1=16bit, 2=IMA ADPCM
 	AudioServer.add_bus_effect(bidx, _record_effect)
@@ -188,6 +195,15 @@ func start_recording() -> void:
 	if not _setup_recording():
 		voice_status.emit("没有可用的麦克风（或语音输入被禁用）")
 		return
+	# Push-to-talk is half-duplex: if she is still talking, pressing V interrupts
+	# her immediately (barge-in), so the microphone never records the TTS echo
+	# and never feeds her own voice back into DeepSeek.
+	if _tts_busy or not _tts_queue.is_empty() or (_tts_player != null and _tts_player.playing):
+		stop_speaking()
+	# Defensive: the mic monitoring bus must stay muted on every take.
+	var mb := AudioServer.get_bus_index("MercVoiceMic")
+	if mb >= 0:
+		AudioServer.set_bus_mute(mb, true)
 	_ensure_bridge()
 	apply_input_device()
 	_record_effect.set_recording_active(false)
@@ -267,14 +283,22 @@ func set_tts_enabled(on: bool) -> void:
 
 
 func stop_speaking() -> void:
+	_tts_gen += 1
 	_tts_queue.clear()
 	_tts_busy = false
+	_tts_wanted = ""
+	if _tts_req != null and _tts_req.get_http_client_status() != HTTPClient.STATUS_DISCONNECTED:
+		_tts_req.cancel_request()
 	if _tts_player != null and _tts_player.playing:
 		_tts_player.stop()
 
 
 func speak(text: String) -> void:
 	if not tts_enabled:
+		return
+	# Never talk over the player while V is held or while her previous utterance
+	# is still being transcribed (that would loop her own voice back into the mic).
+	if recording or busy_stt:
 		return
 	var t := text.strip_edges()
 	if t == "":
@@ -287,6 +311,8 @@ func _play_next_tts() -> void:
 	if _tts_busy or _tts_queue.is_empty():
 		return
 	_tts_busy = true
+	_tts_gen += 1
+	_tts_active_gen = _tts_gen
 	_tts_wanted = str(_tts_queue.pop_front())
 	var payload := JSON.stringify({"text": _tts_wanted, "voice": tts_voice, "rate": tts_rate})
 	var err := _tts_req.request(bridge_url + "/tts", PackedStringArray(["Content-Type: application/json"]), HTTPClient.METHOD_POST, payload)
@@ -297,6 +323,10 @@ func _play_next_tts() -> void:
 
 
 func _on_tts_done(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	# A barge-in cancelled this request; ignore its late response (and do not
+	# play stale audio over the user's new utterance).
+	if _tts_active_gen != _tts_gen:
+		return
 	if result != HTTPRequest.RESULT_SUCCESS:
 		_tts_busy = false
 		voice_status.emit("语音合成连接失败（%d）" % result)
