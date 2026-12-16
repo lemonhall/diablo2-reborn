@@ -43,6 +43,9 @@ func _run_scenario() -> void:
 	if sc == "autotest":
 		_run_autotest()
 		return
+	if sc == "soak" or sc == "campaign":
+		_run_soak()
+		return
 	if sc == "showcase":
 		var kinds_s := str(args.get("kinds", "hero_paladin"))
 		var poses_s := str(args.get("poses", ""))
@@ -382,6 +385,13 @@ func return_to_title() -> void:
 func _wait_frames(n: int) -> void:
 	for _i in n:
 		await get_tree().process_frame
+
+
+func _run_soak() -> void:
+	var runner = load("res://scripts/dev/soak_runner.gd").new()
+	runner.name = "SoakRunner"
+	add_child(runner)
+	runner.call("run", self, args)
 
 
 func _run_autotest() -> void:

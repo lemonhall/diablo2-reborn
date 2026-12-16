@@ -156,11 +156,18 @@ python tools/gen_audio.py
 # 无头自测：标题/面板 UI、125 张地图生成、出口图双向连通、39 张野外/地牢小站落点、27 条任务数据校验与支线物品流程（法杖合成/被污染的太阳/金鸟/冰之囚/恰西的锤子）、104 条怪物数据与 32 套模型校验/44 个具名超独特刷新、装备系统（216 底材 / 33 符文 / 28 宝石 / 37 符文之语：潜行镶出、宝石镶嵌、护身符生效、无形、职业限制、方块符文与宝石升级、橙色合成、洗词缀、打孔配方、底材升级、救赎令牌与洗点、注入/打孔/命名服务、Boss 精华与女伯爵符文掉落）、佣兵系统（10 种类型 / 雇佣扣费 / 装备与武器限制 / 光环加成 / 复活 / 升级同步 / 解雇退装备）、早期新手强度（初始技能点+腰带药水、鲜血荒地 26 只普通怪单只刷新且无 unique）、战斗、掉落、任务、传送门、全部 92 个技能、存档
 ...console.exe --headless --fixed-fps 60 --path E:\development\diablo2-reborn -- --scenario=autotest
 
+# 全流程战役浸泡测试（死灵+佣兵，接/做/交任务→五幕→巴尔→秘密母牛关，循环到时限）
+powershell -File tools\soak.ps1 -Hours 8            # 过夜跑法（headless，固定 60fps，默认 8 小时；日志 shots\soak_<时间>.log）
+powershell -File tools\soak.ps1 -Seconds 120 -AreaLimit 2 -Boost 8 -Acts 1   # 快速冒烟（仅前 2 个战斗区域）
+powershell -File tools\soak.ps1 -Hours 8 -Detach     # 后台启动，立即返回 PID 与日志路径
+
 # 截图（自动退出；建议用带超时的包装脚本）
 powershell -File tools\run_godot.ps1 -GodotArgs "--resolution 1600x900 --quit-after 300 -- --scenario=play --area=blood_moor --cls=paladin --lvl=8 --stuff=1 --mobs=3 --shot=E:/development/diablo2-reborn/shots/shot_play.png --frames=50" -TimeoutSec 90
 ```
 
-调试参数：`--scenario=title|world|play|autotest|showcase`、`--area=<id>`、`--cls=<class>`、`--lvl=<n>`、`--skills=a,b,c`、`--skill_lvl=<n>`、`--stuff=1`（测试物品/金币）、`--unlock_all=1`、`--mobs=<n>`、`--cast=<skill_id>`、`--open=inv|char|skill|quest|dialog|shop|gamble|merc|stash|pause|waypoint`、`--shot=<path>`、`--frames=<n>`、`--pos=<tx>,<ty>`（把英雄传送到指定格，仅 `play`）、`--camyaw=<deg>`（相机水平角）；角色/道具特写舞台：`--scenario=showcase --kinds=hero_paladin,prop_ruin_wall,prop_house_camp --poses=idle,idle,idle --spacing=1.35 --shot=<path>`。
+**战役浸泡测试** `--scenario=soak`（别名 `campaign`，代码 `scripts/dev/soak_runner.gd`，启动器 `tools/soak.ps1`）：用测试夹具（99 级死灵、全部死灵技能 20 级、`desert_might` 99 级佣兵开局预雇、巨额生命法力、腰带测试药水）走真实任务状态机。每幕先到城镇“接任务/交任务”（调用与对话框按钮等价的 `world.start_quest` / `world.turn_in_quest`），按幕内顺序进入全部区域（等价于 `world.enter_area`），用 `merc_clear` 让佣兵带骷髅/黏土石魔清场；清完触发 Cain/野蛮人囚犯/安雅交互，自动拾取任务物品、走 `MercTrader.sell_junk()` 卖垃圾，其余非任务战利品搬进测试角色仓库避免背包堵住任务掉落；任务物品齐了会走真实 `assemble` 合成；交任务解锁下一幕，最终验证 `q9_baal` 与 `nightmare` 解锁，再打巴尔后的秘密母牛关。每个战斗区域成功、超时或报错都单独计时并写一行 `SOAK AREA ...`，每幕 `SOAK ACT_END`，整轮 `SOAK TOUR_DONE ... main_ok=... all_areas=...`；支持 `-Hours/-Seconds/-Loops/-AreaLimit/-AreaTimeout/-Acts/-Boost/-Cow/-Detach/-Windowed`。`-Boost N` 只加速我方佣兵/召唤物的移动与攻速（测试用，不动敌人与任务逻辑）。只使用测试槽 9（游戏自身任务完成会写槽 9）；正常退出会删除测试槽，不碰玩家槽 0-8。`--scenario` 下自动保存已禁用。当前脚本直接按任务计划 `enter_area`，不模拟走出口格/鼠标对话（UI 另有 autotest 覆盖）。
+
+调试参数：`--scenario=title|world|play|autotest|showcase|soak`、`--area=<id>`、`--cls=<class>`、`--lvl=<n>`、`--skills=a,b,c`、`--skill_lvl=<n>`、`--stuff=1`（测试物品/金币）、`--unlock_all=1`、`--mobs=<n>`、`--cast=<skill_id>`、`--open=inv|char|skill|quest|dialog|shop|gamble|merc|stash|pause|waypoint`、`--shot=<path>`、`--frames=<n>`、`--pos=<tx>,<ty>`（把英雄传送到指定格，仅 `play`）、`--camyaw=<deg>`（相机水平角）；角色/道具特写舞台：`--scenario=showcase --kinds=hero_paladin,prop_ruin_wall,prop_house_camp --poses=idle,idle,idle --spacing=1.35 --shot=<path>`。
 
 环境升级验证图：`shots/env2_den_of_evil.png`（洞穴提亮 + 壁挂火把）、`env3_bloody_foothills.png`（雪地修正 + 雪草/贴花）、`env3_great_marsh.png`（沼泽草丛/蕨/粒子）、`env_final_rogue_town.png`、`env_final_lut.png`（城镇广场+房屋/摊/灯柱/栅栏）、`env_final_forest.png`（落叶/落叶贴花/草簇/地形起伏）、`showcase_vignettes1.png`（断墙/石拱/营地/倒木/石阵/墓群）、`showcase_vignettes2.png`（方尖碑/墙幡/骷髅壁饰/房屋/摊/栅栏）；改版前对照见 `env_den_of_evil.png`、`env_river_of_flame.png`、`env_bloody_foothills.png`、`env_lut_gholein.png`、`env_rocky_waste.png`、`env_spider_forest.png`。
 
