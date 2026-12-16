@@ -1500,27 +1500,42 @@ func _run_autotest() -> void:
 			# sell-junk: low-value normal/magic equipment only; keep valuables
 			Game.character["inv"].erase(mc_loot_item)
 			var ms_junk: Dictionary = ItemGen.base_item("cap")
-			var ms_rare: Dictionary = ItemGen.base_item("short_sword")
-			ms_rare["rarity"] = "rare"
-			ms_rare["name"] = "测试稀有长剑"
-			ms_rare["identified"] = true
+			var ms_magic: Dictionary = ItemGen.base_item("short_sword")
+			ms_magic["rarity"] = "magic"
+			ms_magic["name"] = "测试魔法短剑"
+			ms_magic["sockets"] = 1
+			var ms_rare_low: Dictionary = ItemGen.base_item("short_sword")
+			ms_rare_low["rarity"] = "rare"
+			ms_rare_low["name"] = "便宜稀有短剑"
+			var ms_rare_high: Dictionary = ItemGen.base_item("short_sword")
+			ms_rare_high["rarity"] = "rare"
+			ms_rare_high["name"] = "值钱稀有短剑"
+			ms_rare_high["mods"] = {"all_skills": 150}
 			var ms_unid: Dictionary = ItemGen.base_item("short_sword")
 			ms_unid["rarity"] = "magic"
 			ms_unid["name"] = "未鉴定魔法短剑"
 			ms_unid["identified"] = false
-			var ms_sock: Dictionary = ItemGen.base_item("cap")
-			ms_sock["sockets"] = 1
+			var ms_scroll: Dictionary = ItemGen.base_item("scroll_id")
+			ms_scroll["qty"] = 2
+			var ms_empty_sock: Dictionary = ItemGen.base_item("cap")
+			ms_empty_sock["sockets"] = 1
+			var ms_socketed: Dictionary = ItemGen.base_item("cap")
+			ms_socketed["sockets"] = 1
+			ms_socketed["socketed"] = [{"base": "gem_ruby_0"}]
 			var ms_eth: Dictionary = ItemGen.base_item("short_bow")
 			ms_eth["ethereal"] = true
-			Game.add_item(ms_junk, "inv")
-			Game.add_item(ms_rare, "inv")
-			Game.add_item(ms_unid, "inv")
-			Game.add_item(ms_sock, "inv")
-			Game.add_item(ms_eth, "inv")
+			var ms_u1: Dictionary = ItemGen.make_unique("hotspur")
+			var ms_u2: Dictionary = ms_u1.duplicate(true) if not ms_u1.is_empty() else {}
+			if not ms_u2.is_empty():
+				ms_u2["uid"] = int(ms_u2.get("uid", 0)) + 100000
+			for ms_it in [ms_junk, ms_magic, ms_rare_low, ms_rare_high, ms_unid, ms_scroll, ms_empty_sock, ms_socketed, ms_eth, ms_u1, ms_u2]:
+				if not ms_it.is_empty():
+					Game.add_item(ms_it, "inv")
 			var ms_gold0: int = int(Game.character["gold"])
 			var ms_res: Dictionary = MercTrader.sell_junk()
 			var ms_sold_gold: int = int(ms_res.get("gold", 0))
-			var ms_sell_ok: bool = bool(ms_res.get("ok", false)) and int(ms_res.get("count", -1)) == 1 and ms_sold_gold == ItemGen.sell_value(ms_junk) and not Game.character["inv"].has(ms_junk) and Game.character["inv"].has(ms_rare) and Game.character["inv"].has(ms_unid) and Game.character["inv"].has(ms_sock) and Game.character["inv"].has(ms_eth) and int(Game.character["gold"]) == ms_gold0 + ms_sold_gold
+			var ms_expected: int = ItemGen.sell_value(ms_junk) + ItemGen.sell_value(ms_magic) + ItemGen.sell_value(ms_rare_low) + ItemGen.sell_value(ms_unid) + ItemGen.sell_value(ms_empty_sock) + ItemGen.sell_value(ms_eth) + (ItemGen.sell_value(ms_u2) if not ms_u2.is_empty() else 0)
+			var ms_sell_ok: bool = bool(ms_res.get("ok", false)) and int(ms_res.get("count", -1)) == 7 and int(ms_res.get("identified", -1)) == 1 and ms_sold_gold == ms_expected and not Game.character["inv"].has(ms_junk) and not Game.character["inv"].has(ms_magic) and not Game.character["inv"].has(ms_rare_low) and not Game.character["inv"].has(ms_unid) and not Game.character["inv"].has(ms_empty_sock) and not Game.character["inv"].has(ms_eth) and Game.character["inv"].has(ms_rare_high) and Game.character["inv"].has(ms_socketed) and Game.character["inv"].has(ms_scroll) and int(ms_scroll.get("qty", -1)) == 1 and not ms_u1.is_empty() and (Game.character["inv"].has(ms_u1) != Game.character["inv"].has(ms_u2)) and int(Game.character["gold"]) == ms_gold0 + ms_sold_gold
 			print("AUTOTEST merc_sell count=", int(ms_res.get("count", -1)), " gold=", ms_sold_gold, " kept_valuables=", ms_sell_ok)
 			MercOrders.set_order("follow")
 	print("AUTOTEST merc_orders focus=", tact_ok, " hold=", tact_hold_ok)

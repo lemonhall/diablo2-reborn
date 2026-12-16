@@ -400,7 +400,7 @@ func _configure_agent() -> bool:
 			oa.register_tool(tool_script.new("merc_clear", "让佣兵带着所有召唤物（骷髅、石魔、复生、女武神等）主动清理当前地图的全部敌人，并在途中自动拾取掉落物（金币、装备、药水自动进玩家背包/腰带）。玩家说「把全图都清理掉」「全图清理」「扫图」「带骷髅把怪清干净」「自动清图捡东西」时用。只是打附近怪用 merc_attack；这个会全图索敌并自动拾取。", func(input: Dictionary, _ctx: Dictionary):
 				return MercOrdersScript.set_order("clear", "auto", float(input.get("duration_sec", 0.0)))
 			, {"type": "object", "properties": {"duration_sec": {"type": "number", "description": "持续秒数；0 或不填表示直到清完或新命令"}}}))
-			oa.register_tool(tool_script.new("merc_sell_junk", "让佣兵把玩家背包里的低价值装备卖掉换钱。只卖：已鉴定的普通/魔法装备（武器/护甲/头盔/盾/手套/鞋/腰带/戒指/项链），售价不高于 80+玩家等级×10（最高 1500）的；绝不卖稀有/套装/暗金/手工/符文之语、带孔或有镶嵌物的、无形、未鉴定、任务物品、护身符/珠宝/符文/宝石/药水/卷轴。玩家说「把背包里低价值的都卖了」「把垃圾卖掉换钱」「清一下背包」「帮我卖破烂」时用。", func(_input: Dictionary, _ctx: Dictionary):
+			oa.register_tool(tool_script.new("merc_sell_junk", "让佣兵把玩家背包里的低价值/重复装备卖掉换钱。先用已有的鉴定书页/鉴定之书鉴定未鉴定装备；普通/魔法/稀有装备的商人收购价不超过 200+玩家等级×30（最高3000）就卖（空孔、无形也可卖）；暗金/套装每种只留价值最高的那一件，其余重复的全卖；带镶嵌物、符文之语、任务物品、护身符/珠宝/符文/宝石/药水/卷轴、手工装备绝对不卖。玩家说「把背包里低价值的都卖了」「把垃圾卖掉换钱」「清一下背包」「帮我卖破烂」时用。", func(_input: Dictionary, _ctx: Dictionary):
 				return MercTraderScript.sell_junk()
 			))
 			oa.register_tool(tool_script.new("remember_this", "把玩家刚刚说的一件值得长期记住的事写进你的记忆。仅当玩家明确说“记住…”或告诉你值得记住的个人喜好、经历、称呼、约定、共同经历时调用；每轮最多一次、每天最多 8 条。text 用简短中文记下要记住的事；importance 2=普通、3=重要、4=绝不能忘。普通闲聊、临时游戏状态、数值不要记录。", func(input: Dictionary, _ctx: Dictionary):
