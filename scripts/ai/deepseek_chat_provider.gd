@@ -145,8 +145,19 @@ func stream(req: Dictionary, on_event: Callable) -> void:
 	var scheme := str(info.get("scheme", "https"))
 	var host := str(info.get("host", ""))
 	var port := int(info.get("port", 443))
-	var tls := TLSOptions.client() if scheme == "https" else null
-	var err := client.connect_to_host(host, port, tls)
+	# Godot 4.7 HTTPClient resolves hostnames via getaddrinfo and may pick an
+	# unreachable IPv6 first (observed: api.deepseek.com stuck in CONNECTING for
+	# 15 s while IPv4 connects in ~40 ms). Resolve IPv4 ourselves and keep the
+	# original hostname as the TLS common name/SNI so certificate checks still
+	# validate the real domain.
+	var connect_host := host
+	var ipv4 := IP.resolve_hostname(host, IP.TYPE_IPV4).strip_edges()
+	if ipv4 != "":
+		connect_host = ipv4
+	var tls = null
+	if scheme == "https":
+		tls = TLSOptions.client(null, host) if connect_host != host else TLSOptions.client()
+	var err := client.connect_to_host(connect_host, port, tls)
 	if err != OK:
 		on_event.call({"type": "done", "error": "connect_failed"})
 		return
@@ -156,14 +167,14 @@ func stream(req: Dictionary, on_event: Callable) -> void:
 		var st := client.get_status()
 		if st == HTTPClient.STATUS_CONNECTED:
 			break
-		if st == HTTPClient.STATUS_CANT_CONNECT or st == HTTPClient.STATUS_CONNECTION_ERROR:
+		if st == HTTPClient.STATUS_CANT_CONNECT or st == HTTPClient.STATUS_CONNECTION_ERROR or st == HTTPClient.STATUS_TLS_HANDSHAKE_ERROR:
 			on_event.call({"type": "done", "error": "connection_error"})
 			return
 		if Time.get_ticks_msec() - t0 > 15000:
 			on_event.call({"type": "done", "error": "connect_timeout"})
 			return
 		await _tree().process_frame
-	var headers := PackedStringArray(["content-type: application/json", "accept: text/event-stream", "authorization: Bearer " + _api_key])
+	var headers := PackedStringArray(["content-type: application/json", "accept: text/event-stream", "authorization: Bearer " + _api_key, "host: " + host])
 	var rerr := client.request(HTTPClient.METHOD_POST, path, headers, body)
 	if rerr != OK:
 		on_event.call({"type": "done", "error": "request_failed"})
@@ -198,6 +209,9 @@ func stream(req: Dictionary, on_event: Callable) -> void:
 	var tool_acc: Dictionary = {}
 	var saw_delta := false
 	var done := false
+	var emitted_text := false
+	var last_finish := ""
+	var reasoning_chars := 0
 	while client.get_status() == HTTPClient.STATUS_BODY and not done:
 		client.poll()
 		var chunk := client.read_response_body_chunk()
@@ -230,10 +244,15 @@ func stream(req: Dictionary, on_event: Callable) -> void:
 			if not (choices is Array) or choices.size() <= 0:
 				continue
 			var ch0: Dictionary = choices[0]
+			if str(ch0.get("finish_reason", "")) != "":
+				last_finish = str(ch0.get("finish_reason", ""))
 			var d = ch0.get("delta", {})
 			if d is Dictionary:
+				if str(d.get("reasoning_content", "")) != "":
+					reasoning_chars += str(d.get("reasoning_content", "")).length()
 				var cont = d.get("content", "")
 				if cont is String and cont != "":
+					emitted_text = true
 					on_event.call({"type": "text_delta", "delta": cont})
 				var tcs = d.get("tool_calls", null)
 				if tcs is Array:
@@ -263,6 +282,7 @@ func stream(req: Dictionary, on_event: Callable) -> void:
 				var m0 = chs[0].get("message", {})
 				if m0 is Dictionary:
 					if str(m0.get("content", "")) != "":
+						emitted_text = true
 						on_event.call({"type": "text_delta", "delta": str(m0.get("content", ""))})
 					var tcs2 = m0.get("tool_calls", null)
 					if tcs2 is Array:
@@ -282,4 +302,7 @@ func stream(req: Dictionary, on_event: Callable) -> void:
 		if tid == "":
 			tid = "call_%d" % int(tk)
 		on_event.call({"type": "tool_call", "tool_call": {"tool_use_id": tid, "name": str(a.get("name", "")), "input": args_obj}})
+	if not emitted_text and tool_acc.is_empty():
+		on_event.call({"type": "done", "error": "empty_output(finish=%s,reasoning_chars=%d)" % [last_finish, reasoning_chars]})
+		return
 	on_event.call({"type": "done"})
