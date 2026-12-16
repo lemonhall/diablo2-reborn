@@ -2420,6 +2420,8 @@ func _kill_actor(dst: Actor, killer: Actor) -> void:
 				_drop_item_at(ItemGen.make_consumable("potion_minor_heal" if randf() < 0.5 else "potion_minor_mana"), dst.position)
 			if dst.unique or dst.boss or dst.champion:
 				Game.character["stats"]["bosses"] = int(Game.character["stats"].get("bosses", 0)) + 1
+			# silent text-eyes memory: kills/bosses enter the merc's memory, no LLM turn
+			MercMemory.on_monster_killed(dst)
 		Audio.sfx("death1" if rng.randf() < 0.5 else "death2", 0.15, -8.0)
 		if dst.model.kind == "humanoid" and dst.boss:
 			Audio.sfx("boss_roar2", 0.05, -4.0)
@@ -3125,6 +3127,8 @@ func _roll_drops(a: Actor) -> void:
 
 
 func _drop_item_at(item: Dictionary, pos: Vector3) -> void:
+	# monster/chest drops: rare+ items become a (silent) memory for the mercenary
+	MercMemory.on_item_dropped(item)
 	spawn_ground_item(item, pos, true)
 
 

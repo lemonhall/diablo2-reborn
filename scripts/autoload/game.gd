@@ -669,6 +669,7 @@ func gain_xp(amount: int) -> void:
 				message.emit("佣兵升级了！")
 		recalc_stats(true)
 		message.emit("等级提升！")
+		MercMemory.on_level_up(int(c["level"]))
 	else:
 		stats_changed.emit()
 
@@ -1696,7 +1697,7 @@ func hire_mercenary(mtype: String) -> bool:
 	var names: Array = md.get("names", ["佣兵"])
 	var nm: String = str(names[randi() % names.size()])
 	character["mercenary"] = {"type": mtype, "name": nm, "level": lvl, "alive": true, "hired": true, "hp": 0.0,
-		"equip": {"helm": null, "armor": null, "weapon": null}}
+		"equip": {"helm": null, "armor": null, "weapon": null}, "memory": {"events": []}}
 	recalc_stats()
 	if world != null and world.has_method("_respawn_mercenary"):
 		world._respawn_mercenary(false)

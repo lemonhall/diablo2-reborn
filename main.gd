@@ -935,6 +935,28 @@ func _run_autotest() -> void:
 		silence_guard_ok = int(voice_node.call("_pcm16_peak", sp)) == 0 and int(voice_node.call("_pcm16_peak", lp)) == 1200
 	var chat_ok: bool = chat_open and chat_framework and conv_ok and voice_ok and silence_guard_ok and chat_prompt.contains("佣兵") and chat_prompt.contains(str(Game.character.get("name", ""))) and chat_prompt.contains("罗格营地") and chat_prompt.contains("merc_hold") and chat_prompt.contains("战术指令工具") and not GameUI.PANEL_SCRIPTS.has("chat")
 	print("AUTOTEST merc_chat hud_box=", chat_open, " context=", chat_ok, " framework=", chat_framework, " provider_conv=", conv_ok, " voice=", voice_ok, " silence_guard=", silence_guard_ok)
+	# mercenary "text eyes": silent event memories with importance-based forgetting
+	MercMemory.clear()
+	var mm_msg0: int = int(chatbox.get("msg_box").get_child_count()) if chatbox != null and chatbox.get("msg_box") != null else 0
+	var mm_normal: bool = MercMemory.on_monster_killed({"display_name": "沉沦魔"}) and MercMemory.on_monster_killed({"display_name": "沉沦魔"}) and MercMemory.on_monster_killed({"display_name": "僵尸"})
+	var mm_boss: bool = MercMemory.on_monster_killed({"display_name": "安达利尔", "boss": true, "unique": true, "unique_title": "痛苦女王"})
+	var mm_item: Dictionary = ItemGen.make_unique("gheeds_fortune")
+	var mm_drop: bool = not mm_item.is_empty() and MercMemory.on_item_dropped(mm_item)
+	var mm_plain: bool = MercMemory.on_item_dropped(ItemGen.base_item("short_bow"))
+	var mm_ctx: String = MercMemory.render_context()
+	var mm_events: Array = Game.character["mercenary"]["memory"]["events"]
+	var mm_kill_ok := false
+	for me in mm_events:
+		if me is Dictionary and str(me.get("kind", "")) == "kill":
+			var mc: Dictionary = me.get("counts", {})
+			mm_kill_ok = int(mc.get("沉沦魔", 0)) == 2 and int(mc.get("僵尸", 0)) == 1
+	var mm_half_a: float = MercMemory.decay_strength({"importance": 1, "ts": 0.0}, 900.0)
+	var mm_half_b: float = MercMemory.decay_strength({"importance": 4, "ts": 0.0}, 900.0)
+	var mm_decay: bool = mm_half_a < 0.35 and mm_half_b > 0.95
+	var mm_silent: bool = chatbox != null and chatbox.get("msg_box") != null and int(chatbox.get("msg_box").get_child_count()) == mm_msg0
+	var mm_json_ok: bool = JSON.stringify(Game.character["mercenary"].get("memory", {})).length() > 2
+	var mm_ok: bool = mm_normal and mm_boss and mm_drop and not mm_plain and mm_kill_ok and mm_decay and mm_silent and mm_json_ok and mm_ctx.contains("击杀首领：安达利尔") and mm_ctx.contains("掉落：暗金") and mm_ctx.contains("沉沦魔 ×2") and not mm_ctx.contains("short_bow")
+	print("AUTOTEST merc_memory kill=", mm_kill_ok, " boss=", mm_boss, " drop=", mm_drop, " trivial_ignored=", not mm_plain, " decay=", mm_decay, " silent=", mm_silent, " context=", mm_ok)
 	# aura merc: might raises hero dmg_pct (30 + 8*lvl = 100 at lvl 10)
 	var before_em: Dictionary = Game.equip_mods()
 	Game.character["mercenary"] = {"type": "desert_might", "name": "测试", "level": 10, "alive": true, "hired": true, "hp": 0.0, "equip": {"helm": null, "armor": null, "weapon": null}}

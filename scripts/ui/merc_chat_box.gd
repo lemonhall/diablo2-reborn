@@ -11,6 +11,7 @@ const CFG_PATH := "user://merc_ai_config.json"
 const DeepSeekProviderScript := preload("res://scripts/ai/deepseek_chat_provider.gd")
 const MercOrdersScript := preload("res://scripts/ai/merc_orders.gd")
 const MercVoiceScript := preload("res://scripts/ai/merc_voice.gd")
+const MercMemoryScript := preload("res://scripts/ai/merc_memory.gd")
 
 var ui = null
 var world = null
@@ -644,4 +645,8 @@ func _build_system_prompt() -> String:
 		lines.append("【可回去复命的任务】" + "、".join(PackedStringArray(quests_ready)))
 	lines.append("【你身上的装备】%s。" % _merc_equip_text(merc))
 	lines.append("【玩家随身的药水】%d 瓶（你生命低于 35%% 时会自动喝一瓶治疗/回复药剂）。" % potions)
+	var mem_txt: String = MercMemoryScript.render_context()
+	if mem_txt != "":
+		lines.append("【你亲眼见过或听过的事（记忆）】这些只是你脑中的记忆，玩家现在没有问你，所以不要主动逐条汇报，也不要为了展示记忆而打断当前话题；只有玩家聊到相关的事，或作为同伴自然顺带提一句时才用。太久远的小事你已经记不清了。")
+		lines.append(mem_txt)
 	return "\n".join(lines)
