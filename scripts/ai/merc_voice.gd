@@ -161,7 +161,7 @@ func _setup_recording() -> bool:
 	# the same audio (probe: rec_peak unchanged while muted).
 	AudioServer.set_bus_mute(bidx, true)
 	_record_effect = AudioEffectRecord.new()
-	_record_effect.format = 1  # AudioEffectRecord: 0=8bit, 1=16bit, 2=IMA ADPCM
+	_record_effect.format = AudioStreamWAV.FORMAT_16_BITS
 	AudioServer.add_bus_effect(bidx, _record_effect)
 	_record_player = AudioStreamPlayer.new()
 	_record_player.stream = AudioStreamMicrophone.new()

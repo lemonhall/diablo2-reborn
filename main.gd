@@ -58,7 +58,9 @@ func _run_scenario() -> void:
 		var scn := Showcase.new()
 		scn.name = "Showcase"
 		add_child(scn)
-		scn.setup(kinds_s.split(","), poses_s.split(",") if poses_s != "" else [], float(args.get("spacing", "1.5")), float(args.get("dist", "5.0")), float(args.get("yaw", "0")))
+		var kinds_arr: Array = Array(kinds_s.split(","))
+		var poses_arr: Array = Array(poses_s.split(",")) if poses_s != "" else []
+		scn.setup(kinds_arr, poses_arr, float(args.get("spacing", "1.5")), float(args.get("dist", "5.0")), float(args.get("yaw", "0")))
 		shot_path = str(args.get("shot", ""))
 		shot_frames = int(args.get("frames", "24"))
 		return
@@ -944,13 +946,13 @@ func _run_autotest() -> void:
 	var voice_ok: bool = voice_node != null and chatbox.get("mic_btn") != null and chatbox.get("speech_btn") != null and FileAccess.file_exists(ProjectSettings.globalize_path("res://tools/voice_bridge.mjs")) and FileAccess.file_exists(ProjectSettings.globalize_path("res://scripts/ai/merc_voice.gd"))
 	var silence_guard_ok := false
 	if voice_node != null:
-		var sp := PackedByteArray()
-		sp.resize(200)
-		sp.fill(0)
+		var silent_pcm := PackedByteArray()
+		silent_pcm.resize(200)
+		silent_pcm.fill(0)
 		var lp := PackedByteArray()
 		lp.resize(2)
 		lp.encode_s16(0, 1200)
-		silence_guard_ok = int(voice_node.call("_pcm16_peak", sp)) == 0 and int(voice_node.call("_pcm16_peak", lp)) == 1200
+		silence_guard_ok = int(voice_node.call("_pcm16_peak", silent_pcm)) == 0 and int(voice_node.call("_pcm16_peak", lp)) == 1200
 	var chat_ok: bool = chat_open and chat_framework and conv_ok and voice_ok and silence_guard_ok and chat_prompt.contains("佣兵") and chat_prompt.contains(str(Game.character.get("name", ""))) and chat_prompt.contains("罗格营地") and chat_prompt.contains("merc_hold") and chat_prompt.contains("merc_clear") and chat_prompt.contains("merc_sell_junk") and chat_prompt.contains("战术指令工具") and not GameUI.PANEL_SCRIPTS.has("chat")
 	print("AUTOTEST merc_chat hud_box=", chat_open, " context=", chat_ok, " framework=", chat_framework, " provider_conv=", conv_ok, " voice=", voice_ok, " silence_guard=", silence_guard_ok)
 	# mercenary "text eyes": silent event memories with importance-based forgetting
@@ -1484,6 +1486,21 @@ func _run_autotest() -> void:
 				break
 		if tact_merc != null and tact_mob != null:
 			tact_merc.position = world._find_nearby_free(tact_mob.position, 2.5)
+			# "nearest" is relative to every live enemy; the first actor in the
+			# list is not necessarily closest after the merc has moved.
+			var expected_tact: Actor = null
+			var expected_dist := 1e9
+			for a9 in world.actors:
+				if a9 == null or not is_instance_valid(a9) or a9.is_dead or a9.team != 2 or a9.has_meta("dummy"):
+					continue
+				if world.hero != null and a9.dist_to(world.hero.position) > 24.0 and a9.dist_to(tact_merc.position) > 24.0:
+					continue
+				var da9: float = a9.dist_to(tact_merc.position)
+				if da9 < expected_dist:
+					expected_dist = da9
+					expected_tact = a9
+			if expected_tact != null:
+				tact_mob = expected_tact
 			var fres = MercOrders.set_order("focus", "nearest", 12.0)
 			var ford: Dictionary = Game.character["mercenary"].get("order", {})
 			tact_ok = bool(fres.get("ok", false)) and str(ford.get("mode", "")) == "focus" and int(ford.get("target_id", -1)) == tact_mob.get_instance_id()

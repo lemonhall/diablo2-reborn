@@ -23,25 +23,25 @@ static func current() -> Dictionary:
 	var merc = Game.character.get("mercenary")
 	if not (merc is Dictionary):
 		return default_order()
-	var ord = merc.get("order", null)
-	if not (ord is Dictionary):
-		ord = default_order()
-		merc["order"] = ord
+	var order = merc.get("order", null)
+	if not (order is Dictionary):
+		order = default_order()
+		merc["order"] = order
 	else:
 		var def := default_order()
 		for k in def.keys():
-			if not ord.has(k):
-				ord[k] = def[k]
-	var until := float(ord.get("until", 0.0))
+			if not order.has(k):
+				order[k] = def[k]
+	var until := float(order.get("until", 0.0))
 	if until > 0.0 and Time.get_unix_time_from_system() >= until:
-		ord["mode"] = "follow"
-		ord["pick"] = "auto"
-		ord["target_id"] = -1
-		ord["until"] = 0.0
-		ord["pick_name"] = ""
-		ord["rev"] = int(ord.get("rev", 0)) + 1
+		order["mode"] = "follow"
+		order["pick"] = "auto"
+		order["target_id"] = -1
+		order["until"] = 0.0
+		order["pick_name"] = ""
+		order["rev"] = int(order.get("rev", 0)) + 1
 		Game.message.emit(str(merc.get("name", "佣兵")) + "：时间到了，恢复自由行动。")
-	return ord
+	return order
 
 
 static func describe(order: Dictionary) -> String:
@@ -124,44 +124,44 @@ static func set_order(mode: String, pick: String = "auto", duration: float = 0.0
 	if actor == null:
 		return {"ok": false, "message": "佣兵现在不在战场上"}
 	var prev := current()
-	var ord: Dictionary = {"mode": mode, "pick": pick, "target_id": -1, "anchor": [0.0, 0.0, 0.0], "until": 0.0, "rev": int(prev.get("rev", 0)) + 1, "pick_name": ""}
+	var order: Dictionary = {"mode": mode, "pick": pick, "target_id": -1, "anchor": [0.0, 0.0, 0.0], "until": 0.0, "rev": int(prev.get("rev", 0)) + 1, "pick_name": ""}
 	var hero: Actor = Game.world.hero if Game.world != null else null
 	if mode == "hold":
 		var p: Vector3 = actor.position
-		ord["anchor"] = [p.x, p.y, p.z]
+		order["anchor"] = [p.x, p.y, p.z]
 	elif mode == "focus":
 		if Game.world == null:
 			return {"ok": false, "message": "佣兵现在不在战场上"}
 		var tgt := _pick_focus(Game.world, actor, hero, pick)
 		if tgt == null:
 			return {"ok": false, "message": "附近没有可集火的目标"}
-		ord["target_id"] = tgt.get_instance_id()
-		ord["pick"] = pick
+		order["target_id"] = tgt.get_instance_id()
+		order["pick"] = pick
 		var dn := str(tgt.display_name)
-		ord["pick_name"] = dn if dn != "" else str(tgt.id)
+		order["pick_name"] = dn if dn != "" else str(tgt.id)
 	if duration > 0.0:
-		ord["until"] = Time.get_unix_time_from_system() + clampf(duration, 1.0, 600.0)
-	merc["order"] = ord
+		order["until"] = Time.get_unix_time_from_system() + clampf(duration, 1.0, 600.0)
+	merc["order"] = order
 	var nm := str(merc.get("name", "佣兵"))
-	var line := "明白，" + describe(ord) + "。"
+	var line := "明白，" + describe(order) + "。"
 	Game.message.emit("%s：%s" % [nm, line])
-	return {"ok": true, "order": mode, "message": line, "target": str(ord.get("pick_name", ""))}
+	return {"ok": true, "order": mode, "message": line, "target": str(order.get("pick_name", ""))}
 
 
 static func release_focus() -> void:
 	var merc = Game.character.get("mercenary")
 	if not (merc is Dictionary):
 		return
-	var ord := current()
-	if str(ord.get("mode", "")) != "focus":
+	var order := current()
+	if str(order.get("mode", "")) != "focus":
 		return
-	ord["mode"] = "follow"
-	ord["pick"] = "auto"
-	ord["target_id"] = -1
-	ord["until"] = 0.0
-	ord["pick_name"] = ""
-	ord["rev"] = int(ord.get("rev", 0)) + 1
-	merc["order"] = ord
+	order["mode"] = "follow"
+	order["pick"] = "auto"
+	order["target_id"] = -1
+	order["until"] = 0.0
+	order["pick_name"] = ""
+	order["rev"] = int(order.get("rev", 0)) + 1
+	merc["order"] = order
 	Game.message.emit(str(merc.get("name", "佣兵")) + "：目标解决了，继续跟着你。")
 
 
@@ -170,16 +170,16 @@ static func finish_clear(reason: String = "") -> void:
 	var merc = Game.character.get("mercenary")
 	if not (merc is Dictionary):
 		return
-	var ord := current()
-	if str(ord.get("mode", "")) != "clear":
+	var order := current()
+	if str(order.get("mode", "")) != "clear":
 		return
-	ord["mode"] = "follow"
-	ord["pick"] = "auto"
-	ord["target_id"] = -1
-	ord["until"] = 0.0
-	ord["pick_name"] = ""
-	ord["rev"] = int(ord.get("rev", 0)) + 1
-	merc["order"] = ord
+	order["mode"] = "follow"
+	order["pick"] = "auto"
+	order["target_id"] = -1
+	order["until"] = 0.0
+	order["pick_name"] = ""
+	order["rev"] = int(order.get("rev", 0)) + 1
+	merc["order"] = order
 	var line := reason.strip_edges()
 	if line != "":
 		Game.message.emit("%s：%s" % [str(merc.get("name", "佣兵")), line])
@@ -190,12 +190,12 @@ static func on_area_change() -> void:
 	var merc = Game.character.get("mercenary")
 	if not (merc is Dictionary):
 		return
-	var ord := current()
-	if str(ord.get("mode", "follow")) in ["hold", "focus", "regroup", "clear"]:
-		ord["mode"] = "follow"
-		ord["pick"] = "auto"
-		ord["target_id"] = -1
-		ord["until"] = 0.0
-		ord["pick_name"] = ""
-		ord["rev"] = int(ord.get("rev", 0)) + 1
-		merc["order"] = ord
+	var order := current()
+	if str(order.get("mode", "follow")) in ["hold", "focus", "regroup", "clear"]:
+		order["mode"] = "follow"
+		order["pick"] = "auto"
+		order["target_id"] = -1
+		order["until"] = 0.0
+		order["pick_name"] = ""
+		order["rev"] = int(order.get("rev", 0)) + 1
+		merc["order"] = order

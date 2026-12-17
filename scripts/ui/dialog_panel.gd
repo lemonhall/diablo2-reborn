@@ -316,7 +316,7 @@ func _build_stock() -> void:
 	var lvl: int = int(Game.character["level"]) + 2
 	var tiers := ["potion_minor_heal", "potion_light_heal", "potion_heal", "potion_greater_heal", "potion_super_heal"]
 	var mtiers := ["potion_minor_mana", "potion_light_mana", "potion_mana", "potion_greater_mana", "potion_super_mana"]
-	var ti: int = clampi((lvl - 1) / 6, 0, 4)
+	var ti: int = int(clampf(float(lvl - 1) / 6.0, 0.0, 4.0))
 	if _service_names().has("trade_magic"):
 		stock.append(ItemGen.make_consumable(tiers[ti], 1))
 		stock.append(ItemGen.make_consumable(mtiers[ti], 1))
