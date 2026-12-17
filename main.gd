@@ -46,6 +46,12 @@ func _run_scenario() -> void:
 	if sc == "soak" or sc == "campaign":
 		_run_soak()
 		return
+	if sc == "zfight_audit":
+		Game.new_character("necromancer", "审计", false)
+		var audit = load("res://scripts/dev/zfight_audit.gd").new()
+		add_child(audit)
+		audit.run(self)
+		return
 	if sc == "showcase":
 		var kinds_s := str(args.get("kinds", "hero_paladin"))
 		var poses_s := str(args.get("poses", ""))

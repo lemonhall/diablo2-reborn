@@ -616,8 +616,17 @@ static func _bush(rng: RandomNumberGenerator, flowers: bool) -> Node3D:
 
 static func _mushrooms(rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
+	var placed: Array = []
 	for k in 3:
-		var x := rng.randf_range(-0.25, 0.25); var z := rng.randf_range(-0.25, 0.25)
+		var x := 0.0; var z := 0.0
+		for _try in 10:
+			x = rng.randf_range(-0.3, 0.3); z = rng.randf_range(-0.3, 0.3)
+			var clear := true
+			for q in placed:
+				if Vector2(x - q.x, z - q.y).length() < 0.3:
+					clear = false; break
+			if clear: break
+		placed.append(Vector2(x, z))
 		var h := rng.randf_range(0.18, 0.36)
 		root.add_child(MeshKit.cylinder(0.035, 0.05, h, MatLib.detail("bone", Color(0.85, 0.8, 0.7), 0.9, 0.0, 1.0), Vector3(x, h * 0.5, z), Vector3.ZERO, 7))
 		var cap_col := Color(0.6, 0.14, 0.08) if k != 1 else Color(0.35, 0.25, 0.55)
@@ -658,9 +667,9 @@ static func _tombstone(rng: RandomNumberGenerator) -> Node3D:
 	pv.rotation_degrees = tilt
 	root.add_child(pv)
 	pv.add_child(MeshKit.box(Vector3(0.95, 1.25, 0.22), sm, Vector3(0, 0.65, 0)))
-	pv.add_child(MeshKit.cylinder(0.475, 0.475, 0.22, sm, Vector3(0, 1.27, 0), Vector3(90, 0, 0), 16))
-	pv.add_child(MeshKit.box(Vector3(0.5, 0.08, 0.24), MatLib.solid(Color(0.25, 0.25, 0.28), 0.9), Vector3(0, 0.95, 0.01)))
-	pv.add_child(MeshKit.box(Vector3(0.08, 0.5, 0.24), MatLib.solid(Color(0.25, 0.25, 0.28), 0.9), Vector3(0, 0.95, 0.01)))
+	pv.add_child(MeshKit.cylinder(0.475, 0.475, 0.24, sm, Vector3(0, 1.27, 0), Vector3(90, 0, 0), 16))
+	pv.add_child(MeshKit.box(Vector3(0.5, 0.08, 0.24), MatLib.solid(Color(0.25, 0.25, 0.28), 0.9), Vector3(0, 0.95, 0.017)))
+	pv.add_child(MeshKit.box(Vector3(0.08, 0.5, 0.24), MatLib.solid(Color(0.25, 0.25, 0.28), 0.9), Vector3(0, 0.95, 0.023)))
 	root.add_child(MeshKit.rock(rng.randi(), Vector3(1.25, 0.22, 0.6), _rock_mat(Color(0.7, 0.7, 0.72)), Vector3(0, 0.02, 0)))
 	return root
 
@@ -670,7 +679,7 @@ static func _sarcophagus() -> Node3D:
 	var sm := _stone(Color(0.82, 0.8, 0.82))
 	root.add_child(MeshKit.box(Vector3(2.3, 0.85, 1.05), sm, Vector3(0, 0.45, 0)))
 	root.add_child(MeshKit.box(Vector3(2.5, 0.16, 1.22), sm, Vector3(0, 0.96, 0)))
-	root.add_child(MeshKit.box(Vector3(0.5, 0.12, 1.26), _gold(), Vector3(0, 0.98, 0)))
+	root.add_child(MeshKit.box(Vector3(0.5, 0.12, 1.26), _gold(), Vector3(0, 1.0, 0)))
 	root.add_child(MeshKit.box(Vector3(0.9, 0.18, 0.4), _stone(Color(0.92, 0.9, 0.88)), Vector3(0, 1.12, 0)))
 	root.add_child(MeshKit.sphere(0.2, _stone(Color(0.92, 0.9, 0.88)), Vector3(0.82, 1.12, 0), Vector3.ZERO, Vector3(1.0, 0.9, 0.8)))
 	return root
@@ -709,8 +718,10 @@ static func _crate(rng: RandomNumberGenerator) -> Node3D:
 	root.add_child(MeshKit.box(Vector3(size, size, size), w, Vector3(0, size * 0.5, 0), Vector3(0, rng.randf_range(-15, 15), 0)))
 	for sx in [-1, 1]:
 		for sz in [-1, 1]:
-			root.add_child(MeshKit.box(Vector3(0.09, size + 0.04, 0.09), _iron(), Vector3(sx * size * 0.47, size * 0.5, sz * size * 0.47)))
-	root.add_child(MeshKit.box(Vector3(size * 1.02, 0.08, size * 1.02), _wood(), Vector3(0, size * 0.98, 0)))
+			root.add_child(MeshKit.box(Vector3(0.06, size + 0.04, 0.06), _iron(), Vector3(sx * size * 0.45, size * 0.5, sz * size * 0.45)))
+	# Lid sits above the iron corner braces' tops (size + 0.02), instead of
+	# sharing their top plane (crate top flickered wood-vs-iron).
+	root.add_child(MeshKit.box(Vector3(size * 1.02, 0.08, size * 1.02), _wood(), Vector3(0, size + 0.02, 0)))
 	return root
 
 
@@ -720,7 +731,9 @@ static func _barrel(rng: RandomNumberGenerator) -> Node3D:
 	var h := rng.randf_range(0.95, 1.15)
 	root.add_child(MeshKit.cylinder(0.4, 0.44, h * 0.55, w, Vector3(0, h * 0.275, 0), Vector3.ZERO, 14))
 	root.add_child(MeshKit.cylinder(0.44, 0.4, h * 0.45, w, Vector3(0, h * 0.775, 0), Vector3.ZERO, 14))
-	root.add_child(MeshKit.cylinder(0.42, 0.42, h, w, Vector3(0, h * 0.5, 0), Vector3.ZERO, 14))
+	# Inner body: keep both caps inside the outer segments (was exactly at y=0
+	# and y=h, coplanar with the outer caps -> striped flicker on the barrel top).
+	root.add_child(MeshKit.cylinder(0.42, 0.42, h - 0.03, w, Vector3(0, h * 0.5 - 0.005, 0), Vector3.ZERO, 14))
 	for y in [0.2, 0.8]:
 		root.add_child(MeshKit.torus(0.4, 0.445, _iron(), Vector3(0, h * y, 0)))
 	root.add_child(MeshKit.cylinder(0.36, 0.36, 0.04, _wood(), Vector3(0, h + 0.0, 0), Vector3.ZERO, 14))
@@ -804,11 +817,11 @@ static func _wagon(rng: RandomNumberGenerator) -> Node3D:
 static func _cart(rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	var w := _wood()
-	root.add_child(MeshKit.box(Vector3(2.2, 0.26, 1.3), w, Vector3(0, 0.85, 0)))
+	root.add_child(MeshKit.box(Vector3(2.16, 0.26, 1.26), w, Vector3(0, 0.85, 0)))
 	root.add_child(MeshKit.box(Vector3(2.2, 0.4, 0.07), w, Vector3(0, 1.15, 0.64)))
 	root.add_child(MeshKit.box(Vector3(2.2, 0.4, 0.07), w, Vector3(0, 1.15, -0.64)))
-	root.add_child(MeshKit.box(Vector3(0.07, 0.4, 1.3), w, Vector3(-1.08, 1.15, 0)))
-	root.add_child(MeshKit.box(Vector3(0.07, 0.4, 1.3), w, Vector3(1.08, 1.15, 0)))
+	root.add_child(MeshKit.box(Vector3(0.07, 0.4, 1.21), w, Vector3(-1.08, 1.15, 0)))
+	root.add_child(MeshKit.box(Vector3(0.07, 0.4, 1.21), w, Vector3(1.08, 1.15, 0)))
 	for x in [-0.7, 0.7]:
 		for z in [-0.78, 0.78]:
 			root.add_child(MeshKit.torus(0.32, 0.4, w, Vector3(x, 0.42, z), Vector3(90, 0, 0)))
@@ -854,7 +867,7 @@ static func _walltorch(_rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	var iron := _iron()
 	# back plate on the wall (local -Z points into the wall)
-	root.add_child(MeshKit.box(Vector3(0.24, 0.44, 0.06), iron, Vector3(0, 2.02, -0.15)))
+	root.add_child(MeshKit.box(Vector3(0.24, 0.40, 0.06), iron, Vector3(0, 2.02, -0.15)))
 	root.add_child(MeshKit.box(Vector3(0.3, 0.08, 0.08), iron, Vector3(0, 2.2, -0.13)))
 	root.add_child(MeshKit.box(Vector3(0.3, 0.08, 0.08), iron, Vector3(0, 1.84, -0.13)))
 	# bracket arm
@@ -980,7 +993,7 @@ static func _waypoint() -> Node3D:
 	for k in 4:
 		var a := k * TAU / 4.0 + 0.78
 		var p := Vector3(cos(a) * 2.1, 0, sin(a) * 2.1)
-		root.add_child(MeshKit.cylinder(0.14, 0.2, 1.0, sm, p + Vector3(0, 0.5, 0), Vector3.ZERO, 8))
+		root.add_child(MeshKit.cylinder(0.14, 0.2, 1.0, sm, p + Vector3(0, 0.52, 0), Vector3.ZERO, 8))
 		root.add_child(MeshKit.sphere(0.11, glow, p + Vector3(0, 1.08, 0)))
 	FX3D.add_light(root, Color(0.4, 0.65, 1.0), 1.2, 8.0, Vector3(0, 1.2, 0), 0.2)
 	var beam_m := MatLib.additive(Color(0.25, 0.5, 1.0, 0.5), 0.9)
@@ -1296,12 +1309,12 @@ static func _ruin_arch(rng: RandomNumberGenerator) -> Node3D:
 	var stone: Material = MatLib.pbr("brick_crypt", 0.6, Color(0.72, 0.7, 0.68), 0.93, 0.0, 1.4)
 	var stone_l: Material = MatLib.pbr("stone_floor", 0.6, Color(0.66, 0.64, 0.6), 0.9, 0.0, 1.2)
 	for sx in [-1, 1]:
-		root.add_child(MeshKit.box(Vector3(0.52, 2.7, 0.6), stone, Vector3(sx * 1.05, 1.35, 0)))
+		root.add_child(MeshKit.box(Vector3(0.52, 2.7, 0.6), stone, Vector3(sx * 1.05, 1.36, 0)))
 		root.add_child(MeshKit.box(Vector3(0.68, 0.22, 0.74), stone_l, Vector3(sx * 1.05, 0.11, 0)))
 		root.add_child(MeshKit.box(Vector3(0.64, 0.2, 0.7), stone_l, Vector3(sx * 1.05, 2.78, 0)))
 	root.add_child(MeshKit.box(Vector3(1.1, 0.34, 0.56), stone, Vector3(-0.42, 3.0, 0), Vector3(0, 0, -22)))
-	root.add_child(MeshKit.box(Vector3(1.1, 0.34, 0.56), stone, Vector3(0.42, 3.0, 0), Vector3(0, 0, 22)))
-	root.add_child(MeshKit.box(Vector3(0.5, 0.46, 0.62), stone_l, Vector3(0, 3.2, 0)))
+	root.add_child(MeshKit.box(Vector3(1.1, 0.34, 0.58), stone, Vector3(0.42, 3.0, 0), Vector3(0, 0, 22)))
+	root.add_child(MeshKit.box(Vector3(0.5, 0.46, 0.60), stone_l, Vector3(0, 3.2, 0)))
 	if rng.randf() < 0.7:
 		root.add_child(MeshKit.box(Vector3(0.7, 0.34, 0.5), stone, Vector3(1.5, 0.17, 0.35), Vector3(0, 20, 8)))
 		root.add_child(MeshKit.rock(rng.randi(), Vector3(0.42, 0.32, 0.46), stone_l, Vector3(-1.45, 0.16, 0.35)))
@@ -1393,13 +1406,13 @@ static func _grave_cluster(rng: RandomNumberGenerator) -> Node3D:
 		var pz: float = sin(a) * r * 0.8
 		var yaw_deg: float = rng.randf_range(-20.0, 20.0)
 		if k == 3:
-			root.add_child(MeshKit.box(Vector3(0.1, 1.5, 0.1), iron, Vector3(px, 0.75, pz), Vector3(0, yaw_deg, 0)))
-			root.add_child(MeshKit.box(Vector3(0.7, 0.1, 0.1), iron, Vector3(px, 1.15, pz), Vector3(0, yaw_deg, 0)))
+			root.add_child(MeshKit.box(Vector3(0.1, 1.5, 0.1), iron, Vector3(px, 0.77, pz), Vector3(0, yaw_deg, 0)))
+			root.add_child(MeshKit.box(Vector3(0.7, 0.1, 0.12), iron, Vector3(px, 1.15, pz + 0.02), Vector3(0, yaw_deg, 0)))
 			root.add_child(MeshKit.box(Vector3(0.56, 0.22, 0.56), soil, Vector3(px, 0.11, pz)))
 		else:
 			var hh: float = rng.randf_range(0.75, 1.1)
 			root.add_child(MeshKit.box(Vector3(0.52, hh, 0.16), stone, Vector3(px, hh * 0.5, pz), Vector3(rng.randf_range(-6.0, 6.0), yaw_deg, rng.randf_range(-5.0, 5.0))))
-			root.add_child(MeshKit.cylinder(0.26, 0.26, 0.16, stone, Vector3(px, hh, pz), Vector3(90, yaw_deg, 0), 12))
+			root.add_child(MeshKit.cylinder(0.26, 0.26, 0.18, stone, Vector3(px, hh, pz), Vector3(90, yaw_deg, 0), 12))
 			root.add_child(MeshKit.sphere(0.42, soil, Vector3(px + 0.3, 0.04, pz + 0.35), Vector3.ZERO, Vector3(1.0, 0.25, 1.3)))
 	_merge_prop(root)
 	return root
@@ -1411,7 +1424,7 @@ static func _obelisk(_rng: RandomNumberGenerator) -> Node3D:
 	var stone_d: Material = MatLib.pbr("brick_sand", 0.8, Color(0.74, 0.64, 0.48), 0.94, 0.0, 1.2)
 	var rune_m: Material = MatLib.glow(Color(1.0, 0.72, 0.3), 1.8)
 	root.add_child(MeshKit.box(Vector3(1.1, 0.24, 1.1), stone_d, Vector3(0, 0.12, 0)))
-	root.add_child(MeshKit.box(Vector3(0.86, 0.22, 0.86), stone, Vector3(0, 0.35, 0)))
+	root.add_child(MeshKit.box(Vector3(0.86, 0.24, 0.86), stone, Vector3(0, 0.36, 0)))
 	root.add_child(MeshKit.loft([{"y": 0.46, "rx": 0.34, "rz": 0.34}, {"y": 1.6, "rx": 0.27, "rz": 0.27}, {"y": 2.8, "rx": 0.2, "rz": 0.2}, {"y": 3.0, "rx": 0.13, "rz": 0.13}], stone, Vector3.ZERO, Vector3.ZERO, 4, true, true, 1.0, 1.0))
 	root.add_child(MeshKit.cone(0.16, 0.34, stone_d, Vector3(0, 3.15, 0), Vector3.ZERO, 4))
 	for k in 3:
@@ -1428,13 +1441,13 @@ static func _wall_drape(rng: RandomNumberGenerator) -> Node3D:
 	var iron := _iron()
 	root.add_child(MeshKit.box(Vector3(1.24, 0.08, 0.08), iron, Vector3(0, 2.32, -0.1)))
 	for sx in [-1, 1]:
-		root.add_child(MeshKit.box(Vector3(0.1, 0.16, 0.2), iron, Vector3(sx * 0.58, 2.32, -0.16)))
+		root.add_child(MeshKit.box(Vector3(0.1, 0.16, 0.18), iron, Vector3(sx * 0.58, 2.32, -0.17)))
 	for k in 3:
 		var x: float = -0.38 + float(k) * 0.38
 		var hh: float = rng.randf_range(1.0, 1.34)
 		root.add_child(MeshKit.box(Vector3(0.34, hh, 0.035), cloth if k != 1 else cloth2, Vector3(x, 2.26 - hh * 0.5, -0.06 + rng.randf_range(-0.01, 0.01)), Vector3(rng.randf_range(-2.0, 2.0), 0, rng.randf_range(-3.0, 3.0))))
 	root.add_child(MeshKit.box(Vector3(0.9, 0.09, 0.04), cloth2, Vector3(0, 1.92, -0.03)))
-	root.add_child(MeshKit.box(Vector3(0.09, 0.62, 0.04), cloth2, Vector3(0, 1.92, -0.03)))
+	root.add_child(MeshKit.box(Vector3(0.09, 0.62, 0.05), cloth2, Vector3(0, 1.92, -0.03)))
 	_merge_prop(root)
 	return root
 
