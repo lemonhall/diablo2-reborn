@@ -184,3 +184,12 @@ powershell -File tools\run_godot.ps1 -GodotArgs "--resolution 1600x900 --quit-af
 - 画质是“程序化 3D 暗黑风”，比 2D 首版有质的提升，但**没有**达到商业 3A 的画面水准（模型由基础几何体拼装，动画为程序化摆动）。
 - 合成（赫拉迪姆方块）、符文之语、珠宝、雇佣兵装备、PvP、联机、过场动画、完整第二至五幕任务文本等未实现或大幅简化；第二幕起主要是“击杀 Boss 解锁下一幕”。
 - 3D 模式下的部分 2D 时代遗留资源（如旧地形/角色图集）只用于标题、头像或图标。
+
+## 过夜浸泡后的稳定化（2026-12-17）
+
+- 8 小时过夜（12 tours / 1373 个区域）暴露了 32 次区域超时，其中 30 次是怪已清光但佣兵拾取收尾走了 300 秒还没结束；还产生 12 条 `Lambda capture ... was freed`。
+- **清场拾取收尾**（`ally_ai.gd`）：任务物品优先于普通掉落；跳过不可达掉落；骷髅/佣兵等全部召唤物一起捡附近掉落；拾取阶段有 45 秒游戏时上限，到点结束清场并把剩余掉落留在原地提示。这修掉了第 11 轮蜘蛛森林漏玉雕导致 26/27 的问题（玉雕现在会被优先拾取），以及敌人清光后的长收尾超时。
+- **延迟回调**（`ally_ai.gd`、`monster_ai.gd`、`skill_engine.gd`）：攻击/技能的前摇回调不再直接捕获 `Actor`，改为捕获 `instance_id` 并在回调里用 `world._actor_by_id()` 取回存活对象；目标在延迟期间死亡时不再打印 freed capture。
+- **刷怪位置可达性**（`mapgen.gd`、`world3d.gd`）：`spawn_tiles` 用 4 邻域 flood fill 只保留与出生点连通的格子；世界侧刷普通怪、散怪、独特怪时再做 `_tile_reachable` 检查，避免把怪刷进隔离区，佣兵一直追一个到不了的目标（过夜中 `tal_rashas_tomb_2`、`throne_of_destruction` 的未清完超时）。
+- **soak_runner.gd**：新增 `--stress-areas=a,b,c --loops=N` 定点复跑模式；`SOAK AREA` 增 `enemies_left` / `loot_left` / `loot_blocked`，超时增 `TIMEOUT_DIAG`（敌人剩余、可达性、剩余掉落、佣兵路径状态）。
+- 验证：`AUTOTEST DONE` 全过（208 行，无 FAIL/SCRIPT ERROR）；12 个过夜超时高发区域复跑 12/12 清完、0 超时（最长 164.4s；修复前 `spider_forest` 300s 超时，修复后 164.4s 完成）；最终刷怪过滤代码复测 `jail` / `tal_rashas_tomb_2` / `throne_of_destruction` 3/3、0 超时。退出时 Godot headless Dummy 渲染器的 `RID allocations ... leaked at exit` 收尾日志仍在；本轮未重跑 8 小时完整过夜。

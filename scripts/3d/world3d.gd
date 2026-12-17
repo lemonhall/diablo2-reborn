@@ -927,6 +927,8 @@ func _spawn_area_monsters() -> void:
 		idx += 1
 		if Vector2(t - hero_tile).length() < min_spawn_dist:
 			continue
+		if not _tile_reachable(hero.position, t):
+			continue
 		var type_id: String = str(pool[rng.randi_range(0, pool.size() - 1)])
 		# packs of 1-3 (smaller packs in the early game)
 		var pack: int = rng.randi_range(1, 3)
@@ -943,7 +945,7 @@ func _spawn_area_monsters() -> void:
 				var tries := 0
 				while tries < 6:
 					var nx := t.x + rng.randi_range(-2, 2); var ny := t.y + rng.randi_range(-2, 2)
-					if _tile_free(nx, ny) and Vector2(Vector2i(nx, ny) - hero_tile).length() >= min_spawn_dist - 2.0:
+					if _tile_free(nx, ny) and _tile_reachable(hero.position, Vector2i(nx, ny)) and Vector2(Vector2i(nx, ny) - hero_tile).length() >= min_spawn_dist - 2.0:
 						spot = Vector2i(nx, ny)
 						break
 					tries += 1
@@ -977,6 +979,8 @@ func _spawn_area_monsters() -> void:
 		var t2: Vector2i = tiles[idx]; idx += 1
 		if t2.x < 0 or Vector2(t2 - hero_tile).length() < 11.0:
 			continue
+		if not _tile_reachable(hero.position, t2):
+			continue
 		var type_id2: String = str(pool[rng.randi_range(0, pool.size() - 1)])
 		var ua := _spawn_monster(type_id2, t2)
 		if ua:
@@ -991,6 +995,8 @@ func _spawn_area_monsters() -> void:
 		var t3: Vector2i = tiles[idx]
 		idx += 1
 		if t3.x < 0 or Vector2(t3 - hero_tile).length() < 12.0:
+			continue
+		if not _tile_reachable(hero.position, t3):
 			continue
 		var su_type: String = str(su.get("type", ""))
 		var su_actor := _spawn_monster(su_type, t3)

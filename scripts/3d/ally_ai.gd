@@ -71,6 +71,11 @@ static func update(world: World3DGame, a: Actor, delta: float) -> void:
 				if a.attack_cd <= 0.0 and a.can_act():
 					_ally_attack(world, a, tgt)
 	else:
+		# Full-map clear, all enemies dead: summons also fan out for nearby loot
+		# instead of standing behind the mercenary waiting for it to walk alone.
+		if clear_leader != null and (clear_leader.target == null or not is_instance_valid(clear_leader.target) or (clear_leader.target is Actor and clear_leader.target.is_dead)):
+			if _update_summon_clear_loot(world, a, delta):
+				return
 		# follow the hero (or the mercenary while a full-map clear is active)
 		var follow_goal: Vector3 = clear_leader.position if clear_leader != null else hero.position
 		var dh: float = a.dist_to(follow_goal)
@@ -121,27 +126,38 @@ static func _ally_attack(world: World3DGame, a: Actor, tgt: Actor) -> void:
 		elif fx == "lightning_bolt":
 			snd = "cast_light"
 		Audio.sfx(snd, 0.1, -12.0)
+		var a_id := a.get_instance_id()
+		var t_id := tgt.get_instance_id() if tgt != null and is_instance_valid(tgt) else 0
 		world._schedule(0.12, func():
-			if a == null or not is_instance_valid(a) or a.is_dead:
+			# Resolve from instance ids inside the lambda: capturing Actor refs
+			# directly makes Godot print "Lambda capture ... was freed" when a
+			# target dies during the wind-up.
+			var aa: Actor = world._actor_by_id(a_id)
+			if aa == null or aa.is_dead:
 				return
-			if tgt != null and is_instance_valid(tgt) and not tgt.is_dead:
-				world._spawn_projectile(a, fx, fromv, tgt, dmg, opts, null, 0.0, 0, 0.0, false, a.proj_speed)
+			var tt: Actor = world._actor_by_id(t_id)
+			if tt != null and not tt.is_dead:
+				world._spawn_projectile(aa, fx, fromv, tt, dmg, opts, null, 0.0, 0, 0.0, false, aa.proj_speed)
 		)
 	else:
 		Audio.sfx("swing%d" % randi_range(1, 3), 0.1, -12.0)
 		var slow: float = float(a.get_meta("slow_hit", 0.0)) if a.has_meta("slow_hit") else 0.0
+		var a_id := a.get_instance_id()
+		var t_id := tgt.get_instance_id() if tgt != null and is_instance_valid(tgt) else 0
 		world._schedule(0.15, func():
-			if a == null or not is_instance_valid(a) or a.is_dead:
+			var aa: Actor = world._actor_by_id(a_id)
+			if aa == null or aa.is_dead:
 				return
-			if tgt == null or not is_instance_valid(tgt) or tgt.is_dead:
+			var tt: Actor = world._actor_by_id(t_id)
+			if tt == null or tt.is_dead:
 				return
-			if a.dist_to(tgt.position) > 3.0:
+			if aa.dist_to(tt.position) > 3.0:
 				return
 			var opts2: Dictionary = {"attack": true, "crit": 5.0}
 			if slow > 0.0:
 				opts2["slow"] = slow
 				opts2["slow_dur"] = 2.5
-			world._apply_damage(a, tgt, dmg, opts2)
+			world._apply_damage(aa, tt, dmg, opts2)
 		)
 
 
@@ -299,6 +315,8 @@ static func _update_merc(world: World3DGame, a: Actor, hero: Actor, delta: float
 	var rev: int = int(order.get("rev", 0))
 	if int(a.get_meta("order_rev", -1)) != rev:
 		a.set_meta("order_rev", rev)
+		if a.has_meta("clear_loot_started"):
+			a.remove_meta("clear_loot_started")
 		a.target = null
 		a.retarget_t = 0.0
 		a.repath_t = 0.0
@@ -329,7 +347,7 @@ static func _update_merc(world: World3DGame, a: Actor, hero: Actor, delta: float
 		if _update_merc_clear_loot(world, a, delta):
 			return
 		var leftover: bool = world._has_remaining_loot()
-		MercOrders.finish_clear("全图清干净了，背包里装不下的掉落留在原地。" if leftover else "全图清干净了，掉落也收好了。")
+		MercOrders.finish_clear("全图清干净了，没捡完的掉落留在原地。" if leftover else "全图清干净了，掉落也收好了。")
 		return
 	if mode == "regroup":
 		a.target = null
@@ -386,24 +404,62 @@ static func _update_merc(world: World3DGame, a: Actor, hero: Actor, delta: float
 		a.path.clear()
 
 
-## While the clear order has no enemies left, the mercenary visits remaining
-## ground loot and lets nearby allies auto-pick it. Returns true while it still
-## has a loot destination to handle.
-static func _update_merc_clear_loot(world: World3DGame, a: Actor, delta: float) -> bool:
-	var best: Dictionary = {}
-	var bd := 1e9
+const CLEAR_LOOT_MAX_SECONDS := 45.0
+const CLEAR_SUMMON_LOOT_RADIUS := 22.0
+
+
+static func _is_quest_loot(it: Dictionary) -> bool:
+	if str(it.get("kind", "")) != "item":
+		return false
+	var item = it.get("item", null)
+	if not (item is Dictionary):
+		return false
+	return str(ItemGen.base_of(item).get("kind", "")) == "quest"
+
+
+## Pick the nearest reachable, unblocked ground item. Quest drops (Wirt's leg,
+## jade figurine, Khalim parts, ...) always come first so a long loot lap can
+## never skip a quest objective.
+static func _find_loot_target(world: World3DGame, from_pos: Vector3, max_dist: float = 1e9) -> Dictionary:
+	var quest_best: Dictionary = {}
+	var quest_bd := 1e9
+	var normal_best: Dictionary = {}
+	var normal_bd := 1e9
 	for it in world.world_items:
 		if not (it is Dictionary) or bool(it.get("auto_loot_blocked", false)):
 			continue
 		var p = it.get("pos", null)
 		if not (p is Vector3):
 			continue
-		var d: float = Vector2(float(p.x) - a.position.x, float(p.z) - a.position.z).length()
-		if d < bd:
-			bd = d
-			best = it
+		var d: float = Vector2(float(p.x) - from_pos.x, float(p.z) - from_pos.z).length()
+		if d > max_dist:
+			continue
+		if not world._tile_reachable(from_pos, world.world_to_tile(p)):
+			continue
+		if _is_quest_loot(it):
+			if d < quest_bd:
+				quest_bd = d
+				quest_best = it
+		elif d < normal_bd:
+			normal_bd = d
+			normal_best = it
+	return quest_best if not quest_best.is_empty() else normal_best
+
+
+## While the clear order has no enemies left, the mercenary visits remaining
+## ground loot and lets nearby allies auto-pick it. Returns true while it still
+## has a loot destination to handle. The loot lap is capped (45s of
+## game time) so an unreachable/far drop cannot leave the order stuck forever.
+static func _update_merc_clear_loot(world: World3DGame, a: Actor, delta: float) -> bool:
+	if not a.has_meta("clear_loot_started"):
+		a.set_meta("clear_loot_started", world.game_time)
+	elif world.game_time - float(a.get_meta("clear_loot_started", world.game_time)) >= CLEAR_LOOT_MAX_SECONDS:
+		return false
+	var best: Dictionary = _find_loot_target(world, a.position)
 	if best.is_empty():
 		return false
+	var bp: Vector3 = best["pos"]
+	var bd: float = Vector2(bp.x - a.position.x, bp.z - a.position.z).length()
 	if bd <= 1.8:
 		a.path.clear()
 		world._auto_pickup_entry(best)
@@ -412,4 +468,24 @@ static func _update_merc_clear_loot(world: World3DGame, a: Actor, delta: float) 
 	if a.repath_t <= 0.0 or a.path.is_empty():
 		a.repath_t = 0.35
 		world._move_actor_to(a, best["pos"], true)
+	return true
+
+
+## Summons help the clear-order loot lap: each one walks to the nearest
+## reachable drop within CLEAR_SUMMON_LOOT_RADIUS; world auto-pickup removes it
+## once any ally is in range. Returns false when there is nothing nearby (then
+## the summon follows the mercenary as before).
+static func _update_summon_clear_loot(world: World3DGame, a: Actor, delta: float) -> bool:
+	var best: Dictionary = _find_loot_target(world, a.position, CLEAR_SUMMON_LOOT_RADIUS)
+	if best.is_empty():
+		return false
+	var bp: Vector3 = best["pos"]
+	if a.dist_to(bp) <= 1.8:
+		a.path.clear()
+		world._auto_pickup_entry(best)
+		return true
+	a.repath_t -= delta
+	if a.repath_t <= 0.0 or a.path.is_empty():
+		a.repath_t = 0.4
+		world._move_actor_to(a, bp, true)
 	return true

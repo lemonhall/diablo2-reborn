@@ -258,22 +258,26 @@ static func _monster_melee_attack(world: World3DGame, a: Actor, tgt: Actor) -> v
 	if a.affixes.has("vampiric"):
 		opts["monster_leech"] = 20.0
 	var delay: float = 0.16
+	var a_id := a.get_instance_id()
+	var t_id := tgt.get_instance_id() if tgt != null and is_instance_valid(tgt) else 0
 	world._schedule(delay, func():
-		if a == null or not is_instance_valid(a) or a.is_dead:
+		var aa: Actor = world._actor_by_id(a_id)
+		if aa == null or aa.is_dead:
 			return
-		if tgt == null or tgt.is_dead:
+		var tt: Actor = world._actor_by_id(t_id)
+		if tt == null or tt.is_dead:
 			return
-		if a.dist_to(tgt.position) > reach + 0.6:
+		if aa.dist_to(tt.position) > reach + 0.6:
 			return
-		a.face_point(tgt.position)
-		var res: Dictionary = world._apply_damage(a, tgt, dmg, opts)
+		aa.face_point(tt.position)
+		var res: Dictionary = world._apply_damage(aa, tt, dmg, opts)
 		if res.get("hit", false) and float(res.get("total", 0.0)) > 0.0:
 			if opts.has("monster_leech"):
-				a.hp = minf(a.max_hp, a.hp + float(res["total"]) * float(opts["monster_leech"]) / 100.0)
-				a.flash_bars()
-			if opts.has("mana_burn") and world.hero != null and tgt == world.hero:
+				aa.hp = minf(aa.max_hp, aa.hp + float(res["total"]) * float(opts["monster_leech"]) / 100.0)
+				aa.flash_bars()
+			if opts.has("mana_burn") and world.hero != null and tt == world.hero:
 				world._hero_lose_mana(float(res["total"]) * 0.6)
-			if opts.has("curse_hit") and world.hero != null and tgt == world.hero:
+			if opts.has("curse_hit") and world.hero != null and tt == world.hero:
 				world._apply_status(world.hero, "weaken", 5.0, 20.0)
 	)
 
@@ -289,15 +293,19 @@ static func _monster_ranged_attack(world: World3DGame, a: Actor, tgt: Actor) -> 
 	var opts: Dictionary = {"attack": true}
 	var is_cold: bool = "cold" in dmg or a.abilities.has("cold_hit")
 	var is_poison: bool = "poison" in dmg or a.abilities.has("poison_hit")
+	var a_id := a.get_instance_id()
+	var t_id := tgt.get_instance_id() if tgt != null and is_instance_valid(tgt) else 0
 	world._schedule(0.18, func():
-		if a == null or not is_instance_valid(a) or a.is_dead:
+		var aa: Actor = world._actor_by_id(a_id)
+		if aa == null or aa.is_dead:
 			return
-		if tgt == null or tgt.is_dead:
+		var tt: Actor = world._actor_by_id(t_id)
+		if tt == null or tt.is_dead:
 			return
-		if not _has_los(world, a.position, tgt.position):
+		if not _has_los(world, aa.position, tt.position):
 			return
-		var fromv: Vector3 = a.position + Vector3(0, a.height * 0.62, 0)
-		var dir_to: Vector3 = tgt.position - a.position
+		var fromv: Vector3 = aa.position + Vector3(0, aa.height * 0.62, 0)
+		var dir_to: Vector3 = tt.position - aa.position
 		dir_to.y = 0.0
 		dir_to = dir_to.normalized()
 		var base_ang: float = atan2(dir_to.x, dir_to.z)
@@ -306,7 +314,7 @@ static func _monster_ranged_attack(world: World3DGame, a: Actor, tgt: Actor) -> 
 			var dirv := Vector3(sin(ang), 0, cos(ang))
 			var o: Dictionary = opts.duplicate()
 			if fx.begins_with("arrow"):
-				if a.proj_fx == "arrow_fire":
+				if aa.proj_fx == "arrow_fire":
 					o["chill_dur"] = 0.0
 				if is_cold:
 					o["chill"] = 30.0
@@ -321,7 +329,7 @@ static func _monster_ranged_attack(world: World3DGame, a: Actor, tgt: Actor) -> 
 					o["chill_dur"] = 2.0
 				if is_poison:
 					o["poison_dur"] = 3.0
-			world._spawn_projectile(a, fx, fromv, null, dmg, o, dirv, 0.0, 0, 0.0, false, a.proj_speed)
+			world._spawn_projectile(aa, fx, fromv, null, dmg, o, dirv, 0.0, 0, 0.0, false, aa.proj_speed)
 		Audio.sfx("arrow" if fx.begins_with("arrow") else ("cast_fire" if fx == "fireball" else ("cast_dark" if fx == "magic_orb" else "cast_fire")), 0.1, -12.0)
 	)
 
@@ -336,6 +344,8 @@ static func _try_special(world: World3DGame, a: Actor, tgt: Actor) -> void:
 		return
 	var ab2: String = str(cands[randi_range(0, cands.size() - 1)])
 	var cd := 6.0
+	var a_id := a.get_instance_id()
+	var t_id := tgt.get_instance_id() if tgt != null and is_instance_valid(tgt) else 0
 	match ab2:
 		"fire_nova":
 			if dh > 7.0:
@@ -362,9 +372,11 @@ static func _try_special(world: World3DGame, a: Actor, tgt: Actor) -> void:
 				return
 			var dmg: Dictionary = {"poison": [a.dmg[0] * 0.6, a.dmg[1] * 0.9]}
 			world._schedule(0.2, func():
-				if a == null or not is_instance_valid(a) or a.is_dead or tgt == null or tgt.is_dead:
+				var aa: Actor = world._actor_by_id(a_id)
+				var tt: Actor = world._actor_by_id(t_id)
+				if aa == null or aa.is_dead or tt == null or tt.is_dead:
 					return
-				world._spawn_projectile(a, "poison_orb", a.position + Vector3(0, a.height * 0.6, 0), tgt, dmg, {"attack": false, "auto_hit": true, "poison_dur": 4.0}, null, 0.0, 0, 0.0, false, 20.0)
+				world._spawn_projectile(aa, "poison_orb", aa.position + Vector3(0, aa.height * 0.6, 0), tt, dmg, {"attack": false, "auto_hit": true, "poison_dur": 4.0}, null, 0.0, 0, 0.0, false, 20.0)
 			)
 			cd = 3.5
 		"fire_arrows":
@@ -373,8 +385,10 @@ static func _try_special(world: World3DGame, a: Actor, tgt: Actor) -> void:
 			world.monster_fire_projectile(a, "arrow_fire", tgt, 0.9, "fire", [a.dmg[0] * 0.5, a.dmg[1] * 0.8])
 			for k in 2:
 				world._schedule(0.25 * (k + 1), func():
-					if a != null and is_instance_valid(a) and not a.is_dead and tgt != null and not tgt.is_dead:
-						world.monster_fire_projectile(a, "arrow_fire", tgt, 0.9, "fire", [a.dmg[0] * 0.5, a.dmg[1] * 0.8])
+					var aa: Actor = world._actor_by_id(a_id)
+					var tt: Actor = world._actor_by_id(t_id)
+					if aa != null and not aa.is_dead and tt != null and not tt.is_dead:
+						world.monster_fire_projectile(aa, "arrow_fire", tt, 0.9, "fire", [aa.dmg[0] * 0.5, aa.dmg[1] * 0.8])
 				)
 			cd = 5.0
 		"skull_projectiles":
@@ -382,12 +396,13 @@ static func _try_special(world: World3DGame, a: Actor, tgt: Actor) -> void:
 				return
 			world.monster_summon(a, "", 0)
 			for k in 5:
-				var _kk: int = k
 				world._schedule(0.08 * k, func():
-					if a == null or not is_instance_valid(a) or a.is_dead or tgt == null or tgt.is_dead:
+					var aa: Actor = world._actor_by_id(a_id)
+					var tt: Actor = world._actor_by_id(t_id)
+					if aa == null or aa.is_dead or tt == null or tt.is_dead:
 						return
-					var d2: Dictionary = {"magic": [a.dmg[0] * 0.5, a.dmg[1] * 0.8]}
-					world._spawn_projectile(a, "magic_orb", a.position + Vector3(0, a.height * 0.62, 0), tgt, d2, {"attack": false, "auto_hit": true}, null, 0.0, 0, 0.0, false, 22.0)
+					var d2: Dictionary = {"magic": [aa.dmg[0] * 0.5, aa.dmg[1] * 0.8]}
+					world._spawn_projectile(aa, "magic_orb", aa.position + Vector3(0, aa.height * 0.62, 0), tt, d2, {"attack": false, "auto_hit": true}, null, 0.0, 0, 0.0, false, 22.0)
 				)
 			cd = 5.0
 		"mana_burn_nova":

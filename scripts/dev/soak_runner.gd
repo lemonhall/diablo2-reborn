@@ -37,6 +37,7 @@ var verbose := true
 var fail_fast := false
 var stop_requested := false
 var speed_boost := 1.0
+var stress_mode := false
 
 var tours_done := 0
 var total_areas_cleared := 0
@@ -76,6 +77,29 @@ func run(main_node: Node, options: Dictionary) -> void:
 	if world == null:
 		print("SOAK FATAL no world after _begin_game")
 		get_tree().quit(2)
+		return
+	if opts.has("stress-areas"):
+		# Dev repro mode: skip towns/quests, repeatedly clear the named areas.
+		stress_mode = true
+		var stress_ids: Array = str(opts.get("stress-areas", "")).split(",", false)
+		print("SOAK STRESS_START areas=", stress_ids, " loops=", loops_target, " wall_limit_s=", wall_limit_s)
+		var reps := 0
+		while true:
+			if stop_requested or _wall_expired():
+				break
+			if loops_target > 0 and reps >= loops_target:
+				break
+			reps += 1
+			for sid in stress_ids:
+				if stop_requested or _wall_expired():
+					break
+				if WorldDB.AREAS.has(str(sid)):
+					await _clear_area(str(sid), int(WorldDB.AREAS[str(sid)].get("act", 1)))
+			if area_limit > 0 and total_areas_cleared >= area_limit:
+				break
+		print("SOAK STRESS_DONE reps=", reps, " stats=", stats)
+		_cleanup_test_slot()
+		get_tree().quit(0 if int(stats.get("timeouts", 0)) == 0 else 1)
 		return
 	while not _should_stop():
 		tours_done += 1
@@ -541,6 +565,36 @@ func _clear_area(aid: String, act: int) -> void:
 	_add("areas_entered", 1)
 	var dur_s: float = maxf(0.0, world.game_time - gtime0) if world != null else 0.0
 	var kills_delta: int = int(Game.character.get("stats", {}).get("kills", 0)) - total_before
+	var enemies_left := _count_enemies(world) if world != null else -1
+	var loot_total := 0
+	var loot_blocked := 0
+	var loot_nearest := 999.0
+	var merc_actor := _find_merc(world) if world != null else null
+	if world != null:
+		for it in world.world_items:
+			if it is Dictionary:
+				loot_total += 1
+				if bool(it.get("auto_loot_blocked", false)):
+					loot_blocked += 1
+				if merc_actor != null and it.get("pos") is Vector3:
+					var lp: Vector3 = it["pos"]
+					var ld: float = Vector2(lp.x - merc_actor.position.x, lp.z - merc_actor.position.z).length()
+					if ld < loot_nearest:
+						loot_nearest = ld
+	if timed_out:
+		var enemy_near := 999.0
+		var enemy_reach := true
+		if world != null and merc_actor != null:
+			var nearest_e: Actor = null
+			for e in world.actors:
+				if e != null and is_instance_valid(e) and not e.is_dead and e.team == 2 and not e.has_meta("dummy"):
+					var ed: float = e.dist_to(merc_actor.position)
+					if ed < enemy_near:
+						enemy_near = ed
+						nearest_e = e
+			if nearest_e != null:
+				enemy_reach = world._tile_reachable(merc_actor.position, world.world_to_tile(nearest_e.position))
+		print("SOAK TIMEOUT_DIAG tour=", tours_done, " area=", aid, " enemies_left=", enemies_left, " enemy_near=", snappedf(enemy_near, 0.1), " enemy_reach=", enemy_reach, " loot_total=", loot_total, " loot_blocked=", loot_blocked, " loot_nearest=", snappedf(loot_nearest, 0.1), " merc=", merc_actor != null, " merc_path=", merc_actor.path.size() if merc_actor != null else -1, " merc_has_target=", merc_actor.target != null if merc_actor != null else false, " merc_repath=", snappedf(merc_actor.repath_t, 0.01) if merc_actor != null else -1.0, " order_mode=", str(MercOrders.current().get("mode", "")))
 	if timed_out:
 		_add("areas_timeout", 1)
 		_add("timeouts", 1)
@@ -553,13 +607,13 @@ func _clear_area(aid: String, act: int) -> void:
 	# sell junk and stash everything that is not a quest item
 	var sold := _housekeep(world, act)
 	if verbose:
-		print("SOAK AREA tour=", tours_done, " act=", act, " id=", aid, " name=", str(WorldDB.AREAS[aid].get("name", "")), " enemies0=", enemies0, " kills=", kills_delta, " dur_game_s=", snappedf(dur_s, 0.1), " wall_s=", snappedf(float(Time.get_ticks_msec() - wall0) / 1000.0, 0.1), " timed_out=", timed_out, " sold=", int(sold.get("count", 0)), " sold_gold=", int(sold.get("gold", 0)), " inv=", Game.character.get("inv", []).size(), " gold=", int(Game.character.get("gold", 0)))
+		print("SOAK AREA tour=", tours_done, " act=", act, " id=", aid, " name=", str(WorldDB.AREAS[aid].get("name", "")), " enemies0=", enemies0, " kills=", kills_delta, " enemies_left=", enemies_left, " loot_left=", loot_total, " loot_blocked=", loot_blocked, " dur_game_s=", snappedf(dur_s, 0.1), " wall_s=", snappedf(float(Time.get_ticks_msec() - wall0) / 1000.0, 0.1), " timed_out=", timed_out, " sold=", int(sold.get("count", 0)), " sold_gold=", int(sold.get("gold", 0)), " inv=", Game.character.get("inv", []).size(), " gold=", int(Game.character.get("gold", 0)))
 	if fail_fast and timed_out:
 		stop_requested = true
 		return
 	if _wall_expired() or stop_requested:
 		return
-	if _town_visit_needed(act):
+	if not stress_mode and _town_visit_needed(act):
 		await _town_service(act)
 
 

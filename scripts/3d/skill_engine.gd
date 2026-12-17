@@ -217,11 +217,12 @@ static func _melee(world: World3DGame, hero: Actor, skill_id: String, lvl: int, 
 		if i == 0:
 			_melee_hit(world, hero, skill_id, lvl, vals, hit_target)
 		else:
+			var hit_id: int = hit_target.get_instance_id() if hit_target != null and is_instance_valid(hit_target) else 0
 			world._schedule(0.09 * i, func():
 				if hero == null or hero.is_dead:
 					return
-				var tgt: Actor = hit_target
-				if tgt == null or not is_instance_valid(tgt) or tgt.is_dead:
+				var tgt: Actor = world._actor_by_id(hit_id)
+				if tgt == null or tgt.is_dead:
 					tgt = _nearest_enemy(world, at, 3.0)
 				if tgt != null:
 					hero.face_point(tgt.position)
@@ -408,9 +409,11 @@ static func _ground(world: World3DGame, hero: Actor, skill_id: String, _lvl: int
 		ring_mi.material_override = MatLib.additive(Color(1.0, 0.4, 0.1, 0.6), 1.2)
 		world.fx_root.add_child(ring_mi)
 		ring_mi.position = at + Vector3(0, 0.1, 0)
+		var ring_id: int = ring_mi.get_instance_id()
 		world._schedule(delay, func():
-			if is_instance_valid(ring_mi):
-				ring_mi.queue_free()
+			var rm = instance_from_id(ring_id)
+			if rm != null and is_instance_valid(rm):
+				rm.queue_free()
 			var dmg2: Dictionary = {"fire": [dmin, dmax]}
 			world._fx_explosion(at, radius2, Color(1.0, 0.5, 0.15), "fire")
 			world._aoe_damage(hero, at, radius2, dmg2, opts, [2])

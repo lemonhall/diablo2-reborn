@@ -272,10 +272,18 @@ static func _shuffle(arr: Array, rng: RandomNumberGenerator) -> void:
 
 static func _collect_spawn_tiles(map: Dictionary, avoid: Array, min_dist: float) -> Array:
 	var tiles: Array = []
+	# Only tiles connected to the hero spawn are valid monster spawns. Without
+	# this filter a random disconnected pocket can hold a pack that the merc
+	# (and summons) can never reach -> permanent clear-order stall.
+	var reachable: Dictionary = {}
+	if avoid.size() > 0 and avoid[0] is Vector2i:
+		reachable = _reachable_tiles_from(map, avoid[0])
 	for ty in map.h:
 		for tx in map.w:
 			var i: int = int(ty) * int(map.w) + int(tx)
 			if map.blocked[i] == 1 or map.water[i] == 1:
+				continue
+			if not avoid.is_empty() and not reachable.has(Vector2i(tx, ty)):
 				continue
 			var ok := true
 			for a in avoid:
@@ -284,6 +292,51 @@ static func _collect_spawn_tiles(map: Dictionary, avoid: Array, min_dist: float)
 			if ok:
 				tiles.append(Vector2i(tx, ty))
 	return tiles
+
+
+## 4-neighbour flood fill from `start` over non-blocked tiles. Matches the
+## world's AStarGrid2D connectivity (its diagonal corner-cutting rules never
+## allow a diagonal-only connection), so every returned tile is pathable.
+static func _reachable_tiles_from(map: Dictionary, start: Vector2i) -> Dictionary:
+	var seen: Dictionary = {}
+	var w: int = int(map.w)
+	var h: int = int(map.h)
+	if start.x < 0 or start.y < 0 or start.x >= w or start.y >= h:
+		return seen
+	var s: Vector2i = start
+	if int(map.blocked[int(s.y) * w + int(s.x)]) == 1:
+		# Spawn tile can be normalised to a nearby free tile by the world.
+		var found := false
+		for r in range(1, 9):
+			for dy in range(-r, r + 1):
+				for dx in range(-r, r + 1):
+					if absi(dx) != r and absi(dy) != r:
+						continue
+					var t := Vector2i(start.x + dx, start.y + dy)
+					if t.x < 0 or t.y < 0 or t.x >= w or t.y >= h:
+						continue
+					if int(map.blocked[int(t.y) * w + int(t.x)]) == 0:
+						s = t; found = true; break
+				if found: break
+			if found: break
+		if not found:
+			return seen
+	seen[s] = true
+	var q: Array = [s]
+	var dirs: Array = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
+	while not q.is_empty():
+		var c: Vector2i = q.pop_back()
+		for d in dirs:
+			var n: Vector2i = c + d
+			if n.x < 0 or n.y < 0 or n.x >= w or n.y >= h:
+				continue
+			if seen.has(n):
+				continue
+			if int(map.blocked[int(n.y) * w + int(n.x)]) == 1:
+				continue
+			seen[n] = true
+			q.append(n)
+	return seen
 
 
 # ===========================================================================
@@ -599,9 +652,12 @@ static func _gen_dungeon(area: Dictionary, rng: RandomNumberGenerator) -> Dictio
 		map.used.erase(str(e.tx) + "," + str(e.ty))
 	# re-collect spawn tiles
 	map.spawn_tiles = []
+	var reachable2: Dictionary = _reachable_tiles_from(map, spawn_tile)
 	for c in floor_cells:
 		var i2: int = int(c.y) * int(w) + int(c.x)
 		if map.blocked[i2] == 1:
+			continue
+		if not reachable2.has(c):
 			continue
 		if Vector2(c - spawn_tile).length() < 5.0:
 			continue
