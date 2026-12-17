@@ -748,11 +748,18 @@ func _make_wall_mesh(style: String, _variant: int) -> Node3D:
 	var h := 4.6
 	if style == "hell":
 		mat = MatLib.pbr("brick_hell", 0.55, Color(1, 1, 1), 0.9, 0.0, 1.6, 1.2)
-	root.add_child(MeshKit.box(Vector3(CELL + 0.02, h, CELL + 0.02), mat, Vector3(0, h * 0.5 - 0.1, 0)))
-	root.add_child(MeshKit.box(Vector3(CELL + 0.14, 0.3, CELL + 0.14), MatLib.pbr("rock", 0.5, Color(0.7, 0.7, 0.74), 0.9), Vector3(0, h - 0.25, 0)))
-	root.add_child(MeshKit.box(Vector3(CELL + 0.12, 0.22, CELL + 0.12), MatLib.pbr("rock", 0.5, Color(0.6, 0.6, 0.64), 0.9), Vector3(0, 0.1, 0)))
+	# Keep the three stacked boxes from sharing a coplanar face. The old body
+	# and top cap both ended at y = h - 0.1 and the cap was wider than one cell,
+	# so neighbouring caps overlapped too: every wall top z-fought (striped,
+	# camera-dependent flicker). Adjacent bodies now meet exactly at their
+	# cell edge (no overlap, no gap), the top cap sits above the body top, and
+	# the cap/base trim are inset so none of their side faces are coplanar with
+	# the body or with a neighbour.
+	root.add_child(MeshKit.box(Vector3(CELL, h, CELL), mat, Vector3(0, h * 0.5 - 0.1, 0)))
+	root.add_child(MeshKit.box(Vector3(CELL - 0.06, 0.3, CELL - 0.06), MatLib.pbr("rock", 0.5, Color(0.7, 0.7, 0.74), 0.9), Vector3(0, h - 0.12, 0)))
+	root.add_child(MeshKit.box(Vector3(CELL - 0.06, 0.22, CELL - 0.06), MatLib.pbr("rock", 0.5, Color(0.6, 0.6, 0.64), 0.9), Vector3(0, 0.1, 0)))
 	if style == "ice":
-		root.add_child(MeshKit.box(Vector3(CELL + 0.04, 0.35, CELL + 0.04), MatLib.pbr("snow", 0.6, Color(0.9, 0.95, 1.0), 0.8), Vector3(0, h + 0.02, 0)))
+		root.add_child(MeshKit.box(Vector3(CELL - 0.02, 0.35, CELL - 0.02), MatLib.pbr("snow", 0.6, Color(0.9, 0.95, 1.0), 0.8), Vector3(0, h + 0.02, 0)))
 	return root
 
 

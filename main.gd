@@ -67,6 +67,8 @@ func _run_scenario() -> void:
 	var cls := str(args.get("cls", "paladin")).replace("hero_", "")
 	var area_id := str(args.get("area", "rogue_encampment"))
 	Game.new_character(cls, str(args.get("name", "测试者")), false)
+	if args.has("seed"):
+		Game.character["seed"] = str(args["seed"])
 	var lvl: int = int(args.get("lvl", "1"))
 	for _i in range(1, lvl):
 		Game.character["level"] = int(Game.character["level"]) + 1
