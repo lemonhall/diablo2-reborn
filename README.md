@@ -195,3 +195,7 @@ powershell -File tools\run_godot.ps1 -GodotArgs "--resolution 1600x900 --quit-af
 - 验证：`AUTOTEST DONE` 全过（208 行，无 FAIL/SCRIPT ERROR）；12 个过夜超时高发区域复跑 12/12 清完、0 超时（最长 164.4s；修复前 `spider_forest` 300s 超时，修复后 164.4s 完成）；最终刷怪过滤代码复测 `jail` / `tal_rashas_tomb_2` / `throne_of_destruction` 3/3、0 超时。退出时 Godot headless Dummy 渲染器的 `RID allocations ... leaked at exit` 收尾日志仍在；本轮未重跑 8 小时完整过夜。
 - **地牢墙顶 Z-fighting**（`world3d.gd::_make_wall_mesh`）：墙体主体和压顶本来都在 `h - 0.1` 结束，压顶还宽 `CELL + 0.14` 与邻墙压顶重叠，深度缓冲打架后墙顶出现条纹状破损并随镜头闪烁。改为墙身正好 `CELL`、压顶高于墙身并与底座一起内缩 `CELL - 0.06`，相邻墙只在格边相接，不再共面。修复前/后截图：`shots/acne_before_jail.png` / `shots/acne_after2_seed1.png`（`--seed=1` 是本次加的调试参数，可复现同一布局截图）。
 - **道具共面自动审计**（`scripts/dev/zfight_audit.gd`，`--scenario=zfight_audit`）：对 51 类程序化道具 × 3 个 seed 汇总每个三角形的世界平面/朝向，同向同面的三角形再做 SAT 重叠检查，报告 `ZFIGHT_PAIR` / `ZFIGHT_PROP_SUMMARY`。首扫 53 个道具命中、187 对；修掉了 `tombstone1-4`（碑身/圆拱/十字架共面）、`sarcophagus`（金带走线与盖顶共面）、`barrel1/2`、`crate1/2`、`cart1`、`walltorch`、`ruin_arch`、`grave_cluster`、`obelisk`、`wall_drape`、`waypoint`、`mushroom2` 的重叠面；复扫 **51 类 × 3 seed 全部 0 命中**。以后新增道具先跑这个审计，不需要靠肉眼逐个看。
+
+---
+
+> **License notice (2026-12-20):** this repository is licensed under the **MIT + NO CLAUDE License (MITNC-1.0)** — see [LICENSE](LICENSE). It supersedes earlier license statements in this README. Third-party components keep their original licenses. Upstream license: https://github.com/the-shop/mitnc
